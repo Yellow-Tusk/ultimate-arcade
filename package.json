@@ -1,6 +1,6 @@
 {
   "name": "ultimate-arcade",
-  "version": "1.35.0",
+  "version": "1.36.0",
   "description": "Ultimate Arcade - Collezione di giochi strategici e arcade in stile neon",
   "main": "electron/main.js",
   "author": "Ultimate Arcade",
@@ -86,7 +86,9 @@
     "electron-builder": "^26.18.0"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.0.0",
+    "@capacitor/status-bar": "^9.0.2",
     "@capgo/capacitor-social-login": "^9.0.0",
     "electron-updater": "^6.8.11"
   }

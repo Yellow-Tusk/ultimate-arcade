@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Ultimate Arcade — Connessione assente</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100dvh;
+            background: radial-gradient(circle at 20% 15%, rgba(34, 211, 238, 0.14), transparent 45%),
+                        radial-gradient(circle at 80% 85%, rgba(217, 70, 239, 0.14), transparent 48%),
+                        #0f172a;
+            color: #e2e8f0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            text-align: center;
+        }
+        .card {
+            max-width: 340px;
+            width: 100%;
+            padding: 2rem 1.5rem;
+            border-radius: 1.25rem;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(34, 211, 238, 0.35);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+        }
+        img {
+            width: 72px;
+            height: 72px;
+            border-radius: 1rem;
+            margin: 0 auto 1rem;
+            display: block;
+        }
+        h1 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #22d3ee;
+            margin-bottom: 0.5rem;
+        }
+        p {
+            font-size: 0.875rem;
+            line-height: 1.45;
+            color: #94a3b8;
+            margin-bottom: 1.5rem;
+        }
+        button {
+            width: 100%;
+            padding: 0.85rem 1rem;
+            border: none;
+            border-radius: 0.85rem;
+            background: linear-gradient(135deg, #06b6d4, #6366f1);
+            color: #ffffff;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        button:active { transform: scale(0.97); }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <img src="512.png" alt="Ultimate Arcade">
+        <h1>Connessione assente</h1>
+        <p>Connettiti a Internet per il primo avvio di Ultimate Arcade. Dopo il primo caricamento l'app funzionerà anche offline!</p>
+        <button type="button" onclick="window.location.replace('https://ultimate-tris-ita.web.app')">Riprova</button>
+    </div>
+</body>
+</html>

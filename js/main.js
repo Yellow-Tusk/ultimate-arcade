@@ -191,7 +191,7 @@ Object.assign(window, {
 // =========================================================================
 // PWA AUTO-UPDATE DETECTION + PULSANTE "AGGIORNA"
 // =========================================================================
-const APP_VERSION = 'v1.35';
+const APP_VERSION = 'v1.36';
 const SEEN_VERSION_KEY = 'ua_seen_version';
 let _swRegistration = null;
 let _updateReloading = false;
@@ -425,7 +425,58 @@ async function handleRoomDeepLink() {
     return false;
 }
 
+function initNativeShell() {
+    const cap = typeof window !== 'undefined' ? window.Capacitor : null;
+    if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return;
+
+    const statusBar = cap.Plugins?.StatusBar;
+    if (statusBar) {
+        statusBar.setOverlaysWebView?.({ overlay: false }).catch(() => {});
+        statusBar.setStyle?.({ style: 'DARK' }).catch(() => {});
+        statusBar.setBackgroundColor?.({ color: '#0f172a' }).catch(() => {});
+    }
+
+    const capApp = cap.Plugins?.App;
+    if (capApp && capApp.addListener) {
+        capApp.addListener('backButton', () => {
+            const isOpen = (id) => {
+                const el = document.getElementById(id);
+                return el && !el.classList.contains('hidden');
+            };
+
+            if (isOpen('alert-modal')) { closeAlert(); return; }
+            if (isOpen('confirm-exit-modal')) { cancelExitAction(); return; }
+            if (isOpen('fullscreen-chat-modal')) { closeFullscreenChat(); return; }
+            if (isOpen('missions-modal')) {
+                document.getElementById('missions-modal')?.classList.add('hidden');
+                return;
+            }
+            if (isOpen('level-select-modal')) { closeLevelsModal(); return; }
+            if (
+                isOpen('rules-modal') || isOpen('settings-modal') ||
+                isOpen('leaderboard-modal') || isOpen('stats-modal') ||
+                isOpen('achievements-modal')
+            ) {
+                returnFromSubModal();
+                return;
+            }
+            if (isOpen('game-over-modal')) { inspectFinalBoard(); return; }
+            if (isOpen('campaign-briefing-modal')) { backToCampaignFromBriefing(); return; }
+            if (isOpen('pc-menu') || isOpen('campaign-menu') || isOpen('online-menu') || isOpen('online-room-menu')) {
+                showMainMenu();
+                return;
+            }
+            if (isOpen('main-menu') || !isOpen('hub-menu')) {
+                showHubMenu();
+                return;
+            }
+            capApp.exitApp?.();
+        });
+    }
+}
+
 function boot() {
+    initNativeShell();
     bindGlobalKeyboardShortcuts();
 
     const savedTheme = localStorage.getItem('tris2_theme') || 'default';

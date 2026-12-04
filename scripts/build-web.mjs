@@ -8,6 +8,7 @@ const outDir = path.join(rootDir, 'www');
 
 const FILES_TO_COPY = [
     'index.html',
+    'offline.html',
     'style.css',
     'manifest.json',
     'sw.js',
