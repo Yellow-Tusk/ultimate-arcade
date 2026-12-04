@@ -40,6 +40,7 @@ export const fb = {
     arrayUnion: null,
     signInAnonymously: null,
     signInWithPopup: null,
+    signInWithCredential: null,
     GoogleAuthProvider: null,
     onAuthStateChanged: null,
     signOut: null
@@ -68,6 +69,7 @@ export async function initFirebase(silent = false) {
             fb.httpsCallable = fbFuncModule.httpsCallable;
             fb.signInAnonymously = fbAuthModule.signInAnonymously;
             fb.signInWithPopup = fbAuthModule.signInWithPopup;
+            fb.signInWithCredential = fbAuthModule.signInWithCredential;
             fb.GoogleAuthProvider = fbAuthModule.GoogleAuthProvider;
             fb.onAuthStateChanged = fbAuthModule.onAuthStateChanged;
             fb.signOut = fbAuthModule.signOut;
@@ -243,22 +245,60 @@ export function updateLoginUI() {
     }
 }
 
+const GOOGLE_WEB_CLIENT_ID = "538919989564-hh62vo1iik6p9t3tvlm9tqv4n2c5p2f5.apps.googleusercontent.com";
+let _socialLoginInitialized = false;
+
+async function loginGoogleNative() {
+    const socialLogin = window.Capacitor?.Plugins?.SocialLogin;
+    if (!socialLogin) {
+        throw new Error("Plugin SocialLogin non disponibile");
+    }
+    if (!_socialLoginInitialized) {
+        await socialLogin.initialize({
+            google: {
+                webClientId: GOOGLE_WEB_CLIENT_ID,
+                mode: 'online'
+            }
+        });
+        _socialLoginInitialized = true;
+    }
+    const res = await socialLogin.login({
+        provider: 'google',
+        options: { scopes: ['email', 'profile'] }
+    });
+    const idToken = res?.result?.idToken;
+    if (!idToken) {
+        throw new Error("Token Google mancante");
+    }
+    const credential = fb.GoogleAuthProvider.credential(idToken);
+    return fb.signInWithCredential(fb.auth, credential);
+}
+
 export async function loginGoogleMain() {
     if (!await initFirebase()) return;
     try {
-        const provider = new fb.GoogleAuthProvider();
-        const cred = await fb.signInWithPopup(fb.auth, provider);
+        const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
+        const cred = isNative
+            ? await loginGoogleNative()
+            : await fb.signInWithPopup(fb.auth, new fb.GoogleAuthProvider());
         fb.currentUser = cred.user;
         updateLoginUI();
         await loadCloudStats();
         if (AppCallbacks.showAlert) AppCallbacks.showAlert("Accesso Riuscito", "Progressi sincronizzati nel Cloud.");
     } catch (e) {
-        if (AppCallbacks.showAlert) AppCallbacks.showAlert("Errore", "Login fallito.");
+        if (e?.code === 'USER_CANCELLED' || e?.code === 'auth/popup-closed-by-user') return;
+        const detail = e?.code || e?.message || '';
+        if (AppCallbacks.showAlert) {
+            AppCallbacks.showAlert("Errore", detail ? `Login fallito (${detail}).` : "Login fallito.");
+        }
     }
 }
 
 export async function logoutGoogle() {
     try {
+        if (window.Capacitor?.isNativePlatform?.()) {
+            await window.Capacitor?.Plugins?.SocialLogin?.logout?.({ provider: 'google' }).catch(() => {});
+        }
         await fb.signOut(fb.auth);
         fb.currentUser = null;
         updateLoginUI();
