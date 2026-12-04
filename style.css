@@ -241,6 +241,8 @@ body {
     inset: 0;
     z-index: 0;
     pointer-events: none;
+    transform: translateZ(0);
+    will-change: transform;
     background-image:
         radial-gradient(circle at 18% 15%, var(--glow-a) 0%, transparent 45%),
         radial-gradient(circle at 82% 85%, var(--glow-b) 0%, transparent 48%),
@@ -4509,8 +4511,7 @@ body:has(#arcade-ui:not([style*="none"]) .card-table-shell) .card-table-shell {
     opacity: 0.085;
     pointer-events: none;
     z-index: 0;
-    filter: drop-shadow(0 0 18px rgba(34, 211, 238, 0.35));
-    animation: watermarkFloat 7s ease-in-out infinite;
+    transform: translate(-50%, -50%) rotate(-16deg) scale(2.35) translateZ(0);
 }
 .menu-bg-watermark svg {
     width: 100% !important;
@@ -5396,4 +5397,44 @@ body:has(#arc-campaign-dialogue-bar:not(.hidden)) .qrto-hand-banner {
 body:has(#arc-campaign-dialogue-bar:not(.hidden)) .qrto-tray {
     padding: 4px !important;
     gap: 3px !important;
+}
+
+/* =========================================================================
+   MOBILE & CAPACITOR WEBVIEW 60FPS SMOOTHNESS
+   ========================================================================= */
+html, body {
+    overscroll-behavior: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+button, a, [role="button"], [onclick], .sub-cell, .mode-dot, .hub-card {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.main-grid, .hub-grid, .modal-anim {
+    contain: layout style;
+}
+
+@media (pointer: coarse) {
+    *, *::before, *::after {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+    .modal-glass {
+        background-color: rgba(15, 23, 42, 0.95) !important;
+    }
+    .mode-hero-btn {
+        background: linear-gradient(155deg, rgba(15, 23, 42, 0.92), rgba(2, 6, 23, 0.96)) !important;
+        box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.6) !important;
+    }
+    .corner-icon-btn {
+        background: rgba(15, 23, 42, 0.88) !important;
+    }
+    .active-grid,
+    .sub-cell.last-move,
+    .c4-win-cell,
+    .decay-warning {
+        animation: none !important;
+    }
 }

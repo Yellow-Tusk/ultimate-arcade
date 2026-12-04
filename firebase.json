@@ -23,6 +23,8 @@
       "functions/**",
       "android",
       "android/**",
+      "assets",
+      "assets/**",
       "ios",
       "ios/**",
       "electron",
