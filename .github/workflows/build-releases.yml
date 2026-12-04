@@ -39,16 +39,30 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Build Android APK
+      - name: Build & Sign Release Android APK
         working-directory: android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Prepare APK artifact
-        run: |
-          mkdir -p release-assets
-          cp android/app/build/outputs/apk/debug/app-debug.apk release-assets/Ultimate-Arcade-Android.apk
+          ./gradlew assembleRelease
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > release.p12
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/zipalign" -v -p 4 \
+            app/build/outputs/apk/release/app-release-unsigned.apk \
+            app/build/outputs/apk/release/app-release-aligned.apk
+          mkdir -p ../release-assets
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks release.p12 \
+            --ks-type PKCS12 \
+            --ks-pass "env:ANDROID_KEYSTORE_PASSWORD" \
+            --ks-key-alias ultimate-arcade \
+            --key-pass "env:ANDROID_KEYSTORE_PASSWORD" \
+            --out ../release-assets/Ultimate-Arcade-Android.apk \
+            app/build/outputs/apk/release/app-release-aligned.apk
+          rm -f release.p12
+          "$BUILD_TOOLS/apksigner" verify ../release-assets/Ultimate-Arcade-Android.apk
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4

@@ -1,10 +1,10 @@
-const CACHE_NAME = 'ultimate-arcade-v1.30';
+const CACHE_NAME = 'ultimate-arcade-v1.31';
 
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './style.css?v=1.30',
-  './js/main.js?v=1.30',
+  './style.css?v=1.31',
+  './js/main.js?v=1.31',
   './js/vendor/confetti.min.js',
   './js/vendor/lucide.min.js',
   './manifest.json?v=29',
