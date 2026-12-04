@@ -1,0 +1,391 @@
+// =========================================================================
+// ULTIMATE ARCADE — SHARED ARCADE ENGINE RUNTIME (NO MONKEY-PATCHING!)
+// =========================================================================
+import {
+    AppNav, AppCallbacks, ARCADE_META, GAME_CATALOG, ArcadeState, appStats,
+    saveStats, getGame, clearLocalSession, getGameElo,
+    recordRecentGame, recordMatchHistory, progressDailyMissions,
+    lastUnlockedTrophies, resetLastUnlockedTrophies
+} from './state.js';
+import { playSound, triggerVibe } from './audio.js';
+
+export function canArcadeHumanAct() {
+    if (!ArcadeState.isActive || ArcadeState.isThinking) return false;
+    if (ArcadeState.mode === 'spectator') return false;
+    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer !== 'X') return false;
+    if (ArcadeState.mode === 'online' && ArcadeState.currentGame !== 'game2048' && ArcadeState.currentPlayer !== ArcadeState.mySymbol) return false;
+    return true;
+}
+
+export function stopArcadeEngine() {
+    ArcadeState.isActive = false;
+    ArcadeState.isThinking = false;
+    clearTimeout(ArcadeState.timerTimeout);
+    clearTimeout(ArcadeState.aiTimeout);
+    clearTimeout(ArcadeState.flipTimeout);
+    clearTimeout(ArcadeState.toastTimeout);
+    clearTimeout(ArcadeState.gameOverTimeout);
+    clearInterval(ArcadeState.raceInterval);
+    clearInterval(ArcadeState.hintCooldownInterval);
+    ArcadeState.hintCooldownUntil = 0;
+    clearInterval(ArcadeState.heartbeatInterval);
+    clearInterval(ArcadeState.presenceCheckInterval);
+    clearInterval(ArcadeState.hintCooldownInterval);
+    ArcadeState.hintCooldownUntil = 0;
+
+    const hideIds = [
+        'arc-toast-banner', 'arc-campaign-dialogue-bar', 'arc-puzzle-moves-bar',
+        'arc-room-info', 'fullscreen-chat-modal', 'arc-surrender-btn', 'arc-presence-pill',
+        'board-review-bar', 'hint-btn'
+    ];
+    hideIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+    });
+    const tbc = document.getElementById('arc-timer-bar-container');
+    if (tbc) tbc.style.display = 'none';
+}
+
+export function showArcToast(msg) {
+    const tb = document.getElementById('arc-toast-banner');
+    if (tb) {
+        tb.classList.add('hidden');
+        tb.classList.remove('toast-pop');
+    }
+    clearTimeout(ArcadeState.toastTimeout);
+}
+
+export function triggerScreenShake() {
+    const wrap = document.getElementById('arc-board-wrapper');
+    if (!wrap) return;
+    wrap.classList.remove('screen-shake');
+    void wrap.offsetWidth;
+    wrap.classList.add('screen-shake');
+    setTimeout(() => wrap.classList.remove('screen-shake'), 480);
+}
+
+export function startArcTimer(seconds, onExpire) {
+    clearTimeout(ArcadeState.timerTimeout);
+    const cont = document.getElementById('arc-timer-bar-container');
+    const bar = document.getElementById('arc-timer-bar');
+    if (!cont || !bar) return;
+    bar.style.transition = 'none';
+    bar.style.width = '100%';
+    bar.style.backgroundColor = '#10b981';
+    if (!ArcadeState.variants.blitz || !ArcadeState.isActive) {
+        cont.style.display = 'none';
+        return;
+    }
+    cont.style.display = 'block';
+    const ms = (seconds + (ArcadeState.blitzBonusSec || 0)) * 1000;
+    void bar.offsetWidth;
+    bar.style.transition = `width ${ms}ms linear, background-color ${ms}ms linear`;
+    bar.style.width = '0%';
+    bar.style.backgroundColor = '#ef4444';
+    ArcadeState.timerTimeout = setTimeout(() => {
+        if (!ArcadeState.isActive) return;
+        if (onExpire) onExpire();
+    }, ms);
+}
+
+export function showFloatingScoreBadge(text, tone = 'amber') {
+    const host = document.getElementById('arc-board-wrapper') || document.getElementById('board-container');
+    if (!host) return;
+    const badge = document.createElement('div');
+    badge.className = `ua-float-badge ua-float-${tone}`;
+    badge.textContent = text;
+    host.appendChild(badge);
+    setTimeout(() => { if (badge.parentNode) badge.parentNode.removeChild(badge); }, 1200);
+}
+
+const SCORE_GAMES = new Set([
+    'othello', 'dots', 'mancala', 'briscola', 'scopa', 'domino',
+    'yahtzee', 'blackjack', 'game2048', 'lexis', 'viper', 'spark', 'breaker', 'memory',
+    'backgammon', 'battleship', 'checkers', 'chess', 'quoridor', 'mastermind', 'sudoku', 'uno'
+]);
+
+export function updateHintButton() {
+    const btn = document.getElementById('hint-btn');
+    if (btn) btn.classList.add('hidden');
+}
+
+export function handleGlobalHint() {
+    // Hints disabled across all games
+}
+
+export function setArcTurnUI(text, colorClass) {
+    const turnBox = document.getElementById('arc-turn-box');
+    const pills = document.getElementById('arc-info-pills');
+    if (pills) pills.classList.toggle('hidden', !SCORE_GAMES.has(ArcadeState.currentGame));
+
+    if (ArcadeState.mode === 'solo') {
+        if (turnBox) turnBox.classList.add('hidden');
+    } else {
+        if (turnBox) turnBox.classList.remove('hidden');
+        const ind = document.getElementById('arc-turn-indicator');
+        if (ind) {
+            const cp = ArcadeState.currentPlayer || 'X';
+            const cls = (cp === 'O') ? 'player-o' : (cp === 'X' ? 'player-x' : (colorClass || 'player-x'));
+            let msg = 'È il tuo turno';
+            if (ArcadeState.mode === 'local') {
+                msg = `È il turno di ${cp}`;
+            } else if (ArcadeState.mode === 'online') {
+                msg = (cp === (ArcadeState.mySymbol || 'X')) ? 'È il tuo turno' : 'Turno avversario';
+            } else if (ArcadeState.mode === 'spectator') {
+                msg = `Turno di ${cp}`;
+            } else {
+                msg = (cp === 'X') ? 'È il tuo turno' : 'Turno avversario';
+            }
+            const isBotTurn = ArcadeState.mode === 'pc' && cp !== 'X';
+            ind.textContent = msg;
+            ind.className = `turn-banner-text ${cls}${isBotTurn ? ' is-thinking' : ''}`;
+        }
+    }
+    ArcadeState.matchMoves = (ArcadeState.matchMoves || 0) + 1;
+}
+
+export function showPassDeviceScreen(nextSym, callback) {
+    ArcadeState.data.pendingPassCallback = callback;
+    const title = document.getElementById('pass-device-title');
+    if (title) title.textContent = `Passa al Giocatore ${nextSym}`;
+    const m = document.getElementById('pass-device-modal');
+    if (m) m.classList.remove('hidden');
+    if (AppCallbacks.refreshIcons) AppCallbacks.refreshIcons();
+}
+
+export function confirmPassDevice() {
+    const m = document.getElementById('pass-device-modal');
+    if (m) m.classList.add('hidden');
+    const cb = ArcadeState.data.pendingPassCallback;
+    ArcadeState.data.pendingPassCallback = null;
+    if (cb) cb();
+}
+
+export function startArcadeGame(gameId, skipStop = false) {
+    if (!skipStop && AppCallbacks.stopAllActiveGames) AppCallbacks.stopAllActiveGames();
+    AppNav.activeSection = gameId;
+    ArcadeState.currentGame = gameId;
+    ArcadeState.isActive = true;
+    ArcadeState.isThinking = false;
+    ArcadeState.gameEndedHandled = false;
+    ArcadeState._fromRemoteFinish = false;
+    ArcadeState.currentPlayer = 'X';
+    ArcadeState.matchStartTime = Date.now();
+    ArcadeState.matchMoves = 0;
+    ArcadeState.hintsLeft = 2;
+    ArcadeState.hintCooldownUntil = 0;
+    clearInterval(ArcadeState.hintCooldownInterval);
+    ArcadeState._preMatchElo = getGameElo(gameId);
+    resetLastUnlockedTrophies();
+    recordRecentGame(gameId);
+
+    const ui = document.getElementById('arcade-ui');
+    if (ui) ui.style.display = 'flex';
+    if (AppCallbacks.setTopbarVisible) {
+        AppCallbacks.setTopbarVisible(true, ArcadeState.mode !== 'online' && ArcadeState.mode !== 'spectator');
+    }
+    const pBar = document.getElementById('arc-powerups-bar');
+    if (pBar) pBar.classList.add('hidden');
+    const pBtns = document.getElementById('arc-powerups-buttons');
+    if (pBtns) pBtns.innerHTML = '';
+    const bw = document.getElementById('arc-board-wrapper');
+    if (bw) bw.innerHTML = '';
+    const footer = document.getElementById('arc-controls-footer');
+    if (footer) footer.innerHTML = '';
+    const turnBox = document.getElementById('arc-turn-box');
+    if (turnBox) turnBox.classList.toggle('hidden', ArcadeState.mode === 'solo');
+    const pills = document.getElementById('arc-info-pills');
+    if (pills) {
+        pills.innerHTML = '';
+        pills.classList.toggle('hidden', !SCORE_GAMES.has(gameId));
+    }
+
+    const cat = GAME_CATALOG[gameId];
+    const meta = ARCADE_META[gameId];
+    const titleEl = document.getElementById('app-main-title');
+    if (titleEl && (cat || meta)) titleEl.textContent = cat?.title || meta.title;
+    const modeStr = ArcadeState.mode === 'solo'
+        ? 'Solitario'
+        : (ArcadeState.mode === 'local'
+            ? 'Locale 2G'
+            : (ArcadeState.mode === 'online'
+                ? 'Online'
+                : (ArcadeState.mode === 'spectator' ? 'Spettatore' : `IA (${ArcadeState.diff})`)));
+    const anyVar = Object.values(ArcadeState.variants || {}).some(Boolean);
+    const statusEl = document.getElementById('game-status-text');
+    if (statusEl) statusEl.innerHTML = `${modeStr}${anyVar ? ' • Varianti' : ''}`;
+
+    const engine = getGame(gameId);
+    if (engine && engine.init) engine.init();
+    updateHintButton();
+    if (AppCallbacks.refreshIcons) AppCallbacks.refreshIcons();
+}
+
+export function arcadeUndoMove() {
+    const engine = getGame(ArcadeState.currentGame);
+    if (engine && engine.undo) engine.undo();
+}
+
+export function finishArcadeGame(resultCode, headline, subtext, extraInfo = '') {
+    if (ArcadeState.gameEndedHandled) return;
+    ArcadeState.gameEndedHandled = true;
+    ArcadeState.isActive = false;
+    ArcadeState.isThinking = false;
+    clearTimeout(ArcadeState.timerTimeout);
+    clearTimeout(ArcadeState.aiTimeout);
+    clearInterval(ArcadeState.raceInterval);
+    clearInterval(ArcadeState.hintCooldownInterval);
+    ArcadeState.hintCooldownUntil = 0;
+
+    const undoBtn = document.getElementById('undo-btn');
+    if (undoBtn) undoBtn.classList.add('hidden');
+    const hintBtn = document.getElementById('hint-btn');
+    if (hintBtn) hintBtn.classList.add('hidden');
+
+    const g = ArcadeState.currentGame;
+    clearLocalSession(g);
+
+    const fromRemote = !!ArcadeState._fromRemoteFinish;
+    ArcadeState._fromRemoteFinish = false;
+    if (AppCallbacks.syncArcadeOnlineGameOver && ArcadeState.mode === 'online' && !fromRemote) {
+        AppCallbacks.syncArcadeOnlineGameOver(resultCode);
+    }
+
+    const st = appStats.arcade[g];
+    if (st && ArcadeState.mode !== 'spectator') {
+        st.played = (st.played || 0) + 1;
+        const durSec = ArcadeState.matchStartTime ? Math.max(1, Math.round((Date.now() - ArcadeState.matchStartTime) / 1000)) : 0;
+        st.totalTimeSec = (st.totalTimeSec || 0) + durSec;
+        if (ArcadeState.mode === 'online') {
+            appStats.onlineMatches = (appStats.onlineMatches || 0) + 1;
+            st.onlinePlayed = (st.onlinePlayed || 0) + 1;
+        }
+        const mySym = ArcadeState.mode === 'online' ? ArcadeState.mySymbol : 'X';
+        const isWin = (resultCode === mySym || resultCode === 'WIN');
+        if (g === 'game2048') {
+            if ((ArcadeState.data.score || 0) > (st.bestScore || 0)) st.bestScore = ArcadeState.data.score;
+            if ((ArcadeState.data.maxTile || 0) > (st.maxTile || 0)) st.maxTile = ArcadeState.data.maxTile;
+            if (isWin) st.wins = (st.wins || 0) + 1;
+        } else if (g === 'memory' && ArcadeState.mode === 'solo') {
+            if (isWin) {
+                st.wins = (st.wins || 0) + 1;
+                if (!st.bestMoves || ArcadeState.data.moves < st.bestMoves) st.bestMoves = ArcadeState.data.moves;
+            }
+        } else {
+            if (isWin) st.wins = (st.wins || 0) + 1;
+            else if (resultCode === 'D') st.draws = (st.draws || 0) + 1;
+            else if ((ArcadeState.mode === 'pc' || ArcadeState.mode === 'online' || ArcadeState.mode === 'solo') && resultCode !== 'D') st.losses = (st.losses || 0) + 1;
+        }
+        if (ArcadeState.mode !== 'local') {
+            if (isWin) {
+                st.streak = (st.streak || 0) + 1;
+                st.bestStreak = Math.max(st.bestStreak || 0, st.streak);
+            } else if (resultCode !== 'D') {
+                st.streak = 0;
+            }
+        }
+    }
+
+    const mySym = ArcadeState.mode === 'online' ? ArcadeState.mySymbol : 'X';
+    const celebrate = (resultCode === mySym || resultCode === 'WIN' || (ArcadeState.mode === 'local' && resultCode !== 'D'));
+    if (celebrate && ArcadeState.mode !== 'spectator') {
+        playSound('victory');
+        triggerVibe(80);
+        if (window.confetti) {
+            window.confetti({
+                particleCount: 140,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: [resultCode === 'O' ? '#e879f9' : '#22d3ee', '#fbbf24', '#ffffff']
+            });
+        }
+    } else {
+        playSound('error');
+    }
+
+    const quoteBox = document.getElementById('campaign-end-quote-box');
+    if (quoteBox) quoteBox.classList.add('hidden');
+    const actionsBox = document.getElementById('game-over-actions');
+    if (actionsBox) actionsBox.innerHTML = '';
+
+    let customExtra = extraInfo;
+    let handledSpecial = false;
+    if (AppCallbacks.onArcadeFinishModal) {
+        const res = AppCallbacks.onArcadeFinishModal(resultCode, actionsBox, quoteBox);
+        if (res && res.extraInfo !== undefined) customExtra = res.extraInfo;
+        if (res && res.handled) {
+            handledSpecial = true;
+        }
+    }
+    if (!handledSpecial && ArcadeState.mode !== 'online' && ArcadeState.mode !== 'spectator' && actionsBox) {
+        const replayBtn = document.createElement('button');
+        replayBtn.className = 'w-full py-3 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-bold text-sm active:scale-95 transition-transform';
+        replayBtn.textContent = 'Gioca Ancora';
+        replayBtn.onclick = () => {
+            if (AppCallbacks.hideAllMenus) AppCallbacks.hideAllMenus();
+            if (AppCallbacks.handleGlobalRestart) AppCallbacks.handleGlobalRestart();
+        };
+        actionsBox.appendChild(replayBtn);
+    }
+
+    saveStats();
+
+    // Riepilogo partita dettagliato + Cronologia + Missioni Giornaliere
+    const durationSec = ArcadeState.matchStartTime ? Math.max(1, Math.round((Date.now() - ArcadeState.matchStartTime) / 1000)) : 1;
+    const movesCount = Math.max(1, ArcadeState.matchMoves || 1);
+    const postElo = getGameElo(g);
+    const preElo = ArcadeState._preMatchElo || 0;
+    const eloDelta = (postElo > 0 && postElo !== preElo) ? (preElo > 0 ? (postElo - preElo) : postElo) : 0;
+    const resCode = (resultCode === mySym || resultCode === 'WIN') ? 'W' : (resultCode === 'D' ? 'D' : 'L');
+    if (ArcadeState.mode !== 'spectator') {
+        recordMatchHistory({
+            game: g,
+            mode: ArcadeState.mode,
+            result: resCode,
+            eloDelta: preElo > 0 ? (postElo - preElo) : null,
+            durationSec,
+            moves: movesCount
+        });
+        const doneMissions = progressDailyMissions(g, resCode === 'W');
+        if (doneMissions.length > 0) {
+            showFloatingScoreBadge(`🎯 Missione completata!`, 'emerald');
+        }
+    }
+
+    const summaryGrid = document.getElementById('match-summary-grid');
+    if (summaryGrid) {
+        summaryGrid.classList.remove('hidden');
+        const setT = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+        const durStr = durationSec >= 60 ? `${Math.floor(durationSec / 60)}m ${durationSec % 60}s` : `${durationSec}s`;
+        setT('ms-dur', durStr);
+        setT('ms-moves', String(movesCount));
+        setT('ms-elo', preElo > 0 && postElo !== preElo ? `${postElo - preElo > 0 ? '+' : ''}${postElo - preElo}` : (postElo > 0 && preElo === 0 ? `${postElo}` : '—'));
+        setT('ms-trophies', `+${lastUnlockedTrophies.length}`);
+    }
+
+    // Mostra subito il motivo sulla plancia e aspetta 1.45s prima di aprire il modale
+    // così il giocatore vede chiaramente l'ultima mossa / combinazione vincente!
+    const statusEl = document.getElementById('game-status-text');
+    if (statusEl) statusEl.textContent = `${headline} • ${subtext}`;
+    showArcToast(`🏁 ${headline} — ${subtext}`);
+
+    const m = document.getElementById('game-over-modal');
+    const t = document.getElementById('winner-text');
+    const colorClass = resultCode === 'D' ? 'draw-text' : ((resultCode === 'O' || resultCode === 'LOSE') ? 'player-o' : 'player-x');
+    if (t) {
+        t.className = `text-4xl font-extrabold mb-2 ${colorClass}`;
+        t.textContent = headline;
+    }
+    const sub = document.getElementById('winner-subtext');
+    if (sub) sub.textContent = subtext;
+    const eloEl = document.getElementById('elo-change-text');
+    if (eloEl) eloEl.innerHTML = customExtra;
+    if (AppCallbacks.refreshIcons) AppCallbacks.refreshIcons();
+
+    clearTimeout(ArcadeState.gameOverTimeout);
+    ArcadeState.gameOverTimeout = setTimeout(() => {
+        if (AppNav.activeSection !== g || !ArcadeState.gameEndedHandled) return;
+        if (m) { m.classList.remove('hidden'); m.scrollTop = 0; }
+        if (AppCallbacks.refreshIcons) AppCallbacks.refreshIcons();
+    }, 1450);
+}

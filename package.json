@@ -1,0 +1,83 @@
+{
+  "name": "ultimate-arcade",
+  "version": "1.30.0",
+  "description": "Ultimate Arcade - Collezione di giochi strategici e arcade in stile neon",
+  "main": "electron/main.js",
+  "author": "Ultimate Arcade",
+  "license": "MIT",
+  "scripts": {
+    "build:web": "node scripts/build-web.mjs",
+    "electron:dev": "npm run build:web && electron .",
+    "electron:build": "npm run build:web && electron-builder",
+    "cap:sync": "npm run build:web && npx cap sync",
+    "cap:android": "npm run build:web && npx cap sync android",
+    "cap:ios": "npm run build:web && npx cap sync ios"
+  },
+  "build": {
+    "appId": "com.ultimatearcade.app",
+    "productName": "Ultimate Arcade",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "electron/**/*",
+      "www/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "icon": "512.png",
+      "category": "public.app-category.games",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ]
+    },
+    "win": {
+      "icon": "512.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "linux": {
+      "icon": "512.png",
+      "category": "Game",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.0.0"
+  }
+}

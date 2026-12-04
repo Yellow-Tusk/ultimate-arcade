@@ -1,0 +1,347 @@
+// =========================================================================
+// FORZA 4 NEON (Connect 4 7x6 + Gravity Drop Bounce Animation)
+// =========================================================================
+import { ArcadeState, appStats, registerGame, AppCallbacks } from '../core/state.js';
+import { playSound, triggerVibe } from '../core/audio.js';
+import {
+    canArcadeHumanAct, showArcToast, startArcTimer,
+    setArcTurnUI, finishArcadeGame
+} from '../core/arcade-engine.js';
+
+export function initConnect4() {
+    const ROWS = 6, COLS = 7;
+    const board = Array(ROWS).fill(null).map(() => Array(COLS).fill(null));
+    if (ArcadeState.variants.bh) {
+        let placed = 0, guard = 0;
+        while (placed < 3 && guard < 100) {
+            guard++;
+            const r = 1 + Math.floor(Math.random() * 4);
+            const c = Math.floor(Math.random() * COLS);
+            if (board[r][c] === null) { board[r][c] = 'BH'; placed++; }
+        }
+    }
+    ArcadeState.data = {
+        rows: ROWS, cols: COLS, board,
+        winCells: [],
+        lastDrop: null, // [r, c]
+        bombs: { X: 1, O: 1 },
+        bombMode: false,
+        hoverCol: -1,
+        history: []
+    };
+    renderConnect4();
+    updateConnect4HUD();
+    startArcTimer(10, () => {
+        const winner = ArcadeState.currentPlayer === 'X' ? 'O' : 'X';
+        finishArcadeGame(winner, `${winner} VINCE!`, `Tempo Blitz scaduto per ${ArcadeState.currentPlayer}!`);
+    });
+}
+
+function c4GetDropRow(board, col) {
+    for (let r = 5; r >= 0; r--) {
+        if (board[r][col] === null) return r;
+    }
+    return -1;
+}
+
+function c4CheckWin(board) {
+    const dirs = [[0,1], [1,0], [1,1], [-1,1]];
+    for (let r = 0; r < 6; r++) {
+        for (let c = 0; c < 7; c++) {
+            const sym = board[r][c];
+            if (sym !== 'X' && sym !== 'O') continue;
+            for (const [dr, dc] of dirs) {
+                const cells = [[r, c]];
+                for (let k = 1; k < 4; k++) {
+                    const nr = r + dr * k, nc = c + dc * k;
+                    if (nr >= 0 && nr < 6 && nc >= 0 && nc < 7 && board[nr][nc] === sym) cells.push([nr, nc]);
+                    else break;
+                }
+                if (cells.length === 4) return { sym, cells };
+            }
+        }
+    }
+    return null;
+}
+
+export function updateConnect4HUD() {
+    const d = ArcadeState.data;
+    const cp = ArcadeState.currentPlayer;
+    setArcTurnUI(cp, cp === 'X' ? 'player-x' : 'player-o');
+    const pills = document.getElementById('arc-info-pills');
+    if (pills) {
+        pills.innerHTML = `<span class="px-2 py-1 rounded bg-black/20 border" style="border-color: var(--border-color);">${ArcadeState.variants.inversa ? 'Modalità Inversa (4 Perde)' : 'Obiettivo: 4 in Fila'}</span>`;
+    }
+    const undoBtn = document.getElementById('undo-btn');
+    if (undoBtn) {
+        const canU = (d.history || []).length > 0 && ArcadeState.isActive && !ArcadeState.isThinking && ArcadeState.mode !== 'online' && ArcadeState.mode !== 'spectator';
+        undoBtn.classList.toggle('hidden', !canU);
+    }
+
+    const pBar = document.getElementById('arc-powerups-bar');
+    const pBtns = document.getElementById('arc-powerups-buttons');
+    if (pBar && pBtns && ArcadeState.variants.powerups) {
+        pBar.classList.remove('hidden');
+        const who = ArcadeState.mode === 'pc' ? 'X' : cp;
+        const left = d.bombs[who];
+        pBtns.innerHTML = `<button onclick="toggleC4Bomb()" class="px-2.5 py-1 rounded-lg border text-xs font-bold flex items-center gap-1 ${d.bombMode ? 'bg-red-600 text-white border-red-400' : 'bg-red-600/10 border-red-500/40 text-red-400'} ${left <= 0 ? 'opacity-50' : ''} active:scale-95"><i data-lucide="flame" class="w-3.5 h-3.5"></i> Bomba Colonna (${left})</button>`;
+        if (AppCallbacks.refreshIcons) AppCallbacks.refreshIcons();
+    } else if (pBar) {
+        pBar.classList.add('hidden');
+    }
+}
+
+export function toggleC4Bomb() {
+    if (!canArcadeHumanAct()) return;
+    const cp = ArcadeState.currentPlayer;
+    const d = ArcadeState.data;
+    if (d.bombs[cp] <= 0) { playSound('error'); return; }
+    d.bombMode = !d.bombMode;
+    showArcToast(d.bombMode ? '💣 Clicca una colonna per vaporizzare il disco più alto!' : 'Bomba Colonna disattivata.');
+    updateConnect4HUD();
+}
+
+export function renderConnect4() {
+    const d = ArcadeState.data;
+    const wrap = document.getElementById('arc-board-wrapper');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+
+    const previewRow = document.createElement('div');
+    previewRow.className = 'c4-preview-row';
+    const previewSlots = [];
+    for (let c = 0; c < 7; c++) {
+        const slot = document.createElement('div');
+        slot.className = 'c4-preview-slot';
+        const dot = document.createElement('div');
+        dot.className = `c4-preview-dot ${ArcadeState.currentPlayer === 'X' ? 'c4-disc-x' : 'c4-disc-o'}`;
+        slot.appendChild(dot);
+        previewRow.appendChild(slot);
+        previewSlots.push(slot);
+    }
+    wrap.appendChild(previewRow);
+
+    const grid = document.createElement('div');
+    grid.className = 'c4-board';
+    const winSet = new Set((d.winCells || []).map(([r, c]) => `${r}-${c}`));
+    for (let r = 0; r < 6; r++) {
+        for (let c = 0; c < 7; c++) {
+            const cell = document.createElement('div');
+            cell.className = 'c4-cell' + (winSet.has(`${r}-${c}`) ? ' c4-win-cell' : '');
+            cell.dataset.col = c;
+            const v = d.board[r][c];
+            if (v === 'BH') {
+                cell.innerHTML = '<span class="black-hole"></span>';
+            } else if (v === 'X' || v === 'O') {
+                const isLast = d.lastDrop && d.lastDrop[0] === r && d.lastDrop[1] === c;
+                const dropStyle = isLast ? ` style="--drop-y: -${(r + 1) * 118}%;"` : '';
+                cell.innerHTML = `<div class="c4-disc ${v === 'X' ? 'c4-disc-x' : 'c4-disc-o'}${isLast ? ' c4-disc-drop' : ''}"${dropStyle}></div>`;
+            }
+            cell.addEventListener('click', () => handleC4Click(c));
+            cell.addEventListener('mouseenter', () => {
+                grid.querySelectorAll('.c4-cell').forEach(el => el.classList.toggle('c4-col-hover', parseInt(el.dataset.col, 10) === c));
+                previewSlots.forEach((sl, idx) => sl.classList.toggle('active', idx === c));
+            });
+            grid.appendChild(cell);
+        }
+    }
+    grid.addEventListener('mouseleave', () => {
+        grid.querySelectorAll('.c4-cell').forEach(el => el.classList.remove('c4-col-hover'));
+        previewSlots.forEach(sl => sl.classList.remove('active'));
+    });
+    wrap.appendChild(grid);
+}
+
+export function handleC4Click(col) {
+    if (!canArcadeHumanAct()) return;
+    const d = ArcadeState.data;
+    if (d.bombMode) {
+        let targetRow = -1;
+        for (let r = 0; r < 6; r++) {
+            if (d.board[r][col] === 'X' || d.board[r][col] === 'O') { targetRow = r; break; }
+        }
+        if (targetRow === -1) { playSound('error'); showArcToast('Nessun disco in questa colonna!'); return; }
+        d.board[targetRow][col] = null;
+        d.lastDrop = null;
+        d.bombs[ArcadeState.currentPlayer]--;
+        d.bombMode = false;
+        playSound('explode');
+        showArcToast(`💥 Disco in colonna ${col + 1} vaporizzato!`);
+        renderConnect4();
+        updateConnect4HUD();
+        if (AppCallbacks.syncArcadeOnlineMove && ArcadeState.mode === 'online') AppCallbacks.syncArcadeOnlineMove();
+        return;
+    }
+    if (ArcadeState.mode !== 'online' && c4GetDropRow(d.board, col) !== -1) {
+        d.history = d.history || [];
+        d.history.push({ board: d.board.map(r => [...r]), cp: ArcadeState.currentPlayer, bombs: { ...d.bombs } });
+        if (d.history.length > 15) d.history.shift();
+    }
+    processC4Move(col);
+}
+
+export function processC4Move(col) {
+    const d = ArcadeState.data;
+    const r = c4GetDropRow(d.board, col);
+    if (r === -1) { playSound('error'); return; }
+    const mover = ArcadeState.currentPlayer;
+    d.board[r][col] = mover;
+    d.lastDrop = [r, col];
+    playSound('drop');
+    triggerVibe(30);
+
+    const win = c4CheckWin(d.board);
+    if (win) {
+        d.winCells = win.cells;
+        renderConnect4();
+        const realWinner = ArcadeState.variants.inversa ? (win.sym === 'X' ? 'O' : 'X') : win.sym;
+        const sub = ArcadeState.variants.inversa ? `${win.sym} ha allineato 4 in modalità Inversa!` : `${realWinner} ha connesso 4 dischi!`;
+        finishArcadeGame(realWinner, `${realWinner} VINCE!`, sub, `Vittorie Forza 4: ${appStats.arcade.connect4.wins + (realWinner === 'X' ? 1 : 0)}`);
+        return;
+    }
+    const hasEmpty = d.board.some(row => row.includes(null));
+    if (!hasEmpty) {
+        renderConnect4();
+        finishArcadeGame('D', 'PAREGGIO!', 'La griglia è completamente piena.');
+        return;
+    }
+
+    ArcadeState.currentPlayer = mover === 'X' ? 'O' : 'X';
+    renderConnect4();
+    updateConnect4HUD();
+    if (AppCallbacks.onArcadeAfterMove && AppCallbacks.onArcadeAfterMove(mover) === true) return;
+    startArcTimer(10, () => {
+        const winner = ArcadeState.currentPlayer === 'X' ? 'O' : 'X';
+        finishArcadeGame(winner, `${winner} VINCE!`, `Tempo Blitz scaduto per ${ArcadeState.currentPlayer}!`);
+    });
+
+    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O' && ArcadeState.isActive) {
+        ArcadeState.isThinking = true;
+        ArcadeState.aiTimeout = setTimeout(() => {
+            const aiCol = computeC4AIMove();
+            ArcadeState.isThinking = false;
+            if (aiCol !== -1 && ArcadeState.isActive) processC4Move(aiCol);
+        }, 620);
+    }
+}
+
+export function computeC4AIMove() {
+    const b = ArcadeState.data.board.map(row => [...row]);
+    const inv = !!ArcadeState.variants.inversa;
+    const validCols = [];
+    for (let c = 0; c < 7; c++) if (c4GetDropRow(b, c) !== -1) validCols.push(c);
+    if (validCols.length === 0) return -1;
+    if (ArcadeState.diff === 'easy' && Math.random() < 0.55) {
+        return validCols[Math.floor(Math.random() * validCols.length)];
+    }
+
+    function scoreWindow(w, sym, opp) {
+        let sC = 0, oC = 0, eC = 0;
+        for (let v of w) { if (v === sym) sC++; else if (v === opp) oC++; else if (v === null) eC++; else return 0; }
+        if (sC === 4) return inv ? -10000 : 10000;
+        if (oC === 4) return inv ? 10000 : -10000;
+        let sc = 0;
+        if (sC === 3 && eC === 1) sc += inv ? -40 : 12;
+        else if (sC === 2 && eC === 2) sc += inv ? -6 : 3;
+        if (oC === 3 && eC === 1) sc += inv ? 35 : -14;
+        return sc;
+    }
+    function evalBoard(board) {
+        let score = 0;
+        for (let r = 0; r < 6; r++) if (board[r][3] === 'O') score += inv ? -2 : 4;
+        for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) score += scoreWindow([board[r][c], board[r][c+1], board[r][c+2], board[r][c+3]], 'O', 'X');
+        for (let c = 0; c < 7; c++) for (let r = 0; r < 3; r++) score += scoreWindow([board[r][c], board[r+1][c], board[r+2][c], board[r+3][c]], 'O', 'X');
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) score += scoreWindow([board[r][c], board[r+1][c+1], board[r+2][c+2], board[r+3][c+3]], 'O', 'X');
+        for (let r = 3; r < 6; r++) for (let c = 0; c < 4; c++) score += scoreWindow([board[r][c], board[r-1][c+1], board[r-2][c+2], board[r-3][c+3]], 'O', 'X');
+        return score;
+    }
+    function mm(board, depth, alpha, beta, isMax) {
+        const win = c4CheckWin(board);
+        if (win) {
+            const aiWins = inv ? (win.sym === 'X') : (win.sym === 'O');
+            return aiWins ? 100000 + depth : -100000 - depth;
+        }
+        const vCols = [3, 2, 4, 1, 5, 0, 6].filter(c => c4GetDropRow(board, c) !== -1);
+        if (vCols.length === 0) return 0;
+        if (depth === 0) return evalBoard(board);
+        if (isMax) {
+            let best = -Infinity;
+            for (const c of vCols) {
+                const r = c4GetDropRow(board, c);
+                board[r][c] = 'O';
+                const val = mm(board, depth - 1, alpha, beta, false);
+                board[r][c] = null;
+                if (val > best) best = val;
+                if (val > alpha) alpha = val;
+                if (alpha >= beta) break;
+            }
+            return best;
+        } else {
+            let best = Infinity;
+            for (const c of vCols) {
+                const r = c4GetDropRow(board, c);
+                board[r][c] = 'X';
+                const val = mm(board, depth - 1, alpha, beta, true);
+                board[r][c] = null;
+                if (val < best) best = val;
+                if (val < beta) beta = val;
+                if (alpha >= beta) break;
+            }
+            return best;
+        }
+    }
+    const depth = ArcadeState.diff === 'hard' ? 5 : (ArcadeState.diff === 'medium' ? 3 : 2);
+    const ordered = [3, 2, 4, 1, 5, 0, 6].filter(c => validCols.includes(c));
+    let bestVal = -Infinity, bestCols = [ordered[0]];
+    for (const c of ordered) {
+        const r = c4GetDropRow(b, c);
+        b[r][c] = 'O';
+        const val = mm(b, depth - 1, -Infinity, Infinity, false);
+        b[r][c] = null;
+        if (val > bestVal) { bestVal = val; bestCols = [c]; }
+        else if (val === bestVal) bestCols.push(c);
+    }
+    return bestCols[Math.floor(Math.random() * bestCols.length)];
+}
+
+registerGame('connect4', {
+    init: initConnect4,
+    render: renderConnect4,
+    updateHUD: updateConnect4HUD,
+    undo() {
+        const d = ArcadeState.data;
+        if (!ArcadeState.isActive || ArcadeState.isThinking || !d.history || d.history.length === 0) return;
+        const snap = d.history.pop();
+        d.board = snap.board;
+        d.bombs = snap.bombs || { X: 1, O: 1 };
+        d.bombMode = false;
+        d.winCells = [];
+        d.lastDrop = null;
+        ArcadeState.currentPlayer = snap.cp;
+        playSound('pop');
+        renderConnect4();
+        updateConnect4HUD();
+    },
+    aiOpeningMove() {
+        updateConnect4HUD();
+        ArcadeState.isThinking = true;
+        ArcadeState.aiTimeout = setTimeout(() => {
+            ArcadeState.isThinking = false;
+            if (ArcadeState.isActive) processC4Move(computeC4AIMove());
+        }, 620);
+    },
+    serialize() {
+        const d = ArcadeState.data;
+        return JSON.stringify({ board: d.board, winCells: d.winCells || [], lastDrop: d.lastDrop || null, bombs: d.bombs });
+    },
+    applyState(json) {
+        const s = JSON.parse(json);
+        const d = ArcadeState.data;
+        d.board = s.board;
+        d.winCells = s.winCells || [];
+        d.lastDrop = s.lastDrop || null;
+        if (s.bombs) d.bombs = s.bombs;
+        renderConnect4();
+        updateConnect4HUD();
+    }
+});

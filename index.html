@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Ultimate Arcade</title>
+    
+    <meta name="color-scheme" content="light dark">
+    <meta name="darkreader-lock">
+    
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Ultimate Arcade">
+    <link rel="manifest" href="/manifest.json?v=29">
+    <link rel="icon" href="/512.png" type="image/png">
+    <link rel="apple-touch-icon" href="/512.png">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <script src="js/vendor/confetti.min.js" defer></script>
+    <script src="js/vendor/lucide.min.js" defer></script>
+    
+    <link rel="stylesheet" href="style.css?v=1.30">
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start p-2 sm:p-4 relative console-bg">
+
+    <!-- TOAST SBLOCCO TROFEO CONSOLE -->
+    <div id="achievement-toast" class="hidden ach-toast" role="status" aria-live="polite">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-500/15 border border-amber-400/50 text-amber-400 shrink-0">
+            <i data-lucide="award" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0 flex-1 text-left">
+            <div id="ach-toast-tag" class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Trofeo Sbloccato!</div>
+            <div id="ach-toast-name" class="text-sm font-extrabold leading-snug">Prima Scintilla</div>
+            <div id="ach-toast-desc" class="text-[11px] opacity-85 leading-snug">Descrizione</div>
+        </div>
+    </div>
+
+    <!-- BANNER AGGIORNAMENTO APP DISPONIBILE -->
+    <div id="app-update-banner" class="hidden app-update-banner" role="status" aria-live="polite">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center bg-cyan-500/15 border border-cyan-500/35 text-cyan-400 shrink-0">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0 flex-1 text-left">
+            <div class="text-xs font-extrabold leading-snug">Aggiornamento disponibile</div>
+            <div id="app-update-sub" class="text-[11px] opacity-80 leading-snug">Tocca Aggiorna per applicare le novità</div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btn-apply-update" onclick="applyAppUpdate()" class="px-3.5 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-bold text-xs active:scale-95 transition-transform">Aggiorna</button>
+            <button type="button" onclick="dismissAppUpdate()" class="p-1.5 rounded-lg border opacity-70 hover:opacity-100 active:scale-95" style="border-color: var(--border-color);" title="Chiudi" aria-label="Chiudi avviso"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+        </div>
+    </div>
+
+    <!-- BARRA SUPERIORE DI GIOCO (Nascosta nell'Hub) -->
+    <div id="app-topbar" class="w-full max-w-[600px] mb-1 hidden flex justify-between items-center gap-2 relative z-40 shrink-0">
+        <button type="button" onclick="showHubMenu()" class="top-icon-btn shrink-0" title="Torna alla Sala Giochi" aria-label="Sala Giochi">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+        </button>
+        <div id="topbar-score-center" class="flex-1 min-w-0 flex items-center justify-center gap-1.5">
+            <div id="arc-info-pills" class="arc-pills-strip hidden flex items-center justify-center gap-1.5 text-xs font-bold flex-nowrap"></div>
+            <div id="dominio-score-bar" class="hidden flex items-center gap-2 text-xs font-bold shrink-0">
+                <span class="px-2 py-1 rounded bg-black/20 border whitespace-nowrap" style="border-color: var(--border-color);">Dominio (5): <span id="dom-x" class="text-cyan-400">0</span> - <span id="dom-o" class="text-fuchsia-400">0</span></span>
+            </div>
+            <div id="puzzle-moves-bar" class="hidden flex items-center gap-2 text-xs font-bold shrink-0">
+                <span class="px-2.5 py-1 rounded bg-amber-500/10 border border-amber-500/40 text-amber-400 whitespace-nowrap">Mosse: <span id="puzzle-moves-left">1</span></span>
+            </div>
+            <div id="arc-puzzle-moves-bar" class="hidden flex items-center gap-2 text-xs font-bold shrink-0">
+                <span class="px-2.5 py-1 rounded bg-amber-500/10 border border-amber-500/40 text-amber-400 whitespace-nowrap">Mosse: <span id="arc-puzzle-moves-left">1</span></span>
+            </div>
+        </div>
+        <button type="button" id="restart-btn" onclick="handleGlobalRestart()" class="hidden top-icon-btn shrink-0" title="Ricomincia partita" aria-label="Ricomincia"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
+        <h1 id="app-main-title" class="hidden">Ultimate Arcade</h1>
+        <p id="game-status-text" class="hidden"></p>
+        <button type="button" id="hint-btn" class="hidden" aria-hidden="true"></button>
+        <button type="button" id="undo-btn" class="hidden" aria-hidden="true"></button>
+    </div>
+
+    <!-- AREA DI GIOCO: TRIS NEL TRIS -->
+    <div id="game-ui" class="w-full max-w-[600px] flex flex-col items-center relative z-10" style="display: none;">
+        <div class="w-full mb-1 flex flex-col items-center shrink-0">
+            <div id="tris-turn-box" class="w-full flex items-center justify-center py-0.5">
+                <span id="turn-indicator" class="turn-banner-text player-x">È il tuo turno</span>
+            </div>
+            <div id="chess-clock-bar" class="hidden flex items-center gap-1.5 text-xs font-mono font-bold flex-nowrap shrink-0 mt-1">
+                <span id="clock-x" class="px-2 py-1 rounded border border-cyan-500/40 bg-cyan-500/10 text-cyan-400 whitespace-nowrap">X: 01:15</span>
+                <span id="clock-o" class="px-2 py-1 rounded border border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-400 whitespace-nowrap">O: 01:15</span>
+            </div>
+            <div id="room-info" class="hidden w-full mt-1.5 flex flex-col gap-1.5">
+                <div class="flex items-center justify-between gap-2 w-full">
+                    <span class="text-xs opacity-70 whitespace-nowrap">Stanza: <span id="room-code-display" class="font-bold text-amber-500 font-mono text-sm"></span></span>
+                    <span id="tris-presence-pill" class="hidden presence-pill shrink-0"></span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5 w-full">
+                    <button type="button" onclick="openFullscreenChat()" class="relative px-2 py-1 rounded-lg border border-indigo-500/40 bg-indigo-500/15 text-indigo-300 text-[11px] font-bold flex items-center justify-center gap-1 active:scale-95 whitespace-nowrap" title="Apri Chat a tutto schermo"><i data-lucide="message-circle" class="w-3.5 h-3.5 shrink-0"></i> Chat<span id="tris-chat-badge" class="hidden w-2 h-2 rounded-full bg-amber-400"></span></button>
+                    <button type="button" onclick="shareRoomInvite()" class="px-2 py-1 rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-cyan-400 text-[11px] font-bold flex items-center justify-center gap-1 active:scale-95 whitespace-nowrap" title="Copia o condividi link invito"><i data-lucide="share-2" class="w-3.5 h-3.5 shrink-0"></i> Invita</button>
+                    <button type="button" id="tris-surrender-btn" onclick="requestSurrender()" class="hidden px-2 py-1 rounded-lg border border-red-500/40 bg-red-600/10 text-red-400 text-[11px] font-bold flex items-center justify-center gap-1 active:scale-95 whitespace-nowrap" title="Arrenditi"><i data-lucide="flag" class="w-3.5 h-3.5 shrink-0"></i> Resa</button>
+                </div>
+            </div>
+            <div id="timer-bar-container" class="w-full mt-1"><div id="timer-bar"></div></div>
+            <div id="powerups-bar" class="hidden game-powerups-strip w-full mt-1.5 flex items-center justify-between gap-2 flex-nowrap">
+                <span class="text-[10px] font-bold uppercase opacity-70 shrink-0">Abilità:</span>
+                <div class="flex gap-1.5 flex-nowrap">
+                    <button type="button" id="btn-pow-free" onclick="usePowerup('free')" class="px-2 py-1 rounded-lg border text-xs font-bold flex items-center gap-1 bg-cyan-500/10 border-cyan-500/40 text-cyan-400 active:scale-95 transition-transform whitespace-nowrap"><i data-lucide="compass" class="w-3 h-3 shrink-0"></i> Libera (<span id="pow-free-count">1</span>)</button>
+                    <button type="button" id="btn-pow-bh" onclick="usePowerup('bh')" class="px-2 py-1 rounded-lg border text-xs font-bold flex items-center gap-1 bg-fuchsia-500/10 border-fuchsia-500/30 text-fuchsia-400 active:scale-95 transition-transform whitespace-nowrap"><i data-lucide="zap" class="w-3 h-3 shrink-0"></i> Sabotaggio (<span id="pow-bh-count">1</span>)</button>
+                </div>
+            </div>
+            <div id="campaign-dialogue-bar" class="hidden game-dialogue-strip w-full mt-1 flex flex-col gap-1 text-xs">
+                <div class="flex items-center justify-center gap-2">
+                    <span id="campaign-ai-badge" class="px-2 py-0.5 rounded font-bold text-[10px] uppercase shrink-0 bg-indigo-600 text-white">IA</span>
+                    <p id="campaign-ai-line" class="game-dialogue-text italic opacity-90 text-center"></p>
+                </div>
+                <div id="campaign-variants-strip" class="flex flex-wrap justify-center gap-1"></div>
+            </div>
+        </div>
+
+        <!-- SPAZIO DEDICATO FISSO PER POP-UP E NOTIFICHE DI PARTITA (ZERO SPOSTAMENTI GRIGLIA) -->
+        <div class="game-popup-slot" aria-live="polite">
+            <div id="toast-banner" class="hidden game-toast-pill"></div>
+        </div>
+
+        <div id="board-container" class="main-grid relative"></div>
+    </div>
+
+    <!-- AREA DI GIOCO: MOTORI ARCADE (Identica nell'impostazione a Tris nel Tris) -->
+    <div id="arcade-ui" class="w-full max-w-[600px] flex flex-col items-center relative z-10" style="display: none;">
+        <div class="w-full mb-1 flex flex-col items-center shrink-0">
+            <div id="arc-turn-box" class="w-full flex items-center justify-center py-0.5">
+                <span id="arc-turn-indicator" class="turn-banner-text player-x">È il tuo turno</span>
+            </div>
+            <div id="arc-room-info" class="hidden w-full mt-1.5 flex flex-col gap-1.5">
+                <div class="flex items-center justify-between gap-2 w-full">
+                    <span class="text-xs opacity-70 whitespace-nowrap">Stanza: <span id="arc-room-code-display" class="font-bold text-amber-500 font-mono text-sm"></span></span>
+                    <span id="arc-presence-pill" class="hidden presence-pill shrink-0"></span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5 w-full">
+                    <button type="button" onclick="openFullscreenChat()" class="relative px-2 py-1 rounded-lg border border-indigo-500/40 bg-indigo-500/15 text-indigo-300 text-[11px] font-bold flex items-center justify-center gap-1 active:scale-95 whitespace-nowrap" title="Apri Chat a tutto schermo"><i data-lucide="message-circle" class="w-3.5 h-3.5 shrink-0"></i> Chat<span id="arc-chat-badge" class="hidden w-2 h-2 rounded-full bg-amber-400"></span></button>
+                    <button type="button" onclick="shareRoomInvite()" class="px-2 py-1 rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-cyan-400 text-[11px] font-bold flex items-center justify-center gap-1 active:scale-95 whitespace-nowrap" title="Copia o condividi link invito"><i data-lucide="share-2" class="w-3.5 h-3.5 shrink-0"></i> Invita</button>
+                    <button type="button" id="arc-surrender-btn" onclick="requestSurrender()" class="hidden px-2 py-1 rounded-lg border border-red-500/40 bg-red-600/10 text-red-400 text-[11px] font-bold flex items-center justify-center gap-1 active:scale-95 whitespace-nowrap" title="Arrenditi"><i data-lucide="flag" class="w-3.5 h-3.5 shrink-0"></i> Resa</button>
+                </div>
+            </div>
+            <div id="arc-timer-bar-container" class="w-full mt-1"><div id="arc-timer-bar"></div></div>
+            <div id="arc-powerups-bar" class="hidden game-powerups-strip w-full mt-1.5 flex items-center justify-between gap-2 flex-nowrap">
+                <span class="text-[10px] font-bold uppercase opacity-70 shrink-0">Abilità:</span>
+                <div id="arc-powerups-buttons" class="flex gap-1.5 flex-nowrap"></div>
+            </div>
+            <div id="arc-campaign-dialogue-bar" class="hidden game-dialogue-strip w-full mt-1 flex flex-col gap-1 text-xs">
+                <div class="flex items-center justify-center gap-2">
+                    <span id="arc-campaign-ai-badge" class="px-2 py-0.5 rounded font-bold text-[10px] uppercase shrink-0 bg-indigo-600 text-white">IA</span>
+                    <p id="arc-campaign-ai-line" class="game-dialogue-text italic opacity-90 text-center"></p>
+                </div>
+                <div id="arc-campaign-variants-strip" class="flex flex-wrap justify-center gap-1"></div>
+            </div>
+        </div>
+
+        <!-- SPAZIO DEDICATO FISSO PER POP-UP E NOTIFICHE DI PARTITA (ZERO SPOSTAMENTI GRIGLIA) -->
+        <div class="game-popup-slot" aria-live="polite">
+            <div id="arc-toast-banner" class="hidden game-toast-pill"></div>
+        </div>
+
+        <div id="arc-board-wrapper" class="w-full flex flex-col items-center justify-center relative"></div>
+        <div id="arc-controls-footer" class="w-full mt-2 flex flex-col items-center shrink-0"></div>
+    </div>
+
+    <!-- CHAT ONLINE A TUTTO SCHERMO -->
+    <div id="fullscreen-chat-modal" class="fixed inset-0 z-[70] hidden flex flex-col" style="background-color: var(--bg-body); height: 100dvh;">
+        <div class="flex items-center justify-between px-4 py-3 border-b shrink-0" style="background-color: var(--bg-cell); border-color: var(--border-color);">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" onclick="closeFullscreenChat()" class="top-icon-btn shrink-0" title="Torna alla partita" aria-label="Chiudi Chat"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                <div class="min-w-0">
+                    <h3 id="fs-chat-title" class="text-base font-extrabold truncate">Chat Stanza</h3>
+                    <p class="text-[11px] opacity-65">Messaggi in tempo reale</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeFullscreenChat()" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold active:scale-95">Chiudi</button>
+        </div>
+        <div id="fs-chat-messages" class="flex-1 overflow-y-auto p-4 flex flex-col gap-2"></div>
+        <div class="p-3 border-t flex gap-2 shrink-0" style="background-color: var(--bg-cell); border-color: var(--border-color); padding-bottom: max(0.75rem, env(safe-area-inset-bottom));">
+            <input type="text" id="fs-chat-input" class="flex-1 px-3 py-2.5 rounded-xl border text-sm focus:outline-none" style="background-color: var(--bg-body); border-color: var(--border-color); color: var(--text-main);" placeholder="Scrivi un messaggio..." maxlength="290" onkeypress="if(event.key === 'Enter') sendFullscreenChatMessage()">
+            <button type="button" onclick="sendFullscreenChatMessage()" class="bg-cyan-600 hover:bg-cyan-500 px-5 py-2.5 rounded-xl font-bold text-sm text-white active:scale-95 transition-transform">Invia</button>
+        </div>
+    </div>
+
+    <!-- SALA GIOCHI / HUB PRINCIPALE (2 COLONNE FLUIDE CON ICONE GRANDI NEON) -->
+    <div id="hub-menu" class="fixed inset-0 z-50 flex flex-col items-center justify-center modal-glass">
+        <div class="hub-shell modal-anim mx-4">
+            <div class="hub-sticky-top">
+                <!-- Header minimale dell'Hub -->
+                <div class="flex items-center justify-between mb-2.5">
+                    <div class="flex items-center gap-2.5">
+                        <div class="hub-brand-dot"></div>
+                        <div>
+                            <h2 class="text-xl font-extrabold tracking-tight uppercase leading-tight" style="color: var(--text-main);">ULTIMATE <span class="text-cyan-400">ARCADE</span></h2>
+                            <div id="global-online-pill" class="inline-flex items-center gap-1.5 text-[11px] font-semibold opacity-80 mt-0.5" title="Giocatori connessi in tempo reale">
+                                <span class="presence-dot presence-ok"></span>
+                                <span><strong id="global-online-count" class="text-emerald-400 font-mono">1</strong> <span id="global-online-label">online ora</span></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" id="hub-missions-btn" onclick="showMissionsModal()" class="top-icon-btn" title="Missioni Giornaliere" aria-label="Missioni Giornaliere"><i data-lucide="target" class="w-4 h-4 text-amber-400"></i></button>
+                        <button type="button" onclick="showStatsModal()" class="top-icon-btn" title="Statistiche e Cronologia" aria-label="Statistiche"><i data-lucide="bar-chart-2" class="w-4 h-4 text-cyan-400"></i></button>
+                        <button type="button" onclick="showSettings()" class="top-icon-btn" title="Impostazioni, Tema & Account" aria-label="Impostazioni"><i data-lucide="settings" class="w-4 h-4"></i></button>
+                    </div>
+                </div>
+
+                <!-- Barra di Ricerca Rapida (senza filtri superflui) -->
+                <div id="hub-filter-bar" class="hub-search-only-bar">
+                    <i data-lucide="search" class="w-4 h-4 opacity-55 shrink-0"></i>
+                    <input type="search" id="hub-search-input" oninput="filterHubGames()" placeholder="Cerca un gioco..." class="hub-search-full-input" aria-label="Cerca gioco">
+                    <button type="button" id="hub-search-clear" onclick="clearHubSearch()" class="hidden px-2 py-0.5 rounded-md text-xs font-extrabold opacity-70 hover:opacity-100" aria-label="Pulisci ricerca">✕</button>
+                </div>
+            </div>
+
+            <div class="hub-scroll-area">
+                <p id="hub-empty-msg" class="hidden text-xs opacity-65 text-center py-8">Nessun gioco trovato per questa ricerca.</p>
+
+                <!-- Griglia 2 Colonne Fluida Generata Dinamicamente da GAME_CATALOG -->
+                <div id="hub-launcher-grid" class="hub-launcher-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE PASSA IL DISPOSITIVO (Battaglia Navale 2G / 2048 Locale 2G) -->
+    <div id="pass-device-modal" class="fixed inset-0 z-[65] hidden flex flex-col items-center justify-center modal-glass">
+        <div class="p-8 rounded-2xl border text-center max-w-xs w-full mx-4 modal-anim" style="background-color: var(--bg-cell); border-color: var(--border-color);">
+            <i data-lucide="shield-alert" class="w-12 h-12 mx-auto mb-3 text-amber-400"></i>
+            <h3 id="pass-device-title" class="text-2xl font-extrabold mb-2">Passa al Giocatore O</h3>
+            <p id="pass-device-desc" class="text-xs opacity-80 mb-6">Consegna il dispositivo all'avversario per continuare la partita!</p>
+            <button type="button" onclick="confirmPassDevice()" class="w-full py-3 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-bold text-sm active:scale-95 transition-transform">Sono Pronto • Continua</button>
+        </div>
+    </div>
+
+    <!-- MENU UNIFICATO DEL GIOCO -->
+    <div id="main-menu" class="fixed inset-0 z-50 hidden flex flex-col items-center justify-center modal-glass">
+        <div class="menu-shell menu-shell-full modal-anim" style="background-color: var(--bg-cell);">
+            <div id="main-menu-bg-logo" class="menu-bg-watermark" aria-hidden="true"></div>
+
+            <!-- Top Controls + Title -->
+            <div class="relative z-10 shrink-0">
+                <div class="flex items-center justify-end mb-2">
+                    <button type="button" id="main-menu-fav-btn" onclick="toggleCurrentGameFavorite()" class="top-icon-btn arcade-press text-lg leading-none" title="Aggiungi ai Preferiti" aria-label="Preferito">☆</button>
+                </div>
+
+                <div class="text-center">
+                    <h2 id="main-menu-title" class="text-3xl font-black tracking-wider uppercase mb-1.5" style="color: var(--text-main);">TRIS²</h2>
+                    <div id="main-menu-rank-wrap" class="flex justify-center">
+                        <span id="main-menu-rank-badge" class="rank-pill" style="color:#94a3b8;background:rgba(148,163,184,0.12);border-color:rgba(148,163,184,0.38);">Non classificato</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selettore Verticale Modalità al centro (senza frecce) -->
+            <div id="main-mode-picker" class="relative z-10 flex-1 flex flex-col items-center justify-center w-full py-4 gap-6">
+                <!-- Slider Difficoltà Diretto per Single Player -->
+                <div id="main-solo-diff-wrap" class="hidden w-full text-left px-1">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider opacity-70">Difficoltà</span>
+                        <span id="main-solo-diff-value-pill" class="px-3 py-1 rounded-full text-xs font-extrabold border transition-all">Difficile</span>
+                    </div>
+                    <input type="range" id="main-solo-diff-slider" min="0" max="3" step="1" value="2" oninput="onPcDiffSliderInput(this.value)" class="arcade-slider w-full">
+                    <div class="flex justify-between text-[11px] font-bold opacity-60 mt-2.5 px-0.5">
+                        <span>Facile</span><span>Media</span><span>Difficile</span><span>Estrema</span>
+                    </div>
+                </div>
+
+                <div class="w-full flex items-center gap-4">
+                    <div id="main-mode-stage" class="flex-1 min-w-0">
+                        <button type="button" id="main-mode-active-btn" onclick="launchSelectedMainMode()" class="mode-hero-btn arcade-press w-full">
+                            <span id="main-mode-badge" class="hidden menu-mode-badge mode-corner-badge"></span>
+                            <div id="main-mode-icon" class="mode-hero-icon"><i data-lucide="play" class="w-7 h-7"></i></div>
+                            <div id="main-mode-label" class="text-xl font-black tracking-widest uppercase">STORYBOARD</div>
+                        </button>
+                    </div>
+                    <div id="main-mode-dots" class="flex flex-col gap-2.5 shrink-0" aria-hidden="true"></div>
+                </div>
+
+                <!-- Pulsante LIVELLI sotto GIOCA (per Spark & Breaker) -->
+                <button type="button" id="main-levels-btn" onclick="openLevelsModal()" class="hidden w-full py-3.5 rounded-2xl border border-cyan-500/45 bg-cyan-500/12 hover:bg-cyan-500/20 text-cyan-300 font-black tracking-widest uppercase text-sm arcade-press flex items-center justify-center gap-2">
+                    <i data-lucide="layers" class="w-4 h-4"></i>
+                    <span id="main-levels-btn-label">LIVELLI • Liv. 1</span>
+                </button>
+            </div>
+
+            <!-- Banner Riprendi Partita Salvata (overlay fisso, non sposta il layout) -->
+            <div id="main-resume-banner" class="hidden resume-floating-banner p-2.5 rounded-xl border border-emerald-500/45 bg-emerald-950/85 flex items-center justify-between gap-2 text-left">
+                <div class="min-w-0">
+                    <div class="text-[11px] font-extrabold text-emerald-400 flex items-center gap-1"><i data-lucide="play-circle" class="w-3.5 h-3.5"></i> Partita in sospeso</div>
+                    <div id="main-resume-sub" class="text-[10px] opacity-80 truncate">Salvataggio automatico</div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="resumeSavedGame()" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-bold arcade-press">Riprendi</button>
+                    <button type="button" onclick="discardSavedGame()" class="p-1.5 rounded-lg border border-red-500/30 text-red-400 hover:bg-red-600/20 arcade-press" title="Scarta salvataggio"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                </div>
+            </div>
+
+            <!-- Bottom Corners Fixed: ? (Left) & Gear (Right) -->
+            <div class="relative z-20 shrink-0 flex items-center justify-between">
+                <button type="button" id="btn-tutorial-main" onclick="showRules()" class="corner-icon-btn arcade-press font-black text-lg" title="Tutorial" aria-label="Tutorial">?</button>
+
+                <div class="relative">
+                    <button type="button" id="main-menu-gear-btn" onclick="toggleMainGearMenu(event)" class="corner-icon-btn arcade-press" title="Statistiche, Trofei e Classifica" aria-label="Statistiche, Trofei e Classifica">
+                        <i data-lucide="settings" class="w-5 h-5"></i>
+                    </button>
+                    <div id="main-menu-gear-popover" class="hidden gear-popover">
+                        <button type="button" onclick="closeMainGearMenu(); showStatsModal()" class="gear-popover-item text-cyan-400 arcade-press">
+                            <i data-lucide="bar-chart-2" class="w-4 h-4 shrink-0"></i><span>Statistiche</span>
+                        </button>
+                        <button type="button" onclick="closeMainGearMenu(); showAchievementsModal()" class="gear-popover-item text-emerald-400 arcade-press">
+                            <i data-lucide="trophy" class="w-4 h-4 shrink-0"></i><span>Trofei</span>
+                        </button>
+                        <button type="button" id="btn-leaderboard-main" onclick="closeMainGearMenu(); showLeaderboard()" class="gear-popover-item text-fuchsia-400 arcade-press">
+                            <i data-lucide="award" class="w-4 h-4 shrink-0"></i><span>Classifica ELO</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Template Varianti -->
+    <template id="varianti-template">
+        <div class="mb-4 text-left border p-3 rounded-lg bg-black/20" style="border-color: var(--border-color);">
+            <p class="text-xs font-bold uppercase mb-2 opacity-70 text-cyan-400">Varianti & Modificatori Tattici</p>
+            <div class="grid grid-cols-2 gap-2 text-xs font-semibold">
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="var-blitz w-4 h-4"> <i data-lucide="timer" class="w-3 h-3 text-amber-400 shrink-0"></i> Blitz (15s)</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="var-chess w-4 h-4"> <i data-lucide="clock" class="w-3 h-3 text-emerald-400 shrink-0"></i> Scacchi (75s+2s)</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="var-inv w-4 h-4"> <i data-lucide="refresh-cw" class="w-3 h-3 text-cyan-400 shrink-0"></i> Inversa</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="var-dom w-4 h-4"> <i data-lucide="layout-grid" class="w-3 h-3 text-indigo-400 shrink-0"></i> Dominio (5/9)</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="var-bh w-4 h-4"> <i data-lucide="circle-dashed" class="w-3 h-3 text-fuchsia-400 shrink-0"></i> Buchi Neri</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="var-decay w-4 h-4"> <i data-lucide="hourglass" class="w-3 h-3 text-amber-500 shrink-0"></i> Decadimento (3)</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="var-fog w-4 h-4"> <i data-lucide="eye-off" class="w-3 h-3 text-slate-400 shrink-0"></i> Nebbia Guerra</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="var-rot w-4 h-4"> <i data-lucide="rotate-cw" class="w-3 h-3 text-cyan-500 shrink-0"></i> Terremoto (90°)</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="var-myst w-4 h-4"> <i data-lucide="help-circle" class="w-3 h-3 text-amber-300 shrink-0"></i> Celle Mistero (?)</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="var-pow w-4 h-4"> <i data-lucide="zap" class="w-3 h-3 text-fuchsia-500 shrink-0"></i> Abilità Power-Up</label>
+            </div>
+        </div>
+    </template>
+
+    <!-- Menu Campagna (STORY BOARD a Slide Verticale) -->
+    <div id="campaign-menu" class="fixed inset-0 z-50 hidden flex flex-col items-center justify-center modal-glass">
+        <div class="menu-shell menu-shell-full text-center modal-anim" style="background-color: var(--bg-cell);">
+            <div id="campaign-menu-bg-logo" class="menu-bg-watermark" aria-hidden="true"></div>
+            <div class="relative z-10 shrink-0 pt-2">
+                <h2 id="campaign-menu-title" class="text-3xl font-black tracking-wider uppercase mb-1 text-indigo-300">STORYBOARD</h2>
+                <p class="text-xs opacity-75 mb-3"><span id="campaign-menu-subtitle">Protocollo NEXUS</span> • <span id="campaign-progress-label" class="font-bold text-cyan-400">0/30</span></p>
+                <div class="w-full h-2 rounded-full overflow-hidden mb-3" style="background-color: var(--bg-body);">
+                    <div id="campaign-progress-bar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%;"></div>
+                </div>
+                <div class="campaign-tabs-grid" id="campaign-chapters-tabs"></div>
+            </div>
+
+            <div class="menu-center-stack">
+                <div id="campaign-slide-picker" class="w-full flex items-center gap-4">
+                    <div id="campaign-slide-stage" class="flex-1 min-w-0">
+                        <button type="button" id="campaign-slide-active-btn" onclick="launchSelectedCampaignSlide()" class="mode-hero-btn arcade-press w-full">
+                            <div id="campaign-slide-icon" class="mode-hero-icon"><i data-lucide="swords" class="w-8 h-8"></i></div>
+                            <div id="campaign-slide-title" class="text-lg font-black tracking-wide uppercase leading-snug">1. Missione</div>
+                            <span id="campaign-slide-badge" class="menu-mode-badge">IA</span>
+                        </button>
+                    </div>
+                    <div id="campaign-slide-dots" class="flex flex-col gap-2.5 shrink-0" aria-hidden="true"></div>
+                </div>
+            </div>
+            <div class="h-6 shrink-0" aria-hidden="true"></div>
+        </div>
+    </div>
+
+    <!-- Briefing Missione Campagna -->
+    <div id="campaign-briefing-modal" class="fixed inset-0 z-[60] hidden flex flex-col items-center justify-center modal-glass">
+        <div class="menu-shell menu-shell-full text-left modal-anim" style="background-color: var(--bg-cell);">
+            <div id="briefing-bg-logo" class="menu-bg-watermark" aria-hidden="true"></div>
+            <div class="relative z-10 overflow-y-auto my-auto">
+                <div class="flex items-center justify-between mb-2">
+                    <span id="briefing-chapter-tag" class="text-xs font-bold uppercase text-indigo-400">Capitolo 1</span>
+                    <span id="briefing-boss-tag" class="hidden px-2 py-1 rounded text-[10px] font-bold uppercase bg-amber-600 text-white">Boss Capitolo</span>
+                </div>
+                <h3 id="briefing-title" class="text-2xl font-extrabold mb-3">Titolo Missione</h3>
+                <div class="p-3 rounded-xl border mb-4 bg-black/25 backdrop-blur-sm" style="border-color: var(--border-color);">
+                    <div class="flex items-center gap-2 mb-1">
+                        <i data-lucide="cpu" class="w-4 h-4 text-fuchsia-400"></i>
+                        <span id="briefing-ai-name" class="text-xs font-bold uppercase text-fuchsia-400">SENTINELLA-01</span>
+                    </div>
+                    <p id="briefing-story" class="text-sm italic opacity-90 leading-relaxed"></p>
+                </div>
+                <p class="text-xs font-bold uppercase opacity-70 mb-2 text-cyan-400">Parametri Tattici:</p>
+                <div id="briefing-tags" class="flex flex-wrap gap-2 mb-6"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="backToCampaignFromBriefing()" class="w-full py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-sm arcade-press">Mappa</button>
+                    <button type="button" id="briefing-start-btn" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold text-sm arcade-press flex items-center justify-center gap-1"><i data-lucide="swords" class="w-4 h-4"></i> Inizia</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Menu VS BOT -->
+    <div id="pc-menu" class="fixed inset-0 z-50 hidden flex flex-col items-center justify-center modal-glass">
+        <div class="menu-shell menu-shell-full text-center modal-anim" style="background-color: var(--bg-cell);">
+            <div id="pc-menu-bg-logo" class="menu-bg-watermark" aria-hidden="true"></div>
+            <div class="relative z-10 shrink-0 pt-2">
+                <h2 id="pc-menu-title" class="text-3xl font-black tracking-wider uppercase">VS BOT</h2>
+            </div>
+
+            <div class="menu-center-stack">
+                <!-- Slider Difficoltà -->
+                <div class="text-left">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider opacity-70">Difficoltà</span>
+                        <span id="pc-diff-value-pill" class="px-3 py-1 rounded-full text-xs font-extrabold border transition-all">Difficile</span>
+                    </div>
+                    <input type="range" id="pc-diff-slider" min="0" max="2" step="1" value="2" oninput="onPcDiffSliderInput(this.value)" class="arcade-slider w-full">
+                    <div id="pc-diff-labels" class="flex justify-between text-[11px] font-bold opacity-60 mt-2.5 px-0.5">
+                        <span>Facile</span><span>Media</span><span>Difficile</span><span id="pc-diff-extreme-tick" class="hidden">Estrema</span>
+                    </div>
+                    <!-- Hidden synced radios for engine compatibility -->
+                    <div id="pc-diff-grid" class="hidden">
+                        <input type="radio" name="pc-diff" value="easy">
+                        <input type="radio" name="pc-diff" value="medium">
+                        <input type="radio" name="pc-diff" value="hard" checked>
+                        <label id="pc-diff-extreme-label" class="hidden"><input type="radio" name="pc-diff" value="extreme"></label>
+                    </div>
+                </div>
+
+                <!-- Chi inizia: X blu / O rosa -->
+                <div id="pc-player-box">
+                    <div class="xo-grid">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="pc-player" value="X" class="peer sr-only" checked>
+                            <div class="xo-pick-btn xo-pick-x arcade-press">X</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="pc-player" value="O" class="peer sr-only">
+                            <div class="xo-pick-btn xo-pick-o arcade-press">O</div>
+                        </label>
+                    </div>
+                </div>
+
+                <button type="button" onclick="startPcGame()" class="w-full py-4 bg-cyan-600 hover:bg-cyan-500 text-white rounded-2xl font-black tracking-widest uppercase text-base arcade-press shadow-lg shadow-cyan-500/25">Gioca</button>
+            </div>
+            <div class="h-6 shrink-0" aria-hidden="true"></div>
+        </div>
+    </div>
+
+    <!-- Menu ONLINE -->
+    <div id="online-menu" class="fixed inset-0 z-50 hidden flex flex-col items-center justify-center modal-glass">
+        <div class="menu-shell menu-shell-full text-center modal-anim" style="background-color: var(--bg-cell);">
+            <div id="online-menu-bg-logo" class="menu-bg-watermark" aria-hidden="true"></div>
+            <div class="relative z-10 shrink-0 pt-2">
+                <h2 id="online-menu-title" class="text-3xl font-black tracking-wider uppercase">ONLINE</h2>
+            </div>
+
+            <div class="menu-center-stack">
+                <div id="online-auth-loading" class="mb-4 opacity-70 text-sm">Connessione<span class="dots"></span></div>
+                <div id="online-login-req" class="hidden mb-4 space-y-3">
+                    <button type="button" onclick="loginAnon()" class="w-full py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold arcade-press">Sessione Ospite</button>
+                </div>
+
+                <!-- Selettore Verticale Online (1 alla volta) -->
+                <div id="online-actions" class="hidden w-full flex items-center gap-4">
+                    <div id="online-mode-stage" class="flex-1 min-w-0">
+                        <button type="button" id="online-mode-active-btn" onclick="launchSelectedOnlineMode()" class="mode-hero-btn arcade-press w-full">
+                            <div id="online-mode-icon" class="mode-hero-icon"><i data-lucide="globe" class="w-7 h-7"></i></div>
+                            <div id="online-mode-label" class="text-xl font-black tracking-widest uppercase">PARTITA CASUALE</div>
+                            <div id="online-mode-sub" class="hidden text-xs font-bold opacity-80 mt-0.5"></div>
+                        </button>
+                    </div>
+                    <div id="online-mode-dots" class="flex flex-col gap-2.5 shrink-0" aria-hidden="true"></div>
+                </div>
+            </div>
+            <div class="h-6 shrink-0" aria-hidden="true"></div>
+        </div>
+    </div>
+
+    <!-- Menu STANZA Online (Crea, Partecipa, Visualizza) -->
+    <div id="online-room-menu" class="fixed inset-0 z-50 hidden flex flex-col items-center justify-center modal-glass">
+        <div class="menu-shell menu-shell-full text-center modal-anim" style="background-color: var(--bg-cell);">
+            <div id="online-room-bg-logo" class="menu-bg-watermark" aria-hidden="true"></div>
+            <div class="relative z-10 shrink-0 pt-2">
+                <h2 class="text-3xl font-black tracking-wider uppercase text-amber-400">STANZA</h2>
+            </div>
+
+            <div class="menu-center-stack">
+                <div id="online-symbol-box" class="xo-grid">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="online-creator-symbol" value="X" class="peer sr-only" checked>
+                        <div class="xo-pick-btn xo-pick-x arcade-press">X</div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="online-creator-symbol" value="O" class="peer sr-only">
+                        <div class="xo-pick-btn xo-pick-o arcade-press">O</div>
+                    </label>
+                </div>
+
+                <div id="online-uno-players-box" class="hidden w-full">
+                    <div class="xo-grid">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="online-uno-players" value="2" class="peer sr-only">
+                            <div class="xo-pick-btn xo-pick-x arcade-press">2</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="online-uno-players" value="4" class="peer sr-only" checked>
+                            <div class="xo-pick-btn xo-pick-o arcade-press">4</div>
+                        </label>
+                    </div>
+                </div>
+
+                <button type="button" onclick="createRoom()" class="w-full py-4 bg-amber-600 hover:bg-amber-500 text-white rounded-2xl font-black tracking-wider uppercase text-sm arcade-press shadow-lg shadow-amber-500/25">Crea Stanza</button>
+
+                <div class="menu-row-gap">
+                    <input type="text" id="room-code-input" placeholder="Codice Partita" class="min-w-0 flex-1 p-3.5 border rounded-xl text-center font-mono uppercase bg-black/25 text-sm" style="border-color: var(--border-color);" maxlength="5">
+                    <button type="button" onclick="joinRoom()" class="shrink-0 flex justify-center items-center px-5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-bold text-sm arcade-press gap-1.5">Entra <i data-lucide="arrow-right" class="w-4 h-4"></i></button>
+                </div>
+
+                <div class="menu-row-gap">
+                    <input type="text" id="spectator-code-input" placeholder="Codice Spettatore" class="min-w-0 flex-1 p-3.5 border rounded-xl text-center font-mono uppercase bg-black/25 text-sm" style="border-color: var(--border-color);" maxlength="5">
+                    <button type="button" onclick="spectateRoom()" class="shrink-0 flex items-center justify-center px-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold text-sm arcade-press gap-1.5">Guarda <i data-lucide="eye" class="w-4 h-4"></i></button>
+                </div>
+            </div>
+            <div class="h-6 shrink-0" aria-hidden="true"></div>
+        </div>
+    </div>
+
+    <!-- Tutorial & Regole (Slide Verticale) -->
+    <div id="rules-modal" class="fixed inset-0 z-[60] hidden flex flex-col items-center justify-center modal-glass">
+        <div class="menu-shell menu-shell-full text-center modal-anim" style="background-color: var(--bg-cell);">
+            <div id="rules-menu-bg-logo" class="menu-bg-watermark" aria-hidden="true"></div>
+            <div class="relative z-10 shrink-0 pt-2 text-center">
+                <h3 id="rules-modal-title" class="text-3xl font-black tracking-wider uppercase">TUTORIAL</h3>
+                <p id="rules-modal-subtitle" class="text-sm font-semibold opacity-70 mt-0.5"></p>
+            </div>
+
+            <div class="menu-center-stack">
+                <div id="rules-slide-picker" class="w-full flex items-center gap-4">
+                    <div id="rules-slide-stage" class="flex-1 min-w-0">
+                        <div id="rules-slide-card" class="mode-hero-btn w-full text-center" style="min-height: 13.5rem; --mode-accent: rgba(34, 211, 238, 0.5); --mode-color: #22d3ee; --mode-icon-bg: rgba(34, 211, 238, 0.16); --mode-glow: rgba(34, 211, 238, 0.38);">
+                            <div id="rules-slide-tag" class="text-[11px] font-black uppercase tracking-widest text-cyan-400">Obiettivo</div>
+                            <div id="rules-slide-heading" class="text-lg font-extrabold leading-snug"></div>
+                            <p id="rules-slide-body" class="text-sm opacity-90 leading-relaxed"></p>
+                        </div>
+                    </div>
+                    <div id="rules-slide-dots" class="flex flex-col gap-2.5 shrink-0" aria-hidden="true"></div>
+                </div>
+
+                <button type="button" onclick="document.getElementById('rules-modal').classList.add('hidden')" class="w-full py-4 bg-cyan-600 hover:bg-cyan-500 text-white rounded-2xl font-black tracking-widest uppercase text-sm arcade-press shadow-lg shadow-cyan-500/25">Ho capito</button>
+            </div>
+            <div class="h-6 shrink-0" aria-hidden="true"></div>
+        </div>
+    </div>
+
+    <!-- Impostazioni -->
+    <div id="settings-modal" class="fixed inset-0 z-[60] hidden flex flex-col items-center justify-center modal-glass">
+        <div class="p-6 rounded-2xl border max-w-sm w-full mx-4 relative modal-anim overflow-y-auto" style="background-color: var(--bg-cell); border-color: var(--border-color);">
+            <button type="button" onclick="document.getElementById('settings-modal').classList.add('hidden')" class="absolute top-4 left-4 top-icon-btn z-20" title="Indietro" aria-label="Indietro"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+            <h3 class="text-2xl font-extrabold mb-4 mt-1 px-10 text-center flex items-center justify-center gap-2"><i data-lucide="settings" class="w-5 h-5 text-cyan-400 shrink-0"></i> Impostazioni</h3>
+            <div class="space-y-3 mb-4">
+                <div class="p-3.5 rounded-xl border bg-black/20 space-y-3" style="border-color: var(--border-color);">
+                    <div class="flex justify-between items-center gap-2">
+                        <span class="text-sm font-semibold flex items-center gap-2"><i data-lucide="volume-2" class="w-4 h-4 text-cyan-400"></i> Audio Effetti</span>
+                        <button type="button" onclick="testAudioNow()" class="px-2.5 py-1 rounded-lg border border-cyan-500/40 bg-cyan-500/15 text-cyan-300 text-[11px] font-extrabold active:scale-95">🔊 Prova</button>
+                        <select id="audio-mode-select" onchange="setAudioMode(this.value)" class="hidden">
+                            <option value="full">Completo</option>
+                            <option value="moves">Solo Mosse</option>
+                            <option value="mute">Muto</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" id="audio-pill-full" onclick="setAudioMode('full')" class="audio-mode-pill active">Completo</button>
+                        <button type="button" id="audio-pill-moves" onclick="setAudioMode('moves')" class="audio-mode-pill">Solo Mosse</button>
+                        <button type="button" id="audio-pill-mute" onclick="setAudioMode('mute')" class="audio-mode-pill">Muto</button>
+                    </div>
+                    <div class="flex items-center gap-2 pt-1">
+                        <button type="button" onclick="stepAudioVolume(-10)" class="w-9 h-9 rounded-lg border bg-slate-800 text-cyan-400 font-extrabold text-base flex items-center justify-center shrink-0 active:scale-95" style="border-color: var(--border-color);" aria-label="Volume meno">−</button>
+                        <input type="range" id="audio-volume-slider" min="0" max="100" value="80" oninput="setAudioVolume(this.value)" onchange="setAudioVolume(this.value)" class="flex-1 ua-slider">
+                        <button type="button" onclick="stepAudioVolume(10)" class="w-9 h-9 rounded-lg border bg-slate-800 text-cyan-400 font-extrabold text-base flex items-center justify-center shrink-0 active:scale-95" style="border-color: var(--border-color);" aria-label="Volume più">+</button>
+                        <span id="audio-volume-label" class="text-xs font-mono font-bold text-cyan-400 w-10 text-right shrink-0">80%</span>
+                    </div>
+                </div>
+                <label for="vibe-toggle" class="flex justify-between items-center p-3.5 rounded-xl border bg-black/20 cursor-pointer active:scale-[0.99] transition-transform" style="border-color: var(--border-color);">
+                    <span class="text-sm font-semibold flex items-center gap-2"><i data-lucide="smartphone" class="w-4 h-4 text-fuchsia-400"></i> Vibrazione Tattile</span>
+                    <span class="flex items-center gap-2">
+                        <span id="vibe-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 border border-emerald-400/50 text-emerald-300">ON</span>
+                        <input type="checkbox" id="vibe-toggle" checked onchange="toggleVibration()" class="w-5 h-5 cursor-pointer accent-cyan-400">
+                    </span>
+                </label>
+                <div class="p-3.5 rounded-xl border bg-black/20" style="border-color: var(--border-color);">
+                    <label for="nickname-input" class="block text-[11px] font-bold uppercase opacity-70 mb-1.5">Nickname Giocatore</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="nickname-input" maxlength="22" placeholder="Es. CyberPilot..." class="flex-1 px-3 py-2 rounded-lg border text-xs">
+                        <button type="button" onclick="saveNicknameFromSettings()" class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-bold active:scale-95">Salva</button>
+                    </div>
+                    <p id="nickname-saved-msg" class="hidden text-[10px] text-emerald-400 font-bold mt-1">✓ Nickname aggiornato!</p>
+                </div>
+            </div>
+            <div class="mb-5">
+                <span class="block mb-2 text-xs font-bold uppercase opacity-70">Tema Visivo</span>
+                <select id="theme-select" onchange="changeTheme()" class="hidden">
+                    <option value="default">Scuro</option><option value="theme-light">Chiaro</option><option value="theme-cyber">Cyberpunk</option>
+                </select>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="selectVisualTheme('default')" id="theme-card-default" class="theme-swatch-card">
+                        <div class="theme-swatch-dots"><span style="background:#0f172a"></span><span style="background:#22d3ee"></span><span style="background:#e879f9"></span></div>
+                        <span>Scuro</span>
+                    </button>
+                    <button type="button" onclick="selectVisualTheme('theme-light')" id="theme-card-theme-light" class="theme-swatch-card">
+                        <div class="theme-swatch-dots"><span style="background:#e9eef5"></span><span style="background:#0369a1"></span><span style="background:#9d174d"></span></div>
+                        <span>Chiaro</span>
+                    </button>
+                    <button type="button" onclick="selectVisualTheme('theme-cyber')" id="theme-card-theme-cyber" class="theme-swatch-card">
+                        <div class="theme-swatch-dots"><span style="background:#090b14"></span><span style="background:#2dd4bf"></span><span style="background:#f472b6"></span></div>
+                        <span>Cyber</span>
+                    </button>
+                </div>
+            </div>
+            <div class="mb-5 pt-3 border-t" style="border-color: var(--border-color);">
+                <div id="hub-login-section" class="flex flex-col gap-1.5">
+                    <button type="button" id="btn-login-hub" onclick="loginGoogleMain()" class="w-full py-2.5 bg-white text-black rounded-xl font-bold flex justify-center items-center gap-2 shadow text-xs active:scale-95 transition-transform"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-4 h-4"> Accedi con Google (Cloud Sync)</button>
+                </div>
+                <div id="hub-user-section" class="hidden flex items-center justify-between gap-2">
+                    <p class="text-xs opacity-85 truncate">Account: <span id="hub-username" class="font-bold text-cyan-400"></span></p>
+                    <button type="button" onclick="logoutGoogle()" class="px-3 py-1.5 bg-red-600/10 text-red-500 border border-red-500/30 hover:bg-red-600 hover:text-white rounded-lg font-bold text-xs active:scale-95 transition-colors shrink-0">Scollegati</button>
+                </div>
+            </div>
+            <div class="mb-4 pt-3 border-t flex items-center justify-between gap-2" style="border-color: var(--border-color);">
+                <span class="text-[11px] opacity-75">Versione <strong id="app-version-label" class="font-mono text-cyan-400">v1.30</strong></span>
+                <button type="button" id="btn-check-update" onclick="checkForAppUpdates(true)" class="px-3 py-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-cyan-400 text-[11px] font-bold flex items-center gap-1.5 active:scale-95 whitespace-nowrap">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 shrink-0"></i> Controlla aggiornamenti
+                </button>
+            </div>
+            <button type="button" onclick="document.getElementById('settings-modal').classList.add('hidden')" class="w-full py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-sm active:scale-95">Chiudi</button>
+        </div>
+    </div>
+
+    <!-- Classifica -->
+    <div id="leaderboard-modal" class="fixed inset-0 z-[60] hidden flex flex-col items-center justify-center modal-glass">
+        <div class="p-6 rounded-xl border max-w-sm w-full mx-4 relative" style="background-color: var(--bg-cell); border-color: var(--border-color);">
+            <button type="button" onclick="returnFromSubModal()" class="absolute top-4 left-4 top-icon-btn z-20" title="Indietro" aria-label="Indietro"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+            <h3 class="text-2xl font-bold mb-4 text-center text-amber-500 mt-1 px-10 flex justify-center items-center gap-2"><i data-lucide="trophy" class="w-6 h-6 shrink-0"></i> <span id="leaderboard-modal-title">Top 10</span></h3>
+            <div id="leaderboard-list" class="space-y-2.5 mb-4 text-sm">Caricamento...</div>
+        </div>
+    </div>
+
+    <!-- Statistiche -->
+    <div id="stats-modal" class="fixed inset-0 z-[60] hidden flex flex-col items-center justify-center modal-glass">
+        <div class="p-6 rounded-2xl border text-center max-w-sm w-full mx-4 relative overflow-y-auto max-h-[90vh]" style="background-color: var(--bg-cell); border-color: var(--border-color);">
+            <button type="button" onclick="returnFromSubModal()" class="absolute top-4 left-4 top-icon-btn z-20" title="Indietro" aria-label="Indietro"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+            <h2 id="stats-modal-title" class="text-2xl font-bold mb-3 mt-1 px-10">Statistiche</h2>
+            <div id="stats-summary-card" class="rounded-xl p-3.5 mb-3 text-left space-y-1.5 text-xs border" style="background-color: var(--bg-body); border-color: var(--border-color);">
+                <div id="stats-primary-label" class="text-[10px] font-bold uppercase text-cyan-400 mb-1">ULTIMATE ARCADE</div>
+                <div id="stat-elo-row" class="flex justify-between items-center border-b pb-1.5 border-fuchsia-500/30">
+                    <span id="stat-elo-label" class="font-bold text-fuchsia-400">Punteggio ELO:</span>
+                    <span class="flex items-center gap-1.5">
+                        <span id="stat-rank-pill" class="rank-pill" style="color:#cbd5e1;background:rgba(203,213,225,0.14);border-color:rgba(203,213,225,0.45);">Argento</span>
+                        <span id="stat-elo" class="font-bold text-base text-fuchsia-500">1200</span>
+                    </span>
+                </div>
+                <div id="stats-story-row" class="flex justify-between border-b pb-1 pt-1 border-indigo-500/30">
+                    <span class="font-bold text-indigo-400">Progresso Storia:</span> 
+                    <span id="stat-camp" class="font-bold text-indigo-400">0/6</span>
+                </div>
+                <div id="stats-survival-row" class="hidden flex justify-between border-b pb-1 pt-1" style="border-color: var(--border-color);">
+                    <span class="font-bold text-red-400">Record Scalata Infinita:</span> 
+                    <span id="stat-survival" class="font-bold text-red-400">0</span>
+                </div>
+                <div class="hidden flex justify-between border-b pb-1 pt-1" style="border-color: var(--border-color);">
+                    <span class="font-bold text-emerald-400">Puzzle Risolti:</span> 
+                    <span id="stat-puzzles" class="font-bold text-emerald-400">0/6</span>
+                </div>
+                <div id="stat-tris-modes-row" class="flex justify-between pt-1" style="border-color: var(--border-color);"><span>Partite Locali / PC / Online:</span> <span><strong id="stat-local">0</strong> / <strong id="stat-pc">0</strong> / <strong id="stat-online">0</strong></span></div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mb-2">
+                <div class="rounded p-2 border" style="background-color: var(--bg-body); border-color: var(--border-color);"><div id="stat-box-1-lbl" class="text-[10px] opacity-70">Vinte</div><div id="stat-wins" class="text-base font-bold text-emerald-500">0</div></div>
+                <div class="rounded p-2 border" style="background-color: var(--bg-body); border-color: var(--border-color);"><div id="stat-box-2-lbl" class="text-[10px] opacity-70">Perse</div><div id="stat-losses" class="text-base font-bold text-red-500">0</div></div>
+                <div class="rounded p-2 border" style="background-color: var(--bg-body); border-color: var(--border-color);"><div id="stat-box-3-lbl" class="text-[10px] opacity-70">Pari</div><div id="stat-draws" class="text-base font-bold text-amber-500">0</div></div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mb-3">
+                <div class="rounded p-2 border" style="background-color: var(--bg-body); border-color: var(--border-color);"><div id="stat-ext-1-lbl" class="text-[10px] opacity-70">Win Rate</div><div id="stat-ext-1-val" class="text-sm font-bold text-cyan-400">0%</div></div>
+                <div class="rounded p-2 border" style="background-color: var(--bg-body); border-color: var(--border-color);"><div id="stat-ext-2-lbl" class="text-[10px] opacity-70">Serie Max</div><div id="stat-ext-2-val" class="text-sm font-bold text-fuchsia-400">0</div></div>
+                <div class="rounded p-2 border" style="background-color: var(--bg-body); border-color: var(--border-color);"><div id="stat-ext-3-lbl" class="text-[10px] opacity-70">Tempo</div><div id="stat-ext-3-val" class="text-sm font-bold text-indigo-400">0m</div></div>
+            </div>
+            <div id="stats-all-games-card" class="rounded-xl p-3.5 text-left space-y-1.5 text-xs border" style="background-color: var(--bg-body); border-color: var(--border-color);">
+                <div id="stats-all-games-title" class="text-[10px] font-bold uppercase text-amber-400 mb-1">Tutti i Giochi (Vinte • ELO • Storia)</div>
+                <div id="stats-all-games-list" class="space-y-1.5"></div>
+            </div>
+            <div class="rounded-xl p-3.5 mt-3 text-left space-y-1.5 text-xs border" style="background-color: var(--bg-body); border-color: var(--border-color);">
+                <div id="stats-history-title" class="text-[10px] font-bold uppercase text-cyan-400 mb-1">Ultime 10 Partite</div>
+                <div id="stats-match-history" class="space-y-1 text-[11px] opacity-85">Nessuna partita recente registrata.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Missioni Giornaliere -->
+    <div id="missions-modal" onclick="if(event.target===this) this.classList.add('hidden')" class="fixed inset-0 z-[60] hidden flex flex-col items-center justify-center modal-glass">
+        <div class="p-6 rounded-2xl border text-center max-w-sm w-full mx-4 relative overflow-y-auto max-h-[90vh] modal-anim" style="background-color: var(--bg-cell); border-color: var(--border-color);">
+            <button type="button" onclick="document.getElementById('missions-modal').classList.add('hidden')" class="absolute top-4 left-4 top-icon-btn z-20" title="Chiudi" aria-label="Chiudi"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+            <h2 class="text-xl font-extrabold mb-1 mt-1 px-10 flex items-center justify-center gap-2"><i data-lucide="target" class="w-5 h-5 text-amber-400 shrink-0"></i> Missioni del Giorno</h2>
+            <p id="missions-progress-sub" class="text-xs opacity-70 mb-4">Completate: 0/3 • Si rinnovano ogni giorno!</p>
+            <div id="missions-list" class="space-y-2.5 text-left"></div>
+        </div>
+    </div>
+
+    <!-- Modale Selezione Livello (Spark & Breaker) -->
+    <div id="level-select-modal" class="fixed inset-0 z-[60] hidden flex flex-col items-center justify-center modal-glass">
+        <div class="p-6 rounded-2xl border text-center max-w-sm w-full mx-4 relative overflow-y-auto max-h-[85vh] modal-anim" style="background-color: var(--bg-cell); border-color: var(--border-color);">
+            <button type="button" onclick="closeLevelsModal()" class="absolute top-4 left-4 top-icon-btn z-20" title="Indietro" aria-label="Indietro"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+            <h2 class="text-2xl font-black tracking-wider uppercase mt-1 mb-1 px-10 text-cyan-300">LIVELLI</h2>
+            <p id="level-modal-sub" class="text-xs opacity-70 mb-4">Sbloccati: 1</p>
+            <div id="main-level-grid" class="grid grid-cols-4 gap-2.5"></div>
+        </div>
+    </div>
+
+    <!-- Game Over -->
+    <div id="game-over-modal" class="fixed inset-0 z-[60] hidden flex flex-col items-center justify-center modal-glass">
+        <div class="p-6 sm:p-7 rounded-2xl border text-center max-w-sm w-full mx-4 modal-anim" id="modal-content" style="background-color: var(--bg-cell); border-color: var(--border-color);">
+            <h2 id="winner-text" class="text-5xl font-extrabold mb-2"></h2>
+            <p class="opacity-85 mb-2 text-sm sm:text-base font-bold" id="winner-subtext">Ha vinto la partita!</p>
+            <div id="campaign-end-quote-box" class="hidden p-3 rounded-xl border mb-4 text-left bg-black/20" style="border-color: var(--border-color);">
+                <span id="campaign-end-ai" class="text-[10px] font-bold uppercase text-fuchsia-400 block mb-1"></span>
+                <p id="campaign-end-quote" class="text-xs italic opacity-90"></p>
+            </div>
+            <p id="elo-change-text" class="text-fuchsia-400 font-bold mb-3 text-sm flex items-center justify-center gap-1"></p>
+            <div id="match-summary-grid" class="hidden grid grid-cols-4 gap-1.5 mb-4 text-[10px]">
+                <div class="p-1.5 rounded-lg border bg-black/20" style="border-color: var(--border-color);"><div class="opacity-65">Durata</div><div id="ms-dur" class="font-mono font-bold text-cyan-400">--</div></div>
+                <div class="p-1.5 rounded-lg border bg-black/20" style="border-color: var(--border-color);"><div class="opacity-65">Mosse</div><div id="ms-moves" class="font-mono font-bold text-amber-400">0</div></div>
+                <div class="p-1.5 rounded-lg border bg-black/20" style="border-color: var(--border-color);"><div class="opacity-65">ELO</div><div id="ms-elo" class="font-mono font-bold text-fuchsia-400">—</div></div>
+                <div class="p-1.5 rounded-lg border bg-black/20" style="border-color: var(--border-color);"><div class="opacity-65">Trofei</div><div id="ms-trophies" class="font-mono font-bold text-emerald-400">0</div></div>
+            </div>
+            <div id="game-over-actions" class="space-y-2 mb-2"></div>
+            <button type="button" onclick="inspectFinalBoard()" class="w-full py-2.5 mb-2 rounded-xl border font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-transform" style="background-color: var(--bg-body); border-color: var(--border-color); color: var(--text-main);"><i data-lucide="eye" class="w-3.5 h-3.5 text-cyan-400"></i> Guarda la Plancia Finale</button>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="handleGameOverMenuBtn()" class="w-full py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-xs active:scale-95 transition-transform">Menu Gioco</button>
+                <button type="button" onclick="showHubMenu(true)" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold text-xs active:scale-95 transition-transform flex items-center justify-center gap-1"><i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Sala Giochi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra galleggiante durante l'osservazione della plancia finale -->
+    <div id="board-review-bar" class="hidden board-review-bar">
+        <span class="text-xs font-bold opacity-90 leading-snug">Plancia finale</span>
+        <button type="button" onclick="reopenGameOverModal()" class="px-3.5 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shrink-0 active:scale-95"><i data-lucide="trophy" class="w-3.5 h-3.5"></i> Mostra Risultato</button>
+    </div>
+
+    <!-- Trofei del Gioco (10 per ogni gioco) -->
+    <div id="achievements-modal" class="fixed inset-0 z-[60] hidden flex flex-col items-center justify-center modal-glass">
+        <div class="p-5 sm:p-6 rounded-2xl border text-center max-w-sm w-full relative overflow-y-auto modal-anim" style="background-color: var(--bg-cell); border-color: var(--border-color);">
+            <button type="button" onclick="returnFromSubModal()" class="absolute top-4 left-4 top-icon-btn z-20" title="Indietro" aria-label="Indietro"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+            <h2 class="text-xl sm:text-2xl font-extrabold mb-1 mt-1 px-10 flex items-center justify-center gap-2"><i data-lucide="award" class="w-5 h-5 text-amber-400 shrink-0"></i> <span id="achievements-modal-title">Trofei</span></h2>
+            <p class="text-xs opacity-70 mb-4">Sbloccati: <strong id="achievements-progress-label" class="text-cyan-400 font-mono">0/10</strong></p>
+            <div id="achievements-list" class="space-y-2.5 px-0.5 py-0.5"></div>
+        </div>
+    </div>
+
+    <!-- Conferma Uscita / Resa -->
+    <div id="confirm-exit-modal" onclick="if(event.target===this) cancelExitAction()" class="fixed inset-0 z-[75] hidden flex flex-col items-center justify-center modal-glass">
+        <div class="p-6 rounded-2xl border text-center max-w-xs w-full mx-4 modal-anim" style="background-color: var(--bg-cell); border-color: var(--border-color);">
+            <i data-lucide="alert-circle" class="w-10 h-10 mx-auto mb-2.5 text-amber-400"></i>
+            <h3 class="text-lg font-extrabold mb-1.5">Conferma Azione</h3>
+            <p id="confirm-exit-msg" class="text-xs opacity-80 mb-5 leading-relaxed">Vuoi davvero uscire dalla partita in corso?</p>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="cancelExitAction()" class="py-2.5 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-xs active:scale-95">Continua</button>
+                <button type="button" onclick="confirmExitAction()" class="py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-xl font-bold text-xs active:scale-95">Conferma</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert -->
+    <div id="alert-modal" class="fixed inset-0 z-[80] hidden flex flex-col items-center justify-center modal-glass">
+        <div class="p-6 rounded-xl border border-red-500 text-center max-w-xs w-full mx-4" style="background-color: var(--bg-cell);">
+            <h3 class="text-xl font-bold mb-2 flex items-center justify-center gap-2" id="alert-title"><i data-lucide="alert-triangle" class="w-5 h-5 text-red-500"></i> Avviso</h3>
+            <p class="opacity-80 mb-6" id="alert-message">Messaggio</p>
+            <button type="button" onclick="closeAlert()" class="w-full py-2 bg-red-600 text-white hover:bg-red-500 rounded-lg font-bold active:scale-95 transition-transform">Ok</button>
+        </div>
+    </div>
+
+    <!-- Entry Point Modulare ES Modules -->
+    <script type="module" src="js/main.js?v=1.30"></script>
+</body>
+</html>

@@ -1,0 +1,355 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures
+// for the ULTIMATE ARCADE web app (appId = "ultimate-tris-ita"):
+//
+// Collection: /artifacts/{appId}/public/data/users/{userId}
+// Document ID: Firebase Auth UID (userId)
+// Publicly readable for the Global & Per-Game Top 10 ELO Leaderboards and profile lookups.
+// Strict schema forbids any PII (no email, phone, address, or role fields).
+// Fields:
+//   - name: string (required, 1..40 chars) - Public display name / custom nickname
+//   - elo: number (required, 0..5000) - Player ELO rating (seeded at 1200)
+//   - eloByGame: map (optional, keys: tris, connect4, gomoku, checkers, othello, battleship,
+//       game2048, memory, backgammon, domino, mancala, yahtzee, briscola, scopa, uno, blackjack,
+//       quarto, dots, mastermind, quoridor -> number 0..5000) - Per-game ELO ratings for Top 10 leaderboards
+//   - wins: int (required, 0..1000000) - Total recorded wins
+//   - stats: map (required) - Nested gameplay statistics across all 20 games:
+//       - played: map (optional, keys: local, pc, online, campaign, survival, puzzle -> int 0..1000000)
+//       - results: map (optional, keys: wins, losses, draws -> int 0..1000000)
+//       - elo: number (optional, 0..5000)
+//       - eloByGame: map (optional, keys: tris, connect4, gomoku, checkers, othello, battleship,
+//           game2048, memory, backgammon, domino, mancala, yahtzee, briscola, scopa, uno, blackjack,
+//           quarto, dots, mastermind, quoridor -> number 0..5000)
+//       - campaignProgress: int (optional, 0..1000)
+//       - bestSurvivalStreak: int (optional, 0..100000)
+//       - puzzlesSolved: list (optional, <= 50 items, ints 0..29)
+//       - dailyPuzzleDate: string (optional, <= 32 chars)
+//       - achievements: list (optional, <= 200 items, non-empty strings 1..48 chars matching ^[a-z0-9_]+$)
+//       - onlineMatches: int (optional, 0..1000000)
+//       - nickname: string (optional, <= 40 chars)
+//       - customName: string (optional, <= 40 chars)
+//       - avatar: string (optional, <= 32 chars)
+//       - arcade: map (optional, keys: connect4, gomoku, checkers, othello, battleship, game2048,
+//           memory, backgammon, domino, mancala, yahtzee, briscola, scopa, uno, blackjack,
+//           quarto, dots, mastermind, quoridor)
+//           Each arcade game map allows: wins, losses, draws, played, onlinePlayed (int 0..1000000),
+//           bestScore, maxTile, bestMoves, storyProgress, bestSurvivalStreak (int 0..100000000),
+//           puzzlesSolved (list <= 50, ints 0..29), dailyDate (string <= 32 chars)
+//   - nickname: string (optional, 1..40 chars) - Optional custom nickname field
+//   - avatar: string (optional, 1..32 chars) - Optional avatar identifier/emoji
+//   - updatedAt: number | timestamp (optional) - Optional last profile update time
+//
+// Collection: /artifacts/{appId}/public/data/rooms/{roomId}
+// Document ID: Uppercase alphanumeric room code (3..16 chars, e.g., "A7K9P")
+// Server-Authoritative Architecture:
+//   - All room creation, joining, moves, dice rolls, hidden hands/decks/fleets,
+//     surrender, and rematch are executed exclusively via Cloud Functions (Admin SDK).
+//   - Client reads: any authenticated user (players, spectators, matchmaking queries).
+//   - Client create/delete: DENIED (false).
+//   - Client updates: strictly limited to:
+//       (a) Active room player updating ONLY 'heartbeats' (presence ping)
+//       (b) Active room player appending +1 validated chat message to 'messages'
+//       (c) Authenticated spectator appending +1 non-spoofed chat message to 'messages'
+//
+// Subcollection: /artifacts/{appId}/public/data/rooms/{roomId}/privateHands/{userId}
+//   - Private per-player state (Domino hand, Battleship fleet) written exclusively by
+//     Cloud Functions (Admin SDK). Readable ONLY by the owning player (userId == auth.uid).
+//
+// Collection: /artifacts/{appId}/public/data/presence/{userId}
+//   - Live online user presence heartbeats (no PII).
+//   - Fields: lastSeen (required, timestamp or epoch-ms number), game (optional, string 1..32).
+//   - Readable by any authenticated user; writable/deletable ONLY by the owning userId.
+//
+// Collection: /artifacts/{appId}/private/{document=**}
+//   - Server-only hidden game secrets (decks, hidden boards, RNG seeds).
+//   - Client read/write: DENIED (false).
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Core Helper Functions
+    // ===============================================================
+
+    // Scope rules exclusively to the ULTIMATE ARCADE app namespace
+    function isValidAppId(appId) {
+      return appId == 'ultimate-tris-ita';
+    }
+
+    // Check if the request is from an authenticated user (Google or Anonymous)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if authenticated user owns the document by path userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Validate required fields exist on a map
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    // Validate a map contains only allowed fields
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Validate a string's byte/character length bounds
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Validate an optional string field inside a map
+    function isValidOptionalStringInMap(m, field, minLen, maxLen) {
+      return !(field in m) || isValidString(m[field], minLen, maxLen);
+    }
+
+    // Validate an optional bounded integer field inside a map
+    function isValidOptionalIntInMap(m, field, minVal, maxVal) {
+      return !(field in m) ||
+             (m[field] is int && m[field] >= minVal && m[field] <= maxVal);
+    }
+
+    // Validate an optional bounded number (int or float) field inside a map
+    function isValidOptionalNumberInMap(m, field, minVal, maxVal) {
+      return !(field in m) ||
+             (m[field] is number && m[field] >= minVal && m[field] <= maxVal);
+    }
+
+    // Validate a timestamp or epoch-ms number
+    function isValidTimestampOrNum(val) {
+      return val == null ||
+             val is timestamp ||
+             (val is number && val >= 0 && val <= 9999999999999);
+    }
+
+    // ===============================================================
+    // Domain Validators: User Profiles & Global ELO Leaderboard
+    // ===============================================================
+
+    function isValidEloByGame(eloMap) {
+      return eloMap is map &&
+             eloMap.size() <= 100 &&
+             isValidOptionalNumberInMap(eloMap, 'tris', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'connect4', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'gomoku', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'checkers', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'othello', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'battleship', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'game2048', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'memory', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'backgammon', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'domino', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'mancala', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'yahtzee', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'briscola', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'scopa', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'uno', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'blackjack', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'quarto', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'dots', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'mastermind', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'quoridor', 0, 5000);
+    }
+
+    // Lightweight structural + PII-exclusion checks to stay well under Firestore's 1,000-expression limit
+    function isValidUserStats(stats) {
+      return stats is map &&
+             stats.size() <= 20 &&
+             !('email' in stats) &&
+             !('phone' in stats) &&
+             !('role' in stats) &&
+             (!('arcade' in stats) || (stats.arcade is map && stats.arcade.size() <= 100)) &&
+             (!('achievements' in stats) || (stats.achievements is list && stats.achievements.size() <= 250)) &&
+             (!('puzzlesSolved' in stats) || (stats.puzzlesSolved is list && stats.puzzlesSolved.size() <= 50)) &&
+             isValidOptionalIntInMap(stats, 'campaignProgress', 0, 1000) &&
+             isValidOptionalIntInMap(stats, 'bestSurvivalStreak', 0, 100000) &&
+             isValidOptionalStringInMap(stats, 'nickname', 0, 40);
+    }
+
+    // Domain Validator called on BOTH create and update for user profiles
+    function isValidUserProfile(data) {
+      return hasRequiredFields(data, ['name', 'elo', 'wins', 'stats']) &&
+             hasOnlyAllowedFields(data, [
+               'name', 'elo', 'eloByGame', 'wins', 'stats',
+               'nickname', 'avatar', 'updatedAt'
+             ]) &&
+             isValidString(data.name, 1, 40) &&
+             data.elo is number && data.elo >= 0 && data.elo <= 5000 &&
+             (!('eloByGame' in data) || isValidEloByGame(data.eloByGame)) &&
+             data.wins is int && data.wins >= 0 && data.wins <= 1000000 &&
+             isValidUserStats(data.stats) &&
+             isValidOptionalStringInMap(data, 'nickname', 1, 40) &&
+             isValidOptionalStringInMap(data, 'avatar', 1, 32) &&
+             (!('updatedAt' in data) || isValidTimestampOrNum(data.updatedAt));
+    }
+
+    // ===============================================================
+    // Domain Validators: Real-Time Multiplayer Rooms (Chat & Presence)
+    // ===============================================================
+
+    // Check if caller is one of the two registered players on the stored document
+    function isRoomPlayer(roomData) {
+      return isAuthenticated() && (
+        (roomData.players.X != null && roomData.players.X.uid == request.auth.uid) ||
+        (roomData.players.O != null && roomData.players.O.uid == request.auth.uid)
+      );
+    }
+
+    function isValidHeartbeats(hb, players) {
+      return hb is map &&
+             hb.size() <= 2 && (
+               (hb.keys().hasOnly(['X', 'O']) &&
+                (!('X' in hb) || isValidTimestampOrNum(hb.X)) &&
+                (!('O' in hb) || isValidTimestampOrNum(hb.O))) ||
+               (players.X != null && players.O != null &&
+                hb.keys().hasOnly([players.X.uid, players.O.uid]) &&
+                (!(players.X.uid in hb) || isValidTimestampOrNum(hb[players.X.uid])) &&
+                (!(players.O.uid in hb) || isValidTimestampOrNum(hb[players.O.uid]))) ||
+               (players.X != null && players.O == null &&
+                hb.keys().hasOnly([players.X.uid]) &&
+                (!(players.X.uid in hb) || isValidTimestampOrNum(hb[players.X.uid]))) ||
+               (players.O != null && players.X == null &&
+                hb.keys().hasOnly([players.O.uid]) &&
+                (!(players.O.uid in hb) || isValidTimestampOrNum(hb[players.O.uid])))
+             );
+    }
+
+    function isValidChatMessage(msg) {
+      return msg is map &&
+             msg.keys().hasAll(['sender', 'text']) &&
+             msg.keys().hasOnly(['sender', 'text', 'ts']) &&
+             isValidString(msg.sender, 1, 40) &&
+             isValidString(msg.text, 1, 300) &&
+             (!('ts' in msg) || isValidTimestampOrNum(msg.ts));
+    }
+
+    // Spectators cannot spoof active player symbols ('X' or 'O') as sender
+    function isValidSpectatorMessage(msg) {
+      return isValidChatMessage(msg) &&
+             msg.sender != 'X' &&
+             msg.sender != 'O';
+    }
+
+    // Update Case (a): Active player presence heartbeat ONLY
+    function isValidPlayerHeartbeatUpdate() {
+      return isRoomPlayer(resource.data) &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['heartbeats']) &&
+             isValidHeartbeats(request.resource.data.heartbeats, resource.data.players);
+    }
+
+    // Update Case (b): Active player append-only chat message ONLY
+    function isValidPlayerChatUpdate() {
+      return isRoomPlayer(resource.data) &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['messages']) &&
+             request.resource.data.messages is list &&
+             request.resource.data.messages.size() == resource.data.messages.size() + 1 &&
+             request.resource.data.messages.size() <= 200 &&
+             isValidChatMessage(request.resource.data.messages[resource.data.messages.size()]);
+    }
+
+    // Update Case (c): Spectator append-only chat message ONLY
+    function isValidSpectatorChatUpdate() {
+      return !isRoomPlayer(resource.data) &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['messages']) &&
+             request.resource.data.messages is list &&
+             request.resource.data.messages.size() == resource.data.messages.size() + 1 &&
+             request.resource.data.messages.size() <= 200 &&
+             isValidSpectatorMessage(request.resource.data.messages[resource.data.messages.size()]);
+    }
+
+    // Domain Validator: Real-Time Online Presence (called on BOTH create and update)
+    function isValidPresence(data) {
+      return hasRequiredFields(data, ['lastSeen']) &&
+             hasOnlyAllowedFields(data, ['lastSeen', 'game']) &&
+             data.lastSeen != null &&
+             isValidTimestampOrNum(data.lastSeen) &&
+             isValidOptionalStringInMap(data, 'game', 1, 32);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. User profiles & Global ELO Leaderboard
+    match /artifacts/{appId}/public/data/users/{userId} {
+      // Publicly readable for Top 10 ELO Leaderboard (even before sign-in) & profile lookups
+      allow read: if isValidAppId(appId);
+
+      // Any authenticated user (Google or Anonymous) may create or update their own profile
+      allow create: if isValidAppId(appId) &&
+                       isAuthenticated() &&
+                       isOwner(userId) &&
+                       isValidUserProfile(request.resource.data);
+
+      allow update: if isValidAppId(appId) &&
+                       isAuthenticated() &&
+                       isOwner(userId) &&
+                       isValidUserProfile(request.resource.data);
+
+      // Profile deletion is denied
+      allow delete: if false;
+    }
+
+    // 2. Real-Time Multiplayer Rooms (Server-Authoritative via Cloud Functions Admin SDK)
+    match /artifacts/{appId}/public/data/rooms/{roomId} {
+      // Readable by any authenticated user (players, spectators, matchmaking queries)
+      allow read: if isValidAppId(appId) && isAuthenticated();
+
+      // Room creation and deletion are exclusively handled by Cloud Functions (Admin SDK)
+      allow create: if false;
+      allow delete: if false;
+
+      // Client updates are strictly limited to presence heartbeats and append-only chat
+      allow update: if isValidAppId(appId) &&
+                       isAuthenticated() &&
+                       isValidPlayerHeartbeatUpdate();
+
+      allow update: if isValidAppId(appId) &&
+                       isAuthenticated() &&
+                       isValidPlayerChatUpdate();
+
+      allow update: if isValidAppId(appId) &&
+                       isAuthenticated() &&
+                       isValidSpectatorChatUpdate();
+
+      // Private per-player hands/fleets (Domino, Battleship) — Cloud Functions writes only
+      match /privateHands/{userId} {
+        allow read: if isValidAppId(appId) && isOwner(userId);
+        allow write: if false;
+      }
+    }
+
+    // 3. Real-Time Online Presence (live player count, no PII)
+    match /artifacts/{appId}/public/data/presence/{userId} {
+      // Any authenticated user (Google or Anonymous) may subscribe to live online count
+      allow read: if isValidAppId(appId) && isAuthenticated();
+
+      // Only the owning user may create, update, or delete their own presence heartbeat
+      allow create, update: if isValidAppId(appId) &&
+                               isOwner(userId) &&
+                               isValidPresence(request.resource.data);
+
+      allow delete: if isValidAppId(appId) && isOwner(userId);
+    }
+
+    // 4. Server-Only Private Secrets (hidden decks, boards, RNG seeds)
+    match /artifacts/{appId}/private/{document=**} {
+      allow read, write: if false;
+    }
+
+    // 5. Default Deny Everything Else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
