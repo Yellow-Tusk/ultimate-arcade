@@ -24,7 +24,7 @@ import {
     handleMenuBtn, handleGameOverMenuBtn, inspectFinalBoard, reopenGameOverModal,
     returnFromSubModal, handleGlobalUndo,
     showStatsModal, showAchievementsModal, showAchievementToast,
-    shareRoomInvite, bindGlobalKeyboardShortcuts,
+    shareRoomInvite, shareAppLink, bindGlobalKeyboardShortcuts,
     setHubFilter, clearHubSearch, filterHubGames, showMissionsModal, toggleCurrentGameFavorite, initHubControls, updateHubMissionsBadge,
     stepMainMode, selectMainModeIndex, launchSelectedMainMode, toggleMainGearMenu, closeMainGearMenu,
     stepRulesSlide, selectRulesSlideIndex, openLevelsModal, closeLevelsModal
@@ -164,6 +164,7 @@ Object.assign(window, {
     closeFullscreenChat,
     sendFullscreenChatMessage,
     shareRoomInvite,
+    shareAppLink,
     requestSurrender,
     requestOnlineRematch,
 
@@ -191,7 +192,7 @@ Object.assign(window, {
 // =========================================================================
 // PWA AUTO-UPDATE DETECTION + PULSANTE "AGGIORNA"
 // =========================================================================
-const APP_VERSION = 'v1.36';
+const APP_VERSION = 'v1.37';
 const SEEN_VERSION_KEY = 'ua_seen_version';
 let _swRegistration = null;
 let _updateReloading = false;

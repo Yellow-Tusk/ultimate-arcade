@@ -1197,6 +1197,46 @@ export function showAchievementToast(ach) {
 // =========================================================================
 // 1-CLICK ONLINE INVITE LINK (?room=ABCDE) + CLIPBOARD / NATIVE SHARE
 // =========================================================================
+export async function shareAppLink(target = 'ios') {
+    const isGitHub = target === 'github';
+    const url = isGitHub
+        ? 'https://github.com/Yellow-Tusk/ultimate-arcade/releases/latest'
+        : 'https://ultimate-tris-ita.web.app';
+    const title = isGitHub
+        ? 'ULTIMATE ARCADE — Download App (Android / PC)'
+        : 'ULTIMATE ARCADE — Web App (iOS / Browser)';
+    const text = isGitHub
+        ? 'Scarica Ultimate Arcade per Android (.apk), Windows, macOS o Linux da GitHub:'
+        : 'Gioca a Ultimate Arcade su iPhone/iPad (apri in Safari → Aggiungi a schermata Home):';
+
+    playSound('pop');
+    try {
+        if (navigator.share) {
+            await navigator.share({ title, text, url });
+            return;
+        }
+    } catch (e) {
+        if (e && e.name === 'AbortError') return;
+    }
+
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(url);
+            const msgEl = document.getElementById('share-app-copied-msg');
+            if (msgEl) {
+                msgEl.textContent = isGitHub
+                    ? '✓ Link GitHub copiato negli appunti!'
+                    : '✓ Link Web App iOS copiato negli appunti!';
+                msgEl.classList.remove('hidden');
+                setTimeout(() => msgEl.classList.add('hidden'), 2600);
+                return;
+            }
+        }
+    } catch (e) {}
+
+    showAlert('Condividi Ultimate Arcade', `${text}\n\n${url}`);
+}
+
 export async function shareRoomInvite(codeParam = null) {
     const code = codeParam || (AppNav.activeSection === 'tris' ? GameState.roomCode : ArcadeState.roomCode);
     if (!code) return;
