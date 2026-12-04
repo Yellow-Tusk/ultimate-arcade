@@ -257,14 +257,15 @@ async function loginGoogleNative() {
         await socialLogin.initialize({
             google: {
                 webClientId: GOOGLE_WEB_CLIENT_ID,
-                mode: 'online'
+                mode: 'online',
+                skipAuthOnlyAuthorizationAfterSignIn: true
             }
         });
         _socialLoginInitialized = true;
     }
     const res = await socialLogin.login({
         provider: 'google',
-        options: { scopes: ['email', 'profile'] }
+        options: {}
     });
     const idToken = res?.result?.idToken;
     if (!idToken) {
