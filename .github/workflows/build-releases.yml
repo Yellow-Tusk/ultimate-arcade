@@ -47,7 +47,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease
+          ./gradlew assembleRelease || (sleep 12 && ./gradlew assembleRelease)
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > release.p12
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
           "$BUILD_TOOLS/zipalign" -v -p 4 \
@@ -158,7 +158,7 @@ jobs:
   publish-release:
     name: Publish GitHub Release
     needs: [build-android, build-desktop, build-ios]
-    if: always() && startsWith(github.ref, 'refs/tags/v') && (needs.build-android.result == 'success' || needs.build-desktop.result == 'success')
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build-android.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Download all artifacts
