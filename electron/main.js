@@ -1,4 +1,5 @@
 const { app, BrowserWindow, shell } = require('electron');
+const { autoUpdater } = require('electron-updater');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -121,6 +122,11 @@ async function createWindow() {
 
 app.whenReady().then(() => {
     createWindow();
+    if (app.isPackaged) {
+        try {
+            autoUpdater.checkForUpdatesAndNotify().catch(() => {});
+        } catch (e) {}
+    }
 
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) {

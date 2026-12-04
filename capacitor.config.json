@@ -3,8 +3,14 @@
   "appName": "Ultimate Arcade",
   "webDir": "www",
   "server": {
+    "url": "https://ultimate-tris-ita.web.app",
     "androidScheme": "https",
-    "iosScheme": "capacitor"
+    "iosScheme": "capacitor",
+    "allowNavigation": [
+      "ultimate-tris-ita.web.app",
+      "*.firebaseapp.com",
+      "accounts.google.com"
+    ]
   },
   "android": {
     "allowMixedContent": false,

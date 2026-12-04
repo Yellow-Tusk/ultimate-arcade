@@ -1,6 +1,6 @@
 {
   "name": "ultimate-arcade",
-  "version": "1.33.0",
+  "version": "1.34.0",
   "description": "Ultimate Arcade - Collezione di giochi strategici e arcade in stile neon",
   "main": "electron/main.js",
   "author": "Ultimate Arcade",
@@ -16,6 +16,13 @@
   "build": {
     "appId": "com.ultimatearcade.app",
     "productName": "Ultimate Arcade",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Yellow-Tusk",
+        "repo": "ultimate-arcade"
+      }
+    ],
     "directories": {
       "output": "dist-electron"
     },
@@ -80,6 +87,7 @@
   },
   "dependencies": {
     "@capacitor/core": "^9.0.0",
-    "@capgo/capacitor-social-login": "^9.0.0"
+    "@capgo/capacitor-social-login": "^9.0.0",
+    "electron-updater": "^6.8.11"
   }
 }

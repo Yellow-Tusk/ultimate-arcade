@@ -104,6 +104,8 @@ jobs:
             dist-electron/*.exe
             dist-electron/*.dmg
             dist-electron/*.AppImage
+            dist-electron/*.yml
+            dist-electron/*.blockmap
 
   build-ios:
     name: Build iOS Unsigned IPA
