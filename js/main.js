@@ -19,7 +19,7 @@ import {
     refreshIcons, setTopbarVisible, stopAllActiveGames,
     changeTheme, selectVisualTheme, hideAllMenus, showAlert, closeAlert,
     showRules, showSettings, saveNicknameFromSettings,
-    confirmLeaveGame, confirmExitAction, cancelExitAction,
+    confirmLeaveGame, confirmExitAction, cancelExitAction, confirmExitApp,
     updateHubStatsUI, showHubMenu, openGameMenu, showMainMenu, discardSavedGame,
     handleMenuBtn, handleGameOverMenuBtn, inspectFinalBoard, reopenGameOverModal,
     returnFromSubModal, handleGlobalUndo,
@@ -192,7 +192,7 @@ Object.assign(window, {
 // =========================================================================
 // PWA AUTO-UPDATE DETECTION + PULSANTE "AGGIORNA"
 // =========================================================================
-const APP_VERSION = 'v1.37';
+const APP_VERSION = 'v1.38';
 const SEEN_VERSION_KEY = 'ua_seen_version';
 let _swRegistration = null;
 let _updateReloading = false;
@@ -471,7 +471,7 @@ function initNativeShell() {
                 showHubMenu();
                 return;
             }
-            capApp.exitApp?.();
+            confirmExitApp(() => capApp.exitApp?.());
         });
     }
 }

@@ -341,6 +341,19 @@ export function cancelExitAction() {
     armMobileBackGuard();
 }
 
+export function confirmExitApp(onConfirm) {
+    _pendingExitCallback = () => {
+        if (onConfirm) onConfirm();
+    };
+    const msgEl = document.getElementById('confirm-exit-msg');
+    if (msgEl) {
+        msgEl.textContent = 'Vuoi davvero chiudere Ultimate Arcade?';
+    }
+    const modal = document.getElementById('confirm-exit-modal');
+    if (modal) modal.classList.remove('hidden');
+    refreshIcons();
+}
+
 // =========================================================================
 // HUB & UNIFIED MAIN MENU
 // =========================================================================
