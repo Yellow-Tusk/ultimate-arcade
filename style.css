@@ -1592,13 +1592,14 @@ input[type="text"], input[type="search"], input[type="range"], select {
 }
 .arc-pills-strip {
     min-width: 0;
-    flex-wrap: nowrap;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
     white-space: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
+    overflow: visible;
+    row-gap: 0.25rem;
     font-variant-numeric: tabular-nums;
 }
-.arc-pills-strip::-webkit-scrollbar { display: none; }
 .arc-pills-strip > * {
     white-space: nowrap;
     flex-shrink: 0;
@@ -1711,8 +1712,8 @@ button.w-full,
 #dominio-score-bar > span,
 #puzzle-moves-bar > span,
 #arc-puzzle-moves-bar > span {
-    padding: 0.34rem 0.74rem;
-    border-radius: 0.55rem;
+    padding: 0.24rem 0.56rem;
+    border-radius: 0.5rem;
     line-height: 1.2;
 }
 #room-info button,

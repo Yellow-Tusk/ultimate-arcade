@@ -253,7 +253,7 @@ export function updateMatrixKillerHUD() {
         const rem = countRemainingEmpty(d.board);
         const solvedByPlayer = Math.max(0, (d.totalEmpty || 1) - rem);
         const pct = Math.min(100, Math.round((solvedByPlayer / Math.max(1, d.totalEmpty)) * 100));
-        const errStr = d.maxMistakes >= 90 ? 'Zen' : `Errori: ${d.mistakes}/${d.maxMistakes}`;
+        const errStr = d.maxMistakes >= 90 ? 'Zen' : `Err: ${d.mistakes}/${d.maxMistakes}`;
 
         let cagePill = '';
         if (d.selected) {
@@ -270,7 +270,7 @@ export function updateMatrixKillerHUD() {
         }
 
         pills.innerHTML = `
-            <span class="px-2 py-1 rounded bg-cyan-500/10 border border-cyan-500/40 text-cyan-400">Completato: ${pct}%</span>
+            <span class="px-2 py-1 rounded bg-cyan-500/10 border border-cyan-500/40 text-cyan-400">${pct}%</span>
             ${cagePill}
             <span class="px-2 py-1 rounded ${d.mistakes > 0 && d.maxMistakes < 90 ? 'bg-red-600/20 border-red-500/50 text-red-300' : 'bg-amber-500/10 border-amber-500/40 text-amber-400'}">${errStr}</span>
         `;

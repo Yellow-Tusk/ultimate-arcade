@@ -24,7 +24,7 @@
     <script src="js/vendor/confetti.min.js" defer></script>
     <script src="js/vendor/lucide.min.js" defer></script>
     
-    <link rel="stylesheet" href="style.css?v=1.50">
+    <link rel="stylesheet" href="style.css?v=1.51">
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start p-2 sm:p-4 relative console-bg">
 
@@ -61,7 +61,7 @@
             <i data-lucide="layout-grid" class="w-4 h-4"></i>
         </button>
         <div id="topbar-score-center" class="flex-1 min-w-0 flex items-center justify-center gap-1.5">
-            <div id="arc-info-pills" class="arc-pills-strip hidden flex items-center justify-center gap-1.5 text-xs font-bold flex-nowrap"></div>
+            <div id="arc-info-pills" class="arc-pills-strip hidden flex items-center justify-center gap-1.5 text-[11px] font-bold flex-wrap"></div>
             <div id="dominio-score-bar" class="hidden flex items-center gap-2 text-xs font-bold shrink-0">
                 <span class="px-2 py-1 rounded bg-black/20 border whitespace-nowrap" style="border-color: var(--border-color);">Dominio (5): <span id="dom-x" class="text-cyan-400">0</span> - <span id="dom-o" class="text-fuchsia-400">0</span></span>
             </div>
@@ -630,7 +630,7 @@
                 <p id="share-app-copied-msg" class="hidden text-[10px] text-emerald-400 font-bold mt-1.5">✓ Link copiato negli appunti!</p>
             </div>
             <div class="mb-4 pt-3 border-t flex items-center justify-between gap-2" style="border-color: var(--border-color);">
-                <span class="text-[11px] opacity-75">Versione <strong id="app-version-label" class="font-mono text-cyan-400">v1.50</strong></span>
+                <span class="text-[11px] opacity-75">Versione <strong id="app-version-label" class="font-mono text-cyan-400">v1.51</strong></span>
                 <button type="button" id="btn-check-update" onclick="checkForAppUpdates(true)" class="px-3 py-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-cyan-400 text-[11px] font-bold flex items-center gap-1.5 active:scale-95 whitespace-nowrap">
                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5 shrink-0"></i> Controlla aggiornamenti
                 </button>
@@ -777,6 +777,6 @@
     </div>
 
     <!-- Entry Point Modulare ES Modules -->
-    <script type="module" src="js/main.js?v=1.50"></script>
+    <script type="module" src="js/main.js?v=1.51"></script>
 </body>
 </html>
