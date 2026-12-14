@@ -190,7 +190,7 @@ Object.assign(window, {
 // =========================================================================
 // PWA AUTO-UPDATE DETECTION + PULSANTE "AGGIORNA"
 // =========================================================================
-const APP_VERSION = 'v1.55';
+const APP_VERSION = 'v1.56';
 const SEEN_VERSION_KEY = 'ua_seen_version';
 let _swRegistration = null;
 let _updateReloading = false;

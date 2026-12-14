@@ -67,13 +67,17 @@ function startStaticServer() {
     });
 }
 
+function isSubdomainOrExact(host, domain) {
+    return host === domain || host.endsWith('.' + domain);
+}
+
 function isAuthPopupUrl(url) {
     try {
         const u = new URL(url);
         return (
-            u.hostname.endsWith('google.com') ||
-            u.hostname.endsWith('firebaseapp.com') ||
-            u.hostname.endsWith('googleapis.com')
+            isSubdomainOrExact(u.hostname, 'google.com') ||
+            isSubdomainOrExact(u.hostname, 'firebaseapp.com') ||
+            isSubdomainOrExact(u.hostname, 'googleapis.com')
         );
     } catch {
         return false;

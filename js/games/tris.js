@@ -243,7 +243,7 @@ function initTrisWorker() {
         aiWorker.onmessage = function(e) {
             const bestMove = e.data;
             if (!bestMove || !GameState.isActive || !GameState.isThinking) return;
-            document.getElementById('game-status-text').innerHTML = getModeStatusHTML();
+            document.getElementById('game-status-text').textContent = getModeStatusText();
             GameState.isThinking = false;
             processMove(bestMove.m, bestMove.s);
         };
@@ -283,12 +283,12 @@ function hasAnySpecialRule() {
     return GameState.ruleBlitz || GameState.ruleChess || GameState.ruleInversa || GameState.ruleDominio || GameState.ruleBh || GameState.ruleDecay || GameState.ruleFog || GameState.ruleRotation || GameState.ruleMystery || GameState.rulePowerups;
 }
 
-function getModeStatusHTML() {
+function getModeStatusText() {
     if (GameState.mode === 'campaign' && GameState.currentCampaignLevel >= 0) return `Campagna - ${campaignLevels[GameState.currentCampaignLevel].title}`;
     if (GameState.mode === 'survival') return `Scalata Infinita • Ondata ${SurvivalState.wave}`;
     if (GameState.mode === 'puzzle') return GameState.isDailyPuzzle ? 'Sfida del Giorno' : `Puzzle - ${puzzleLevels[GameState.currentPuzzleIdx].title}`;
-    if (GameState.mode === 'pc') return `PC (${GameState.diff}) <span class="opacity-80 text-xs ml-2">${hasAnySpecialRule()?'(Speciali)':''}</span>`;
-    if (GameState.mode === 'local') return `Locale <span class="opacity-80 text-xs ml-2">${hasAnySpecialRule()?'(Regole Speciali)':''}</span>`;
+    if (GameState.mode === 'pc') return `PC (${GameState.diff})${hasAnySpecialRule() ? ' (Speciali)' : ''}`;
+    if (GameState.mode === 'local') return `Locale${hasAnySpecialRule() ? ' (Regole Speciali)' : ''}`;
     return 'Seleziona una modalità per iniziare.';
 }
 
@@ -756,7 +756,7 @@ export function startTrisSurvivalWave() {
     const candidateGrids = [4, 0, 2, 6, 8, 1, 3, 5, 7];
     for (let c = 0; c < Math.min(centerCount, 3); c++) prefill.push({ m: candidateGrids[c], s: 4, sym: 'X' });
     hideAllMenus();
-    document.getElementById('game-status-text').innerHTML = getModeStatusHTML();
+    document.getElementById('game-status-text').textContent = getModeStatusText();
     initGameEngine(true, prefill);
 }
 
@@ -814,14 +814,14 @@ export function startPuzzleLevel(idx, isDaily = false) {
     applyRulesFromObj(pz.rules || {});
     const combinedPrefill = [...(pz.mainPrefill || []), ...(pz.cellPrefill || [])];
     hideAllMenus();
-    document.getElementById('game-status-text').innerHTML = getModeStatusHTML();
+    document.getElementById('game-status-text').textContent = getModeStatusText();
     initGameEngine(true, combinedPrefill, pz.activeGrid !== undefined ? pz.activeGrid : -1);
     showToast(`🧩 Obiettivo: ${pz.desc}`);
 }
 
 export function startTrisLocalGame() {
     GameState.mode = 'local'; hideAllMenus(); applyRulesFromObj(getVarianti('local'));
-    document.getElementById('game-status-text').innerHTML = getModeStatusHTML();
+    document.getElementById('game-status-text').textContent = getModeStatusText();
     initGameEngine(true);
 }
 
@@ -832,7 +832,7 @@ export function startTrisPcGame() {
     GameState.diff = dEl ? dEl.value : 'medium';
     GameState.mySymbol = pEl ? pEl.value : 'X';
     hideAllMenus(); applyRulesFromObj(getVarianti('pc'));
-    document.getElementById('game-status-text').innerHTML = getModeStatusHTML();
+    document.getElementById('game-status-text').textContent = getModeStatusText();
     initGameEngine(true);
     if (GameState.mySymbol === 'O') makePcMove();
 }
@@ -842,7 +842,7 @@ export function startCampaignLevel(idx) {
     const lvl = campaignLevels[idx]; GameState.selectedCampaignChapter = lvl.chapter;
     GameState.diff = lvl.diff; GameState.mySymbol = lvl.playerSym || 'X';
     applyRulesFromObj(lvl.rules || {});
-    hideAllMenus(); document.getElementById('game-status-text').innerHTML = getModeStatusHTML();
+    hideAllMenus(); document.getElementById('game-status-text').textContent = getModeStatusText();
     initGameEngine(true, lvl.prefill, lvl.initialActiveGrid !== undefined ? lvl.initialActiveGrid : -1);
     setCampaignDialogue(lvl.story);
     if (GameState.mySymbol === 'O') makePcMove();
@@ -909,7 +909,7 @@ export function resumeTrisSavedGame(saved) {
     if (saved.powerups) GameState.powerups = saved.powerups;
     if (saved.chessTime) GameState.chessTime = saved.chessTime;
     GameState.isActive = true;
-    document.getElementById('game-status-text').innerHTML = getModeStatusHTML();
+    document.getElementById('game-status-text').textContent = getModeStatusText();
     updateTurnIndicator();
     updateBoardDOMFromState();
     startTimer();
@@ -1372,7 +1372,7 @@ export function undoTrisMove() {
     GameState.currentPlayer = st.cp; GameState.activeMainGrid = st.am; GameState.lastMoveCell = null;
     if (GameState.history.length === 0) document.getElementById('undo-btn').classList.add('hidden');
     GameState.isActive = true; updateBoardDOMFromState(); updateTurnIndicator();
-    document.getElementById('game-status-text').innerHTML = getModeStatusHTML(); startTimer();
+    document.getElementById('game-status-text').textContent = getModeStatusText(); startTimer();
 }
 
 function makePcMove() {
@@ -1612,7 +1612,7 @@ function endGameVisuals(r, oppEloParam = null, customSub = null) {
     t.className = `text-5xl font-extrabold mb-2 ${r==='D'?'draw-text':(r==='X'?'player-x':'player-o')}`;
     t.textContent = headline;
     document.getElementById('winner-subtext').textContent = reasonText;
-    document.getElementById('elo-change-text').innerHTML = eloDiffText;
+    document.getElementById('elo-change-text').textContent = String(eloDiffText || '').replace(/<[^>]+>/g, '').trim();
     refreshIcons();
 
     clearTimeout(GameState.gameOverTimeout);

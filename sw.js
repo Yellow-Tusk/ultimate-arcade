@@ -1,10 +1,10 @@
-const CACHE_NAME = 'ultimate-arcade-v1.55';
+const CACHE_NAME = 'ultimate-arcade-v1.56';
 
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './style.css?v=1.55',
-  './js/main.js?v=1.55',
+  './style.css?v=1.56',
+  './js/main.js?v=1.56',
   './js/vendor/confetti.min.js',
   './js/vendor/lucide.min.js',
   './manifest.json?v=29',
@@ -90,13 +90,12 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
-  if (
-    !url.protocol.startsWith('http') ||
-    url.pathname === '/sw.js' ||
-    url.hostname.includes('firestore.googleapis.com') ||
-    url.hostname.includes('identitytoolkit.googleapis.com') ||
-    url.hostname.includes('securetoken.googleapis.com')
-  ) {
+  const h = url.hostname;
+  const isFirebaseApi =
+    h === 'firestore.googleapis.com' || h.endsWith('.firestore.googleapis.com') ||
+    h === 'identitytoolkit.googleapis.com' || h.endsWith('.identitytoolkit.googleapis.com') ||
+    h === 'securetoken.googleapis.com' || h.endsWith('.securetoken.googleapis.com');
+  if (!url.protocol.startsWith('http') || url.pathname === '/sw.js' || isFirebaseApi) {
     return;
   }
 

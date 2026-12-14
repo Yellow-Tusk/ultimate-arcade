@@ -1096,9 +1096,10 @@ export function showStatsModal() {
     setS('stats-all-games-title', `Tutti i ${ALL_GAME_IDS.length} Giochi (Vinte • ELO • Storia)`);
     const allListEl = document.getElementById('stats-all-games-list');
     if (allListEl && origin === 'hub') {
-        allListEl.innerHTML = ALL_GAME_IDS.map(gId => {
+        allListEl.replaceChildren();
+        ALL_GAME_IDS.forEach(gId => {
             const meta = GAME_CATALOG[gId];
-            if (!meta) return '';
+            if (!meta) return;
             const accent = meta.accent || '#22d3ee';
             let label = meta.title || meta.short || gId;
             let val = '';
@@ -1122,8 +1123,19 @@ export function showStatsModal() {
                 const storyTot = meta.storyLevels ? meta.storyLevels.length : 6;
                 val = `${st.wins || 0} • ${fmtElo(gId)} • ${st.storyProgress || 0}/${storyTot}`;
             }
-            return `<div class="flex items-center justify-between gap-2 py-0.5 border-b last:border-b-0" style="border-color: var(--border-color);"><span class="font-semibold truncate">${label}:</span><strong class="font-mono shrink-0" style="color:${accent};">${val}</strong></div>`;
-        }).join('');
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 py-0.5 border-b last:border-b-0';
+            row.style.borderColor = 'var(--border-color)';
+            const lblEl = document.createElement('span');
+            lblEl.className = 'font-semibold truncate';
+            lblEl.textContent = `${label}:`;
+            const valEl = document.createElement('strong');
+            valEl.className = 'font-mono shrink-0';
+            valEl.style.color = accent;
+            valEl.textContent = val;
+            row.append(lblEl, valEl);
+            allListEl.appendChild(row);
+        });
     }
 
     setS('stats-history-title', origin === 'hub' ? 'Ultime 10 Partite' : `Ultime Partite • ${GAME_CATALOG[origin]?.short || origin}`);

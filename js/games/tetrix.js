@@ -113,12 +113,22 @@ export function updateTetrixHUD() {
 
     const pills = document.getElementById('arc-info-pills');
     if (pills) {
-        const best = appStats.arcade.tetrix?.bestScore || 0;
-        pills.innerHTML = `
-            <span class="px-2 py-1 rounded bg-cyan-500/10 border border-cyan-500/40 text-cyan-400">Pt: ${d.score}</span>
-            <span class="px-2 py-1 rounded bg-fuchsia-500/10 border border-fuchsia-500/40 text-fuchsia-300">Linee: ${d.lines}</span>
-            <span class="px-2 py-1 rounded bg-amber-500/10 border border-amber-500/40 text-amber-300">Liv: ${d.level}${best > 0 ? ` • Rec ${best}` : ''}</span>
-        `;
+        const best = Number(appStats.arcade.tetrix?.bestScore) || 0;
+        const sc = Number(d.score) || 0;
+        const ln = Number(d.lines) || 0;
+        const lv = Number(d.level) || 1;
+        pills.replaceChildren();
+        const mk = (cls, txt) => {
+            const s = document.createElement('span');
+            s.className = `px-2 py-1 rounded ${cls}`;
+            s.textContent = txt;
+            return s;
+        };
+        pills.append(
+            mk('bg-cyan-500/10 border border-cyan-500/40 text-cyan-400', `Pt: ${sc}`),
+            mk('bg-fuchsia-500/10 border border-fuchsia-500/40 text-fuchsia-300', `Linee: ${ln}`),
+            mk('bg-amber-500/10 border border-amber-500/40 text-amber-300', `Liv: ${lv}${best > 0 ? ` • Rec ${best}` : ''}`)
+        );
     }
 
     updateHintButton();
