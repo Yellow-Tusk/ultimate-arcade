@@ -7,7 +7,7 @@ import { ArcadeState, appStats, registerGame, AppCallbacks } from '../core/state
 import { playSound, triggerVibe } from '../core/audio.js';
 import {
     canArcadeHumanAct, showArcToast, startArcTimer,
-    setArcTurnUI, finishArcadeGame, showFloatingScoreBadge
+    setArcTurnUI, finishArcadeGame, showFloatingScoreBadge, pickVariedBestMove
 } from '../core/arcade-engine.js';
 
 const FILES = 'abcdefgh';
@@ -922,19 +922,12 @@ export function computeChessAIMove(forSym = 'O', forceHard = false) {
     const maxO = forSym === 'O';
     orderMoves(d, moves);
 
-    let bestScore = maxO ? -Infinity : Infinity;
-    let bestMoves = [];
-    for (const mv of moves) {
+    const scored = moves.map(mv => {
         const nst = applyChessMoveOnState(d, mv);
         const val = alphabeta(nst, depth - 1, -Infinity, Infinity, !maxO);
-        if (maxO ? val > bestScore : val < bestScore) {
-            bestScore = val;
-            bestMoves = [mv];
-        } else if (val === bestScore) {
-            bestMoves.push(mv);
-        }
-    }
-    return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+        return { move: mv, score: maxO ? val : -val };
+    });
+    return pickVariedBestMove(scored, diff, 35, 9000);
 }
 
 export function scheduleChessAI() {

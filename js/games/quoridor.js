@@ -6,7 +6,7 @@ import { ArcadeState, appStats, registerGame, AppCallbacks } from '../core/state
 import { playSound, triggerVibe } from '../core/audio.js';
 import {
     canArcadeHumanAct, showArcToast, startArcTimer, setArcTurnUI,
-    finishArcadeGame, triggerScreenShake, showFloatingScoreBadge
+    finishArcadeGame, triggerScreenShake, showFloatingScoreBadge, pickVariedBestMove
 } from '../core/arcade-engine.js';
 
 const N = 9;     // Caselle 0..8
@@ -718,20 +718,14 @@ export function computeQuoridorAIMove(forSym = 'O', forceHard = false) {
     const baseMy = bfsQuoridorShortest(d.wallMap, bhSet, d.pos[forSym][0], d.pos[forSym][1], myGoal).dist;
     const baseOpp = bfsQuoridorShortest(d.wallMap, bhSet, d.pos[opp][0], d.pos[opp][1], oppGoal).dist;
 
-    let bestAct = null;
-    let bestScore = -Infinity;
+    const candidates = [];
 
     // 1. Valuta tutte le mosse del pedone (inclusi i salti frontali/diagonali!)
     for (const mv of pawnMoves) {
-        const nextPos = { X: [...d.pos.X], O: [...d.pos.O] };
-        nextPos[forSym] = [mv.r, mv.c];
         const myD = bfsQuoridorShortest(d.wallMap, bhSet, mv.r, mv.c, myGoal).dist;
         const oppD = baseOpp;
-        let sc = (oppD - myD) * 14 + (mv.isJump ? 2.5 : 0) - Math.abs(mv.c - 4) * 0.25 + Math.random() * 0.2;
-        if (sc > bestScore) {
-            bestScore = sc;
-            bestAct = { type: 'move', r: mv.r, c: mv.c, isJump: mv.isJump };
-        }
+        const sc = (oppD - myD) * 14 + (mv.isJump ? 2.5 : 0) - Math.abs(mv.c - 4) * 0.25;
+        candidates.push({ move: { type: 'move', r: mv.r, c: mv.c, isJump: mv.isJump }, score: sc });
     }
 
     // 2. Valuta i piazzamenti muro strategici se ha ancora muri disponibili
@@ -750,10 +744,9 @@ export function computeQuoridorAIMove(forSym = 'O', forceHard = false) {
             const netGain = (oppD - baseOpp) - (myD - baseMy);
             // Considera solo muri che allungano concretamente la strada all'avversario!
             if (oppD > baseOpp && netGain >= 1) {
-                // Costo opportunità del muro (conserva muri se già in netto vantaggio, spendili se l'avversario è vicino!)
                 const urgency = oppD <= 4 || baseOpp <= baseMy ? 2.5 : -2.2;
                 const wallCost = 9.5 - urgency;
-                const sc = (oppD - myD) * 14 - wallCost + netGain * 2.2 + Math.random() * 0.2;
+                const sc = (oppD - myD) * 14 - wallCost + netGain * 2.2;
                 topWalls.push({ w, sc });
             }
         }
@@ -766,7 +759,6 @@ export function computeQuoridorAIMove(forSym = 'O', forceHard = false) {
             for (const item of checkSlice) {
                 const { w } = item;
                 d.wallMap[w.wr][w.wc] = w.ori;
-                // Migliore risposta immediata del pedone avversario
                 const oppReplies = getQuoridorPawnMoves(d.wallMap, bhSet, d.pos, opp);
                 let worstReplyAdvantage = Infinity;
                 for (const om of oppReplies) {
@@ -777,17 +769,16 @@ export function computeQuoridorAIMove(forSym = 'O', forceHard = false) {
                 }
                 d.wallMap[w.wr][w.wc] = null;
                 const finalSc = Number.isFinite(worstReplyAdvantage) ? worstReplyAdvantage : item.sc;
-                if (finalSc > bestScore) {
-                    bestScore = finalSc;
-                    bestAct = { type: 'wall', wr: w.wr, wc: w.wc, ori: w.ori };
-                }
+                candidates.push({ move: { type: 'wall', wr: w.wr, wc: w.wc, ori: w.ori }, score: finalSc });
             }
-        } else if (topWalls.length > 0 && topWalls[0].sc > bestScore) {
-            bestAct = { type: 'wall', ...topWalls[0].w };
+        } else {
+            topWalls.slice(0, 3).forEach(item => {
+                candidates.push({ move: { type: 'wall', ...item.w }, score: item.sc });
+            });
         }
     }
 
-    return bestAct;
+    return pickVariedBestMove(candidates, diff, 10, 5000);
 }
 
 export function scheduleQuoridorAI() {

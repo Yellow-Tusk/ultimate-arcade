@@ -5,7 +5,7 @@ import { ArcadeState, appStats, registerGame, AppCallbacks } from '../core/state
 import { playSound, triggerVibe } from '../core/audio.js';
 import {
     canArcadeHumanAct, showArcToast, startArcTimer,
-    setArcTurnUI, finishArcadeGame
+    setArcTurnUI, finishArcadeGame, pickVariedBestMove
 } from '../core/arcade-engine.js';
 
 export function initConnect4() {
@@ -292,16 +292,14 @@ export function computeC4AIMove() {
     }
     const depth = ArcadeState.diff === 'hard' ? 5 : (ArcadeState.diff === 'medium' ? 3 : 2);
     const ordered = [3, 2, 4, 1, 5, 0, 6].filter(c => validCols.includes(c));
-    let bestVal = -Infinity, bestCols = [ordered[0]];
-    for (const c of ordered) {
+    const scored = ordered.map(c => {
         const r = c4GetDropRow(b, c);
         b[r][c] = 'O';
         const val = mm(b, depth - 1, -Infinity, Infinity, false);
         b[r][c] = null;
-        if (val > bestVal) { bestVal = val; bestCols = [c]; }
-        else if (val === bestVal) bestCols.push(c);
-    }
-    return bestCols[Math.floor(Math.random() * bestCols.length)];
+        return { move: c, score: val };
+    });
+    return pickVariedBestMove(scored, ArcadeState.diff, 16, 5000);
 }
 
 registerGame('connect4', {

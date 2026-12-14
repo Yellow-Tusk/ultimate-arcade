@@ -168,7 +168,7 @@ function initTrisWorker() {
                             }
                             score += worstResponseScore; if (move===4) score += (ruleInversa ? -10 : 15); else if ([0,2,6,8].includes(move)) score += 5;
                         }
-                        if(score > bestScore) { bestScore = score; bestMoves = [move]; } else if (score === bestScore) { bestMoves.push(move); }
+                        if(score > bestScore) { bestScore = score; bestMoves = [move]; } else if (Math.abs(score - bestScore) <= (diff === 'boss' ? 8 : 18)) { bestMoves.push(move); }
                     }
                     if (chosenSub === -1) chosenSub = bestMoves[Math.floor(Math.random() * bestMoves.length)];
                 }
@@ -228,7 +228,7 @@ function initTrisWorker() {
                         let tB = board.map(arr => [...arr]); let tMb = [...mainBoard]; tB[move.m][move.s] = pcSym; const w = checkWinSub(tB[move.m], ruleInversa); if (w) tMb[move.m] = w;
                         if (checkWinMain(tMb, ruleDominio) === pcSym) { bestMove = move; break; }
                         let nextMain = tMb[move.s] !== null ? -1 : move.s; let score = minimax(tB, tMb, nextMain, depth, -Infinity, Infinity, false);
-                        if (score > bestScore) { bestScore = score; hCandidates = [move]; } else if (score === bestScore) { hCandidates.push(move); }
+                        if (score > bestScore) { bestScore = score; hCandidates = [move]; } else if (Math.abs(bestScore) < 5000 && Math.abs(score - bestScore) <= (isBoss ? 10 : 25)) { hCandidates.push(move); }
                         if (nodesEvaluated > MAX_NODES) break;
                     }
                     if (!bestMove) bestMove = hCandidates[Math.floor(Math.random() * hCandidates.length)];

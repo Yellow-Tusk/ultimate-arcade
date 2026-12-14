@@ -113,6 +113,42 @@ export function handleGlobalHint() {
     // Hints disabled across all games
 }
 
+/**
+ * Sceglie una mossa tra le migliori valutate dall'IA in base alla difficoltà,
+ * garantendo varietà tra una partita e l'altra senza sacrificare mosse forzate.
+ */
+export function pickVariedBestMove(scoredMoves, diff = 'medium', baseSpread = 12, forcedThreshold = 5000) {
+    if (!scoredMoves || scoredMoves.length === 0) return null;
+    if (scoredMoves.length === 1) return scoredMoves[0].move;
+
+    const sorted = scoredMoves.slice().sort((a, b) => b.score - a.score);
+    const best = sorted[0].score;
+
+    if (Math.abs(best) >= forcedThreshold) {
+        const tied = sorted.filter(x => x.score === best);
+        return tied[Math.floor(Math.random() * tied.length)].move;
+    }
+
+    const mult = diff === 'easy' ? 2.4 : (diff === 'medium' ? 1.15 : (diff === 'hard' ? 0.4 : 0.2));
+    const margin = baseSpread * mult;
+
+    let pool = sorted.filter(x => (best - x.score) <= margin && x.score > -forcedThreshold);
+    if (pool.length === 0) pool = [sorted[0]];
+
+    const maxK = diff === 'easy' ? 4 : (diff === 'medium' ? 3 : 2);
+    if (pool.length > maxK) pool = pool.slice(0, maxK);
+
+    const decay = diff === 'easy' ? 0.75 : (diff === 'medium' ? 0.65 : 0.52);
+    const weights = pool.map((_, idx) => Math.pow(decay, idx));
+    const totalW = weights.reduce((a, b) => a + b, 0);
+    let r = Math.random() * totalW;
+    for (let i = 0; i < pool.length; i++) {
+        r -= weights[i];
+        if (r <= 0) return pool[i].move;
+    }
+    return pool[0].move;
+}
+
 export function setArcTurnUI(text, colorClass) {
     const turnBox = document.getElementById('arc-turn-box');
     const pills = document.getElementById('arc-info-pills');

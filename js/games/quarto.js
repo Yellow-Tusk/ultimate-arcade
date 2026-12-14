@@ -6,7 +6,7 @@ import { ArcadeState, appStats, registerGame, AppCallbacks } from '../core/state
 import { playSound, triggerVibe } from '../core/audio.js';
 import {
     canArcadeHumanAct, showArcToast, startArcTimer,
-    setArcTurnUI, finishArcadeGame, showFloatingScoreBadge
+    setArcTurnUI, finishArcadeGame, showFloatingScoreBadge, pickVariedBestMove
 } from '../core/arcade-engine.js';
 
 // Codifica pezzi 0..15 (4 bit = 4 attributi binari ufficiali):
@@ -513,13 +513,9 @@ export function computeQuartoAIPlaceAndPick() {
             return { pick: pool[Math.floor(Math.random() * pool.length)] };
         }
         const pool = safePicks.length > 0 ? safePicks : unused;
-        // Scegli un pezzo che minimizza le opzioni sicure future dell'avversario
-        let bestPick = pool[0];
-        let bestScore = -Infinity;
-        for (const p of pool) {
-            let score = Math.random() * 0.4;
+        const scoredPicks = pool.map(p => {
+            let score = 0;
             if (ArcadeState.diff === 'hard' && empties.length <= 14) {
-                // Simula la risposta migliore dell'umano con il pezzo p
                 const remAfter = unused.filter(x => x !== p);
                 let worstForAI = Infinity;
                 for (const [er, ec] of empties) {
@@ -538,9 +534,9 @@ export function computeQuartoAIPlaceAndPick() {
                 }
                 score += worstForAI;
             }
-            if (score > bestScore) { bestScore = score; bestPick = p; }
-        }
-        return { pick: bestPick };
+            return { move: { pick: p }, score };
+        });
+        return pickVariedBestMove(scoredPicks, ArcadeState.diff, 12, 400);
     }
 
     // d.phase === 'place'
@@ -555,30 +551,20 @@ export function computeQuartoAIPlaceAndPick() {
         }
     }
 
-    // 2. Valuta coppie (cell, nextPick)
-    let bestMove = { cell: empties[0], pick: unused[0] ?? null };
-    let bestScore = -Infinity;
+    const scoredMoves = [];
 
     for (const [r, c] of empties) {
         b[r][c] = piece;
         const immediateQuarto = quartoCheckWin(b, allow2x2);
         if (immediateQuarto) {
-            // Se Inversa: questa cella ci fa perdere subito -> penalità massima!
             const sc = inv ? -100000 : 100000;
-            if (sc > bestScore) {
-                bestScore = sc;
-                bestMove = { cell: [r, c], pick: unused[0] ?? null };
-            }
+            scoredMoves.push({ move: { cell: [r, c], pick: unused[0] ?? null }, score: sc });
             b[r][c] = null;
             continue;
         }
 
         if (unused.length === 0) {
-            // Ultimo pezzo -> Pareggio
-            if (0 > bestScore) {
-                bestScore = 0;
-                bestMove = { cell: [r, c], pick: null };
-            }
+            scoredMoves.push({ move: { cell: [r, c], pick: null }, score: 0 });
             b[r][c] = null;
             continue;
         }
@@ -586,28 +572,22 @@ export function computeQuartoAIPlaceAndPick() {
         const { poisonedCount, threeInLinePressure } = evalQuartoBoardDanger(b, unused, allow2x2);
 
         for (const nextP of unused) {
-            let sc = (Math.random() * 0.3);
+            let sc = 0;
             const oppWinCell = canPieceWinImmediately(b, nextP, allow2x2);
 
             if (!inv) {
                 if (oppWinCell) {
-                    sc -= 5000; // Non regalare un pezzo vincente a X!
+                    sc -= 5000;
                 } else {
                     sc += threeInLinePressure * 5;
                     if (ArcadeState.diff === 'hard') {
-                        // Preferisci posizioni dove quasi tutti gli ALTRI pezzi rimasti sono velenosi,
-                        // così X non avrà pezzi sicuri da restituirci al turno successivo (Zugzwang)!
                         sc += poisonedCount * 14;
                         if (poisonedCount === unused.length - 1 && unused.length >= 2) {
-                            // Trappola perfetta: nextP è l'UNICO pezzo non vincente, quindi X sarà costretto a darci un pezzo vincente!
                             sc += 900;
                         }
-                    } else if (ArcadeState.diff === 'easy' && Math.random() < 0.35) {
-                        sc -= 20;
                     }
                 }
             } else {
-                // Modalità Inversa: se TUTTE le celle rimaste fanno Quarto per nextP, X perde forzatamente!
                 const remCells = getEmptyCells(b);
                 const allLoseForX = remCells.every(([rr, cc]) => {
                     b[rr][cc] = nextP;
@@ -619,15 +599,12 @@ export function computeQuartoAIPlaceAndPick() {
                 else sc -= threeInLinePressure * 3;
             }
 
-            if (sc > bestScore) {
-                bestScore = sc;
-                bestMove = { cell: [r, c], pick: nextP };
-            }
+            scoredMoves.push({ move: { cell: [r, c], pick: nextP }, score: sc });
         }
         b[r][c] = null;
     }
 
-    return bestMove;
+    return pickVariedBestMove(scoredMoves, ArcadeState.diff, 12, 800);
 }
 
 export function scheduleQuartoAI() {

@@ -5,7 +5,7 @@ import { ArcadeState, AppCallbacks, registerGame } from '../core/state.js';
 import { playSound, triggerVibe } from '../core/audio.js';
 import {
     canArcadeHumanAct, showArcToast, startArcTimer,
-    setArcTurnUI, finishArcadeGame, showFloatingScoreBadge
+    setArcTurnUI, finishArcadeGame, showFloatingScoreBadge, pickVariedBestMove
 } from '../core/arcade-engine.js';
 
 // Indici board[0..13] (Giro antiorario su tavolo verticale: X a destra verso l'alto, O a sinistra verso il basso):
@@ -334,15 +334,20 @@ export function scheduleMancalaAI() {
 
         let chosen = moves[Math.floor(Math.random() * moves.length)];
         if (ArcadeState.diff === 'medium') {
-            let best = -Infinity;
-            for (const m of moves) {
+            const scored = moves.map(m => {
                 const res = simulateMancalaMove(d.pits, m, 'O');
                 const sc = (res.extraTurn ? 15 : 0) + res.captured * 4 + evalMancala(res.pits, ArcadeState.variants.inversa);
-                if (sc > best) { best = sc; chosen = m; }
-            }
+                return { move: m, score: sc };
+            });
+            chosen = pickVariedBestMove(scored, 'medium', 3, 500);
         } else if (ArcadeState.diff === 'hard') {
-            const best = minimaxMancala(d.pits, 5, -Infinity, Infinity, 'O', ArcadeState.variants.inversa);
-            if (best.move !== -1) chosen = best.move;
+            const scored = moves.map(m => {
+                const res = simulateMancalaMove(d.pits, m, 'O');
+                const nextMax = res.extraTurn;
+                const val = minimaxMancala(res.pits, 4, -Infinity, Infinity, nextMax ? 'O' : 'X', ArcadeState.variants.inversa).score;
+                return { move: m, score: val };
+            });
+            chosen = pickVariedBestMove(scored, 'hard', 2.5, 500);
         }
         executeMancalaMove(chosen);
     }, 650);

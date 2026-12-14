@@ -6,7 +6,7 @@ import { ArcadeState, appStats, registerGame, AppCallbacks } from '../core/state
 import { playSound, triggerVibe } from '../core/audio.js';
 import {
     canArcadeHumanAct, showArcToast, startArcTimer,
-    setArcTurnUI, finishArcadeGame
+    setArcTurnUI, finishArcadeGame, pickVariedBestMove
 } from '../core/arcade-engine.js';
 
 export function initCheckers() {
@@ -420,13 +420,11 @@ export function computeCheckersAIMove() {
         }
     }
     const depth = ArcadeState.diff === 'hard' ? 4 : 2;
-    let bestVal = -Infinity, bestList = [legal[0]];
-    for (const m of legal) {
-        const v = mm(applySim(origBoard, m), depth - 1, -Infinity, Infinity, false);
-        if (v > bestVal) { bestVal = v; bestList = [m]; }
-        else if (v === bestVal) bestList.push(m);
-    }
-    return bestList[Math.floor(Math.random() * bestList.length)];
+    const scored = legal.map(m => ({
+        move: m,
+        score: mm(applySim(origBoard, m), depth - 1, -Infinity, Infinity, false)
+    }));
+    return pickVariedBestMove(scored, ArcadeState.diff, 18, 5000);
 }
 
 registerGame('checkers', {

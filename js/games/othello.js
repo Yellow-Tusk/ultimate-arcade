@@ -5,7 +5,7 @@ import { ArcadeState, appStats, registerGame, AppCallbacks } from '../core/state
 import { playSound, triggerVibe } from '../core/audio.js';
 import {
     canArcadeHumanAct, showArcToast, startArcTimer,
-    setArcTurnUI, finishArcadeGame, showFloatingScoreBadge
+    setArcTurnUI, finishArcadeGame, showFloatingScoreBadge, pickVariedBestMove
 } from '../core/arcade-engine.js';
 
 const OTH_DIRS = [[-1,-1], [-1,0], [-1,1], [0,-1], [0,1], [1,-1], [1,0], [1,1]];
@@ -222,8 +222,7 @@ export function computeOthelloAIMove() {
         return moves[Math.floor(Math.random() * moves.length)];
     }
     const inv = !!ArcadeState.variants.inversa;
-    let bestScore = -Infinity, bestMoves = [moves[0]];
-    for (const m of moves) {
+    const scored = moves.map(m => {
         const nb = b.map(row => [...row]);
         nb[m.r][m.c] = 'O';
         m.flips.forEach(([fr, fc]) => { nb[fr][fc] = 'O'; });
@@ -234,10 +233,9 @@ export function computeOthelloAIMove() {
             if (oppM.some(om => (om.r === 0 || om.r === 7) && (om.c === 0 || om.c === 7))) sc -= 90;
         }
         if (inv) sc = -sc;
-        if (sc > bestScore) { bestScore = sc; bestMoves = [m]; }
-        else if (sc === bestScore) bestMoves.push(m);
-    }
-    return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+        return { move: m, score: sc };
+    });
+    return pickVariedBestMove(scored, ArcadeState.diff, 14, 5000);
 }
 
 registerGame('othello', {

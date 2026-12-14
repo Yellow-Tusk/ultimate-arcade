@@ -4,7 +4,7 @@
 import { ArcadeState, appStats, registerGame, AppCallbacks } from '../core/state.js';
 import { playSound, triggerVibe } from '../core/audio.js';
 import {
-    canArcadeHumanAct, showArcToast, startArcTimer, setArcTurnUI, finishArcadeGame
+    canArcadeHumanAct, showArcToast, startArcTimer, setArcTurnUI, finishArcadeGame, pickVariedBestMove
 } from '../core/arcade-engine.js';
 
 export function initGomoku() {
@@ -232,17 +232,14 @@ export function computeGomokuAIMove() {
         return empties[Math.floor(Math.random() * empties.length)];
     }
 
-    let bestScore = -Infinity, bestMoves = [];
-    for (const [r, c] of empties) {
+    const scored = empties.map(([r, c]) => {
         const atk = lineScore(r, c, 'O');
         const def = lineScore(r, c, 'X');
         const centerBonus = 10 - (Math.abs(r - 4.5) + Math.abs(c - 4.5));
-        let sc = inv ? (-atk * 1.4 - def * 0.2 + centerBonus) : (atk * 1.15 + def * 1.0 + centerBonus);
-        if (ArcadeState.diff === 'medium') sc += (Math.random() * 80 - 40);
-        if (sc > bestScore) { bestScore = sc; bestMoves = [[r, c]]; }
-        else if (sc === bestScore) bestMoves.push([r, c]);
-    }
-    return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+        const sc = inv ? (-atk * 1.4 - def * 0.2 + centerBonus) : (atk * 1.15 + def * 1.0 + centerBonus);
+        return { move: [r, c], score: sc };
+    });
+    return pickVariedBestMove(scored, ArcadeState.diff, 35, 50000);
 }
 
 registerGame('gomoku', {
