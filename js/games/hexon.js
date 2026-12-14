@@ -152,8 +152,8 @@ export function renderHexon() {
     const W = Math.sqrt(3) * R;
     const H = 2 * R;
     const rowStep = H * 0.75;
-    const padX = 24;
-    const padY = 26;
+    const padX = 14;
+    const padY = 18;
     const totalW = padX * 2 + (N - 1) * W + (N - 1) * (W / 2) + W;
     const totalH = padY * 2 + (N - 1) * rowStep + H;
 

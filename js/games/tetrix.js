@@ -214,17 +214,18 @@ export function renderTetrix() {
         }
     }
 
-    // Touch swipe / tap on board
-    let tStartX = 0, tStartY = 0, tMoved = false;
+    // Touch swipe / tap on board (un solo Hard Drop per gesto!)
+    let tStartX = 0, tStartY = 0, tMoved = false, hardDroppedThisTouch = false;
     boardEl.addEventListener('touchstart', (e) => {
         if (!canAct || d.paused) return;
         const t = e.touches[0];
         tStartX = t.clientX;
         tStartY = t.clientY;
         tMoved = false;
+        hardDroppedThisTouch = false;
     }, { passive: true });
     boardEl.addEventListener('touchmove', (e) => {
-        if (!canAct || d.paused) return;
+        if (!canAct || d.paused || hardDroppedThisTouch) return;
         const t = e.touches[0];
         const dx = t.clientX - tStartX;
         const dy = t.clientY - tStartY;
@@ -233,13 +234,13 @@ export function renderTetrix() {
             tStartX = t.clientX;
             tMoved = true;
         } else if (dy > 46 && Math.abs(dy) > Math.abs(dx) * 1.4) {
-            ttxHardDrop();
-            tStartY = t.clientY;
+            hardDroppedThisTouch = true;
             tMoved = true;
+            ttxHardDrop();
         }
     }, { passive: true });
     boardEl.addEventListener('touchend', () => {
-        if (!canAct || d.paused || tMoved) return;
+        if (!canAct || d.paused || tMoved || hardDroppedThisTouch) return;
         ttxRotate();
     }, { passive: true });
 

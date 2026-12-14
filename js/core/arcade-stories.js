@@ -1341,6 +1341,71 @@ const RAW_STORIES = {
                 ]
             }
         ]
+    },
+    hexon: {
+        guardian: 'HEX-09',
+        chapters: [
+            {
+                name: 'Cap. 1 • Primo Ponte',
+                subtitle: 'Basi Esagonali 9×9',
+                levels: [
+                    { title: 'Origine Ciano', diff: 'easy', rules: {}, story: '«Collega il lato superiore e quello inferiore con una catena continua.»' },
+                    { title: 'Asse Centrale', diff: 'easy', rules: {}, story: '«Controlla gli esagoni centrali per guadagnare vantaggio su entrambi i fronti.»' },
+                    { title: 'Taglio Rapido', diff: 'easy', rules: {}, story: '«Impedisci alla scia fuchsia di attraversare la colonna centrale.»' },
+                    { title: 'Scatto Esagonale', diff: 'medium', rules: { blitz: true }, story: '«Timer Blitz 18s attivo: collega i nodi senza esitare!»' },
+                    { title: 'Doppia Minaccia', diff: 'medium', rules: {}, story: '«Costruisci due strade parallele così l\'IA non potrà fermarle entrambe.»' },
+                    { title: 'Sentinella HEX-1', diff: 'medium', rules: { blitz: true }, story: '«BOSS CAP. 1: supera la prima difesa di HEX-09 sotto pressione Blitz!»' }
+                ]
+            },
+            {
+                name: 'Cap. 2 • Ponti Virtuali',
+                subtitle: 'Connessioni a Due Vie',
+                levels: [
+                    { title: 'Salto Diagonale', diff: 'medium', rules: {}, story: '«Lascia uno spazio tra due pedine: se l\'IA blocca un lato, prendi l\'altro!»' },
+                    { title: 'Pressione Laterale', diff: 'medium', rules: {}, story: '«HEX-09 attacca dai bordi: chiudi i varchi in tempo.»' },
+                    { title: 'Blitz Tattico', diff: 'medium', rules: { blitz: true }, story: '«18 secondi per trovare il ponte migliore.»' },
+                    { title: 'Nodo Stretto', diff: 'medium', rules: {}, story: '«Ogni mossa conta in uno scontro equilibrato al centro.»' },
+                    { title: 'Corsa al Bordo', diff: 'hard', rules: {}, story: '«HEX-09 calcola i percorsi minimi in tempo reale: anticipalo!»' },
+                    { title: 'Guardiano del Ponte', diff: 'hard', rules: { blitz: true }, story: '«BOSS CAP. 2: batti la variante veloce di HEX-09!»' }
+                ]
+            },
+            {
+                name: 'Cap. 3 • Rete Neurale',
+                subtitle: 'Scontri al Centro',
+                levels: [
+                    { title: 'Incrocio Critico', diff: 'medium', rules: {}, story: '«Difendi la diagonale principale prima di chiudere il ponte.»' },
+                    { title: 'Contro-Ponte', diff: 'medium', rules: { blitz: true }, story: '«Spezza la catena nemica in modalità Blitz.»' },
+                    { title: 'Maglia Stretta', diff: 'hard', rules: {}, story: '«Pochi spazi liberi al centro: trova la deviazione vincente.»' },
+                    { title: 'Tempesta Ciano', diff: 'hard', rules: { blitz: true }, story: '«Velocità massima e zero margine d\'errore.»' },
+                    { title: 'Assedio Fuchsia', diff: 'hard', rules: {}, story: '«HEX-09 spinge da sinistra a destra senza sosta.»' },
+                    { title: 'Architetto HEX', diff: 'hard', rules: { blitz: true }, story: '«BOSS CAP. 3: dimostra la tua padronanza dei ponti virtuali!»' }
+                ]
+            },
+            {
+                name: 'Cap. 4 • Geometria Pura',
+                subtitle: 'Alta Difficoltà',
+                levels: [
+                    { title: 'Bivio Segreto', diff: 'medium', rules: {}, story: '«Sfrutta i bordi laterali per aggirare il muro nemico.»' },
+                    { title: 'Riflesso Lampo', diff: 'hard', rules: { blitz: true }, story: '«18s a turno contro la logica 0-1 BFS!»' },
+                    { title: 'Doppia Catena', diff: 'hard', rules: {}, story: '«Unisci due gruppi separati in un\'unica rete invincibile.»' },
+                    { title: 'Senza Tregua', diff: 'hard', rules: { blitz: true }, story: '«Ritmo serrato dalla prima all\'ultima mossa.»' },
+                    { title: 'Labirinto 9×9', diff: 'hard', rules: {}, story: '«Trova l\'unico corridoio libero attraverso il blocco fuchsia.»' },
+                    { title: 'HEX-09 Prime', diff: 'hard', rules: { blitz: true }, story: '«BOSS CAP. 4: penultima barriera prima del Nucleo Finale!»' }
+                ]
+            },
+            {
+                name: 'Cap. 5 • Nucleo HEX-09',
+                subtitle: 'Sfida Finale',
+                levels: [
+                    { title: 'Soglia Suprema', diff: 'hard', rules: {}, story: '«Solo i migliori arrivano al Capitolo 5.»' },
+                    { title: 'Blitz Finale', diff: 'hard', rules: { blitz: true }, story: '«18 secondi per ogni connessione decisiva.»' },
+                    { title: 'Controllo Totale', diff: 'hard', rules: {}, story: '«Domina l\'intera scacchiera esagonale senza concedere aperture.»' },
+                    { title: 'Duello Istantaneo', diff: 'hard', rules: { blitz: true }, story: '«Velocità estrema contro l\'algoritmo più forte.»' },
+                    { title: 'Ultima Maglia', diff: 'hard', rules: {}, story: '«Un ultimo passo prima del Boss Finale.»' },
+                    { title: 'HEX-09 Supremo', diff: 'hard', rules: { blitz: true }, story: '«BOSS FINALE: sconfiggi HEX-09 al massimo della potenza in modalità Blitz!»' }
+                ]
+            }
+        ]
     }
 };
 

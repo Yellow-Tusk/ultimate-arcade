@@ -649,18 +649,7 @@ export const GAME_CATALOG = {
         short: 'HEXON',
         iconClass: 'hub-icon-hexon',
         accent: '#22d3ee',
-        desc: 'Griglia esagonale 9×9: collega i due lati ciano prima che l\'avversario chiuda il suo ponte fuchsia!',
-        storyChapters: [
-            { title: 'Cap. 1 • L\'Esagono', desc: 'Le prime connessioni sulla scacchiera esagonale 9×9.', badge: 'HEX' }
-        ],
-        storyLevels: [
-            { title: '1. Primo Ponte', diff: 'easy', rules: {}, story: '«Collega il bordo superiore e inferiore con una catena continua di esagoni.»', winQuote: '«Primo ponte completato!»', loseQuote: '«L\'avversario ha chiuso prima la traversata.»' },
-            { title: '2. Contro-Blocco', diff: 'medium', rules: {}, story: '«Taglia la strada orizzontale al nemico mentre avanzi al centro.»', winQuote: '«Ottima visione tattica!»', loseQuote: '«Il ponte fuchsia ha attraversato il centro.»' },
-            { title: '3. Lampo Esagonale', diff: 'medium', rules: { blitz: true }, story: '«18 secondi per mossa: decidi in fretta dove piazzare il prossimo nodo!»', winQuote: '«Velocità e precisione perfette!»', loseQuote: '«Il tempo è scaduto.»' },
-            { title: '4. Ponti Virtuali', diff: 'hard', rules: {}, story: '«L\'IA al massimo usa connessioni a due vie impossibili da bloccare.»', winQuote: '«Hai dominato le diagonali esagonali!»', loseQuote: '«L\'IA ha costruito un doppio ponte.»' },
-            { title: '5. Blitz Supremo', diff: 'hard', rules: { blitz: true }, story: '«Massima difficoltà con timer Blitz attivo.»', winQuote: '«Riflessi da Maestro di Hex!»', loseQuote: '«Troppa pressione sulla griglia.»' },
-            { title: '6. Nucleo HEX-09', diff: 'hard', isBoss: true, rules: { blitz: true }, story: '«BOSS FINALE: batti il motore HEX-09 in una sfida senza errori!»', winQuote: '«CAMPIONE DI HEXON! Nessun ponte può fermarti!»', loseQuote: '«Il Nucleo HEX-09 ha conquistato il centro.»' }
-        ]
+        desc: 'Griglia esagonale 9×9: collega i due lati ciano prima che l\'avversario chiuda il suo ponte fuchsia!'
     },
     tetrix: {
         id: 'tetrix',
