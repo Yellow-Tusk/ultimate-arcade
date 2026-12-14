@@ -91,5 +91,11 @@
     "@capacitor/status-bar": "^9.0.2",
     "@capgo/capacitor-social-login": "^9.0.0",
     "electron-updater": "^6.8.11"
+  },
+  "overrides": {
+    "tar": ">=8.0.2",
+    "minimatch": ">=11.0.8",
+    "glob": ">=14.0.6",
+    "css-what": ">=8.0.1"
   }
 }
