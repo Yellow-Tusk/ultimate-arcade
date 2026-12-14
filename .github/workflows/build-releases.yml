@@ -70,7 +70,7 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify ../release-assets/Ultimate-Arcade-Android.apk
 
       - name: Upload Android APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Ultimate-Arcade-Android
           path: release-assets/Ultimate-Arcade-Android.apk
@@ -102,7 +102,7 @@ jobs:
         run: npx electron-builder --publish never
 
       - name: Upload Desktop artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Ultimate-Arcade-Desktop-${{ matrix.os }}
           path: |
@@ -155,7 +155,7 @@ jobs:
           zip -qry release-assets/Ultimate-Arcade-iOS-Unsigned.ipa Payload
 
       - name: Upload iOS IPA artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Ultimate-Arcade-iOS
           path: release-assets/Ultimate-Arcade-iOS-Unsigned.ipa
