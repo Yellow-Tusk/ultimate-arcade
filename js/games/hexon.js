@@ -148,30 +148,30 @@ export function renderHexon() {
     const canAct = canArcadeHumanAct();
     const winSet = new Set((d.winPath || []).map(([r, c]) => `${r}-${c}`));
 
-    const R = 18;
-    const W = Math.sqrt(3) * R;
-    const H = 2 * R;
-    const rowStep = H * 0.75;
-    const padX = 14;
-    const padY = 18;
-    const totalW = padX * 2 + (N - 1) * W + (N - 1) * (W / 2) + W;
-    const totalH = padY * 2 + (N - 1) * rowStep + H;
+    const R = 20;
+    const H = Math.sqrt(3) * R;
+    const colStep = 1.5 * R;
+    const padX = 18;
+    const padY = 16;
+    const totalW = padX * 2 + (N - 1) * colStep + 2 * R;
+    const totalH = padY * 2 + (N - 1) * H + (N - 1) * (H / 2) + H;
 
+    // Esagoni flat-top: lati verticali perfettamente paralleli allo schermo, sopra e sotto obliqui
     const hexPts = (cx, cy, rad) => {
         const pts = [];
         for (let i = 0; i < 6; i++) {
-            const ang = (Math.PI / 180) * (60 * i - 30);
+            const ang = (Math.PI / 180) * (60 * i);
             pts.push(`${(cx + rad * Math.cos(ang)).toFixed(2)},${(cy + rad * Math.sin(ang)).toFixed(2)}`);
         }
         return pts.join(' ');
     };
 
     const centerOf = (r, c) => ({
-        cx: padX + W / 2 + c * W + r * (W / 2),
-        cy: padY + H / 2 + r * rowStep
+        cx: padX + R + c * colStep,
+        cy: padY + H / 2 + r * H + c * (H / 2)
     });
 
-    // Linee guida sui 4 lati del rombo (Alto/Basso = Ciano X, Sinistra/Destra = Fuchsia O)
+    // Linee guida sui 4 lati del rombo (Alto/Basso obliqui = Ciano X, Sinistra/Destra verticali = Fuchsia O)
     const tl = centerOf(0, 0);
     const tr = centerOf(0, N - 1);
     const bl = centerOf(N - 1, 0);
@@ -194,15 +194,15 @@ export function renderHexon() {
         line.setAttribute('stroke', color);
         line.setAttribute('stroke-width', '5');
         line.setAttribute('stroke-linecap', 'round');
-        line.setAttribute('opacity', '0.85');
+        line.setAttribute('opacity', '0.88');
         svg.appendChild(line);
     };
 
-    // Bordi esterni ciano (Alto/Basso) e fuchsia (Sinistra/Destra)
-    addBorder(tl.cx - W * 0.45, tl.cy - R * 1.15, tr.cx + W * 0.45, tr.cy - R * 1.15, '#22d3ee');
-    addBorder(bl.cx - W * 0.45, bl.cy + R * 1.15, br.cx + W * 0.45, br.cy + R * 1.15, '#22d3ee');
-    addBorder(tl.cx - W * 0.72, tl.cy - R * 0.4, bl.cx - W * 0.72, bl.cy + R * 0.4, '#e879f9');
-    addBorder(tr.cx + W * 0.72, tr.cy - R * 0.4, br.cx + W * 0.72, br.cy + R * 0.4, '#e879f9');
+    // Bordi obliqui ciano (Alto/Basso) e verticali fuchsia (Sinistra/Destra)
+    addBorder(tl.cx - R * 0.4, tl.cy - H * 0.65, tr.cx + R * 0.4, tr.cy - H * 0.65, '#22d3ee');
+    addBorder(bl.cx - R * 0.4, bl.cy + H * 0.65, br.cx + R * 0.4, br.cy + H * 0.65, '#22d3ee');
+    addBorder(tl.cx - R * 1.18, tl.cy - H * 0.35, bl.cx - R * 1.18, bl.cy + H * 0.35, '#e879f9');
+    addBorder(tr.cx + R * 1.18, tr.cy - H * 0.35, br.cx + R * 1.18, br.cy + H * 0.35, '#e879f9');
 
     for (let r = 0; r < N; r++) {
         for (let c = 0; c < N; c++) {

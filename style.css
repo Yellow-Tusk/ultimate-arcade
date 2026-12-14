@@ -5691,8 +5691,8 @@ button, a, [role="button"], [onclick], .sub-cell, .mode-dot, .hub-card {
     box-sizing: border-box;
 }
 .hex-svg-board {
-    width: min(calc(100vw - 0.5rem), 560px);
-    max-height: calc(100svh - 13.5rem);
+    width: min(calc(100vw - 0.5rem), 430px);
+    max-height: calc(100svh - 12.5rem);
     height: auto;
     display: block;
     user-select: none;
