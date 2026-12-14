@@ -101,7 +101,7 @@ export function showFloatingScoreBadge(text, tone = 'amber') {
 const SCORE_GAMES = new Set([
     'othello', 'dots', 'mancala', 'briscola', 'scopa', 'domino',
     'yahtzee', 'blackjack', 'game2048', 'lexis', 'viper', 'spark', 'breaker', 'memory',
-    'backgammon', 'battleship', 'checkers', 'chess', 'quoridor', 'mastermind', 'sudoku', 'matrixkiller', 'crown', 'uno'
+    'backgammon', 'battleship', 'checkers', 'chess', 'hexon', 'quoridor', 'mastermind', 'sudoku', 'matrixkiller', 'crown', 'tetrix', 'uno'
 ]);
 
 export function updateHintButton() {

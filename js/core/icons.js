@@ -225,6 +225,22 @@ export const GAME_ICONS = {
         <rect x="41" y="22" width="13" height="7" rx="2" fill="#34d399"/>
         <circle cx="32" cy="37" r="4.5" fill="#f8fafc"/>
         <rect x="18" y="49" width="28" height="6" rx="3" fill="#22d3ee"/>
+    </svg>`,
+    hexon: `<svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+        <polygon points="32,8 50,18.5 50,45.5 32,56 14,45.5 14,18.5" fill="rgba(15,23,42,0.58)" stroke="#22d3ee" stroke-width="2.4"/>
+        <polygon points="32,16 42,22 42,34 32,40 22,34 22,22" fill="rgba(34,211,238,0.28)" stroke="#22d3ee" stroke-width="1.8"/>
+        <polygon points="21,34 31,40 31,50 21,44" fill="rgba(232,121,249,0.28)" stroke="#e879f9" stroke-width="1.6"/>
+        <circle cx="32" cy="28" r="4" fill="#22d3ee"/>
+    </svg>`,
+    tetrix: `<svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+        <rect x="10" y="10" width="44" height="44" rx="8" fill="rgba(15,23,42,0.58)" stroke="#a855f7" stroke-opacity="0.7" stroke-width="2.2"/>
+        <rect x="16" y="20" width="10" height="10" rx="2" fill="#e879f9"/>
+        <rect x="27" y="20" width="10" height="10" rx="2" fill="#e879f9"/>
+        <rect x="38" y="20" width="10" height="10" rx="2" fill="#e879f9"/>
+        <rect x="27" y="31" width="10" height="10" rx="2" fill="#e879f9"/>
+        <rect x="16" y="42" width="10" height="9" rx="2" fill="#22d3ee"/>
+        <rect x="27" y="42" width="10" height="9" rx="2" fill="#fbbf24"/>
+        <rect x="38" y="42" width="10" height="9" rx="2" fill="#34d399"/>
     </svg>`
 };
 

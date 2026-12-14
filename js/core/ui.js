@@ -1074,6 +1074,10 @@ export function showStatsModal() {
             setS('stat-box-1-lbl', 'Record Pt'); setS('stat-wins', st.bestScore || 0);
             setS('stat-box-2-lbl', 'Ritmo Max'); setS('stat-losses', st.bestTier || 1);
             setS('stat-box-3-lbl', 'Giocate'); setS('stat-draws', gPlayed);
+        } else if (origin === 'tetrix') {
+            setS('stat-box-1-lbl', 'Record Pt'); setS('stat-wins', st.bestScore || 0);
+            setS('stat-box-2-lbl', 'Max Linee'); setS('stat-losses', st.bestLines || 0);
+            setS('stat-box-3-lbl', 'Giocate'); setS('stat-draws', gPlayed);
         } else if (meta?.hasLevels) {
             setS('stat-box-1-lbl', 'Livello'); setS('stat-wins', Math.max(1, st.level || 1));
             setS('stat-box-2-lbl', 'Record Pt'); setS('stat-losses', st.bestScore || 0);
@@ -1109,6 +1113,7 @@ export function showStatsModal() {
                 label = meta.short || meta.title;
                 if (gId === 'lexis') val = `Rec ${st.bestScore || 0} pt • ${st.bestWords || 0} par`;
                 else if (gId === 'viper') val = `Rec ${st.bestScore || 0} pt • Ritmo ${st.bestTier || 1}`;
+                else if (gId === 'tetrix') val = `Rec ${st.bestScore || 0} pt • ${st.bestLines || 0} linee`;
                 else if (meta.hasLevels) val = `Liv. ${Math.max(1, st.level || 1)} • Rec ${st.bestScore || 0} pt`;
                 else val = `${st.wins || 0} vinte • ${st.played || 0} giocate`;
             } else {

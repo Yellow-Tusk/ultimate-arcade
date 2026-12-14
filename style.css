@@ -3428,6 +3428,8 @@ body:has(#arcade-ui:not([style*="none"]) .card-table-shell) .card-table-shell {
 .hub-icon-sudoku       { background: linear-gradient(135deg, rgba(34,211,238,0.22), rgba(16,185,129,0.2));  border-color: rgba(34,211,238,0.48); }
 .hub-icon-matrixkiller { background: linear-gradient(135deg, rgba(244,63,94,0.24), rgba(168,85,247,0.2));  border-color: rgba(244,63,94,0.52); }
 .hub-icon-crown        { background: linear-gradient(135deg, rgba(251,191,36,0.25), rgba(245,158,11,0.2));  border-color: rgba(251,191,36,0.54); }
+.hub-icon-hexon        { background: linear-gradient(135deg, rgba(34,211,238,0.24), rgba(232,121,249,0.22)); border-color: rgba(34,211,238,0.54); }
+.hub-icon-tetrix       { background: linear-gradient(135deg, rgba(168,85,247,0.26), rgba(34,211,238,0.22));  border-color: rgba(168,85,247,0.54); }
 .hub-icon-lexis      { background: linear-gradient(135deg, rgba(16,185,129,0.24), rgba(245,158,11,0.2));  border-color: rgba(16,185,129,0.48); }
 .hub-icon-viper      { background: linear-gradient(135deg, rgba(52,211,153,0.24), rgba(34,211,238,0.2));  border-color: rgba(52,211,153,0.48); }
 .hub-icon-spark      { background: linear-gradient(135deg, rgba(232,121,249,0.24), rgba(244,63,94,0.2));  border-color: rgba(232,121,249,0.48); }
@@ -5675,3 +5677,147 @@ button, a, [role="button"], [onclick], .sub-cell, .mode-dot, .hub-card {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.42rem;
 }
+
+/* --------------------- HEXON (Hex 9×9) --------------------- */
+.hex-shell {
+    width: 100%;
+    max-width: min(490px, 100%);
+    min-width: 0;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    box-sizing: border-box;
+}
+.hex-svg-board {
+    width: min(calc(100vw - 0.75rem), 480px, max(300px, calc(100svh - 15.5rem)));
+    height: auto;
+    display: block;
+    user-select: none;
+    touch-action: manipulation;
+    filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.45));
+}
+.hex-cell {
+    fill: var(--bg-cell);
+    stroke: rgba(148, 163, 184, 0.45);
+    stroke-width: 1.4;
+    transition: fill 0.14s ease, stroke 0.14s ease;
+}
+.hex-empty { cursor: pointer; }
+.hex-empty:hover { fill: color-mix(in srgb, var(--bg-cell) 75%, #38bdf8); }
+.hex-x { fill: #22d3ee; stroke: #a5f3fc; stroke-width: 1.8; }
+.hex-o { fill: #e879f9; stroke: #f5d0fe; stroke-width: 1.8; }
+.hex-last { stroke: #fbbf24; stroke-width: 2.5; }
+.hex-win { filter: brightness(1.22); stroke: #fde047; stroke-width: 2.8; }
+.hex-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+
+/* --------------------- TETRIX (10×20 Block Puzzle) --------------------- */
+.ttx-shell {
+    width: 100%;
+    max-width: min(360px, 100%);
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    box-sizing: border-box;
+}
+.ttx-top-strip {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.ttx-next-box {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.55rem;
+    border-radius: 0.6rem;
+    border: 1px solid var(--border-color);
+    background: var(--bg-cell);
+}
+.ttx-next-lbl {
+    font-size: 0.62rem;
+    font-weight: 800;
+    opacity: 0.72;
+    letter-spacing: 0.04em;
+}
+.ttx-next-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 10px);
+    grid-template-rows: repeat(3, 10px);
+    gap: 1.5px;
+}
+.ttx-next-cell {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: rgba(148, 163, 184, 0.08);
+}
+.ttx-pause-btn {
+    padding: 0.35rem 0.75rem !important;
+    font-size: 0.75rem !important;
+}
+.ttx-board {
+    width: min(calc(100vw - 2rem), 265px, max(195px, calc((100svh - 17.5rem) * 0.5)));
+    aspect-ratio: 1 / 2;
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    grid-template-rows: repeat(20, minmax(0, 1fr));
+    border-radius: 0.75rem;
+    overflow: hidden;
+    border: 2px solid rgba(168, 85, 247, 0.68);
+    background: #090d1a;
+    box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.55);
+    touch-action: none;
+    user-select: none;
+    box-sizing: border-box;
+}
+.ttx-cell {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    border: 1px solid rgba(148, 163, 184, 0.08);
+    box-sizing: border-box;
+}
+.ttx-filled {
+    border-radius: 2px;
+}
+.ttx-ghost {
+    border: 1.5px dashed rgba(226, 232, 240, 0.45);
+    background: rgba(255, 255, 255, 0.04);
+}
+.ttx-controls-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.35rem;
+}
+.ttx-ctrl-btn {
+    height: 44px;
+    border-radius: 0.7rem;
+    border: 1.5px solid rgba(168, 85, 247, 0.45);
+    background: var(--bg-cell);
+    color: var(--text-main);
+    font-size: 1.05rem;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.1s ease, background-color 0.12s ease;
+}
+.ttx-ctrl-btn:active { transform: scale(0.93); background: rgba(168, 85, 247, 0.25); }
+.ttx-drop-btn { border-color: rgba(34, 211, 238, 0.55); color: #22d3ee; }

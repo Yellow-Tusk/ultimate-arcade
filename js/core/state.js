@@ -65,8 +65,8 @@ export const ALL_ARCADE_GAMES = [
     'connect4', 'gomoku', 'checkers', 'othello', 'battleship', 'game2048', 'memory',
     'backgammon', 'domino', 'mancala', 'yahtzee',
     'briscola', 'scopa', 'uno', 'blackjack',
-    'quarto', 'dots', 'mastermind', 'quoridor', 'chess', 'sudoku', 'matrixkiller',
-    'crown', 'lexis', 'viper', 'spark', 'breaker'
+    'quarto', 'dots', 'mastermind', 'quoridor', 'chess', 'hexon', 'sudoku', 'matrixkiller',
+    'crown', 'lexis', 'viper', 'spark', 'breaker', 'tetrix'
 ];
 export const ALL_GAME_IDS = ['tris', ...ALL_ARCADE_GAMES];
 export const ALL_GAMES = ['tris', ...ALL_ARCADE_GAMES];
@@ -642,6 +642,35 @@ export const GAME_CATALOG = {
         hideSoloDiff: true,
         hasLevels: true,
         desc: 'Distruggi i mattoni neon a livelli progressivi con barra, multi-palla, vite bonus e mattoni corazzati!'
+    },
+    hexon: {
+        id: 'hexon',
+        title: 'HEXON',
+        short: 'HEXON',
+        iconClass: 'hub-icon-hexon',
+        accent: '#22d3ee',
+        desc: 'Griglia esagonale 9×9: collega i due lati ciano prima che l\'avversario chiuda il suo ponte fuchsia!',
+        storyChapters: [
+            { title: 'Cap. 1 • L\'Esagono', desc: 'Le prime connessioni sulla scacchiera esagonale 9×9.', badge: 'HEX' }
+        ],
+        storyLevels: [
+            { title: '1. Primo Ponte', diff: 'easy', rules: {}, story: '«Collega il bordo superiore e inferiore con una catena continua di esagoni.»', winQuote: '«Primo ponte completato!»', loseQuote: '«L\'avversario ha chiuso prima la traversata.»' },
+            { title: '2. Contro-Blocco', diff: 'medium', rules: {}, story: '«Taglia la strada orizzontale al nemico mentre avanzi al centro.»', winQuote: '«Ottima visione tattica!»', loseQuote: '«Il ponte fuchsia ha attraversato il centro.»' },
+            { title: '3. Lampo Esagonale', diff: 'medium', rules: { blitz: true }, story: '«18 secondi per mossa: decidi in fretta dove piazzare il prossimo nodo!»', winQuote: '«Velocità e precisione perfette!»', loseQuote: '«Il tempo è scaduto.»' },
+            { title: '4. Ponti Virtuali', diff: 'hard', rules: {}, story: '«L\'IA al massimo usa connessioni a due vie impossibili da bloccare.»', winQuote: '«Hai dominato le diagonali esagonali!»', loseQuote: '«L\'IA ha costruito un doppio ponte.»' },
+            { title: '5. Blitz Supremo', diff: 'hard', rules: { blitz: true }, story: '«Massima difficoltà con timer Blitz attivo.»', winQuote: '«Riflessi da Maestro di Hex!»', loseQuote: '«Troppa pressione sulla griglia.»' },
+            { title: '6. Nucleo HEX-09', diff: 'hard', isBoss: true, rules: { blitz: true }, story: '«BOSS FINALE: batti il motore HEX-09 in una sfida senza errori!»', winQuote: '«CAMPIONE DI HEXON! Nessun ponte può fermarti!»', loseQuote: '«Il Nucleo HEX-09 ha conquistato il centro.»' }
+        ]
+    },
+    tetrix: {
+        id: 'tetrix',
+        title: 'TETRIX',
+        short: 'TETRIX',
+        iconClass: 'hub-icon-tetrix',
+        accent: '#a855f7',
+        isPureSolo: true,
+        hideSoloDiff: true,
+        desc: 'Incastra i tetramini neon su griglia 10×20 con Ghost Piece, 7-Bag, Hard Drop e livelli di velocità!'
     }
 };
 
@@ -938,6 +967,24 @@ export const ARCADE_META = {
             'Posiziona esattamente <strong>1 Corona (♛)</strong> in ogni riga, in ogni colonna e in ogni regione colorata.',
             '<strong>Regola No-Touch:</strong> due corone <strong>non possono mai toccarsi</strong>, nemmeno in diagonale (8 caselle adiacenti).',
             '<strong>Tap rapido:</strong> tocca una casella per ciclare tra <strong>Vuoto → × (esclusa) → ♛ (Corona)</strong>. Con <strong>Auto-×</strong> attivo le caselle escluse vengono segnate in automatico!'
+        ]
+    },
+    hexon: {
+        title: 'HEXON (Hex 9×9)',
+        variants: [],
+        rules: [
+            '<strong>Obiettivo:</strong> <strong>X (Ciano)</strong> deve formare una catena continua dall\'<strong>Alto al Basso</strong>; <strong>O (Fuchsia)</strong> da <strong>Sinistra a Destra</strong>.',
+            '<strong>Zero Pareggi:</strong> in HEXON non esistono pareggi — vince chi completa per primo il collegamento tra i due lati del proprio colore.',
+            '<strong>Ponti Virtuali:</strong> lasciare uno spazio diagonale tra due tue pedine vicine garantisce spesso una connessione impossibile da tagliare!'
+        ]
+    },
+    tetrix: {
+        title: 'TETRIX (Neon Block Puzzle)',
+        variants: [],
+        rules: [
+            'Muovi e ruota i tetramini che cadono per completare <strong>righe orizzontali piene</strong> su griglia 10×20.',
+            '<strong>Controlli:</strong> usa <strong>swipe</strong> / tap sulla griglia, i pulsanti arcade in basso oppure le frecce + <strong>Spazio</strong> (Hard Drop).',
+            '<strong>Punteggio:</strong> completare <strong>4 righe insieme (TETRIX!)</strong> assegna 800 × Livello punti! Ogni 10 linee la velocità aumenta.'
         ]
     },
     lexis: {
@@ -1383,6 +1430,24 @@ export const GAME_ACHIEVEMENTS = {
         { id: 'breaker_play_1', name: 'Primo Rimbalzo', icon: 'play', color: '#f43f5e', desc: 'Gioca la tua prima partita a BREAKER.', check: (s) => (s.arcade.breaker?.played || 0) >= 1 },
         { id: 'breaker_win_1',  name: 'Demolitore',     icon: 'trophy', color: '#fb7185', desc: 'Distruggi tutti i mattoni in BREAKER.', check: (s) => (s.arcade.breaker?.wins || 0) >= 1 },
         { id: 'breaker_win_10', name: 'Leggenda Arcade',icon: 'crown', color: '#fbbf24', desc: 'Completa 10 partite a BREAKER.', check: (s) => (s.arcade.breaker?.wins || 0) >= 10 }
+    ],
+    hexon: makeBoardGameAchievements('hexon', {
+        play1:   ['Primo Esagono',    'Gioca la tua prima partita a HEXON.'],
+        win1:    ['Ponte Connesso',   'Vinci la tua prima partita a HEXON.'],
+        win3:    ['Architetto Hex',   'Vinci 3 partite a HEXON.'],
+        win10:   ['Maestro del 9×9',  'Vinci 10 partite a HEXON.'],
+        story1:  ['Primo Passo',      'Supera la Missione 1 della Storia di HEXON.'],
+        story3:  ['Ponte Lampo',      'Supera 3 missioni nella Storia di HEXON.'],
+        story6:  ['Re di HEX-09',     'Sconfiggi il Boss Finale di HEXON (6/6).'],
+        online1: ['Connessione Live', 'Gioca 1 partita Multiplayer Online a HEXON.']
+    }),
+    tetrix: [
+        { id: 'ttx_play_1',  name: 'Primo Blocco',   icon: 'play',     color: '#38bdf8', desc: 'Avvia la tua prima partita a TETRIX.',            check: (s) => (s.arcade.tetrix?.played || 0) >= 1 },
+        { id: 'ttx_line_10', name: '10 Linee',       icon: 'flame',    color: '#22d3ee', desc: 'Completa almeno 10 linee in una partita a TETRIX.',check: (s) => (s.arcade.tetrix?.bestLines || 0) >= 10 },
+        { id: 'ttx_line_40', name: '40 Linee',       icon: 'star',     color: '#34d399', desc: 'Completa almeno 40 linee in una partita a TETRIX.',check: (s) => (s.arcade.tetrix?.bestLines || 0) >= 40 },
+        { id: 'ttx_sc_1k',   name: 'Mille Punti',    icon: 'zap',      color: '#a855f7', desc: 'Raggiungi 1.000 punti in una partita a TETRIX.',   check: (s) => (s.arcade.tetrix?.bestScore || 0) >= 1000 },
+        { id: 'ttx_sc_5k',   name: 'Re dei Blocchi', icon: 'trophy',   color: '#fbbf24', desc: 'Raggiungi 5.000 punti in una partita a TETRIX.',   check: (s) => (s.arcade.tetrix?.bestScore || 0) >= 5000 },
+        { id: 'ttx_lvl_5',   name: 'Velocità 5×',    icon: 'crown',    color: '#f43f5e', desc: 'Raggiungi almeno il Livello 5 in TETRIX.',         check: (s) => (s.arcade.tetrix?.bestLevel || 1) >= 5 }
     ]
 };
 
@@ -1726,6 +1791,26 @@ export const GAME_TUTORIALS = {
         ],
         tip: 'Colpisci la palla con i bordi della barra per angoli più stretti e raggiungere sopra i mattoni corazzati.',
         variants: 'Gioco 100% Single Player con righe corazzate e velocità scalate su 4 difficoltà.'
+    },
+    hexon: {
+        title: 'HEXON (Hex 9×9)',
+        goal: 'Collega i due lati opposti del tuo colore (Alto↔Basso per X, Sinistra↔Destra per O) con una catena continua di esagoni!',
+        steps: [
+            { title: 'Connessione Continua', text: 'Due esagoni sono collegati se condividono un lato. In HEXON non esistono pareggi!' },
+            { title: 'Ponti Tattici', text: 'Piazza le pedine lasciando un esagono di scarto diagonale con due possibili collegamenti: l\'avversario non potrà bloccarli entrambi.' }
+        ],
+        tip: 'Controlla il centro della scacchiera nelle prime mosse e usa i ponti virtuali per avanzare senza farti tagliare!',
+        variants: 'Supporta modalità Singolo vs IA (Facile/Media/Difficile), 2 Giocatori Locale, Storia e Blitz!'
+    },
+    tetrix: {
+        title: 'TETRIX (Block Puzzle)',
+        goal: 'Allinea e incastra i tetramini neon per completare righe orizzontali e battere il tuo record!',
+        steps: [
+            { title: 'Swipe & Pulsanti', text: 'Fai swipe a sinistra/destra per spostare, tocca il campo per ruotare e swipe verso il basso (o ⏬) per l\'Hard Drop istantaneo!' },
+            { title: 'Combo TETRIX', text: 'Conserva lo spazio per il pezzo lungo (I) e completa 4 righe insieme per ottenere il bonus massimo!' }
+        ],
+        tip: 'Tieni d\'occhio l\'ombra Ghost sul fondo per piazzare i blocchi con precisione millimetrica anche ad alta velocità.',
+        variants: 'Gioco 100% Single Player con sistema ufficiale 7-Bag e livelli progressivi.'
     }
 };
 
