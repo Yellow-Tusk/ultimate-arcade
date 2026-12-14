@@ -5523,9 +5523,44 @@ button, a, [role="button"], [onclick], .sub-cell, .mode-dot, .hub-card {
 }
 .kls-notes-grid {
     position: absolute;
-    inset: 0;
-    padding: 9px 2px 2px 2px;
-    font-size: clamp(7px, calc(var(--kls-board) / 44), 10.5px);
+    inset: 4px 3px 3px 3px;
+    width: auto !important;
+    height: auto !important;
+    padding: 0;
+}
+.kls-anchor-cell .kls-notes-grid {
+    top: 13px;
+}
+.kls-notes-grid > span {
+    font-size: clamp(7.5px, calc(var(--kls-board) / 42), 10.5px);
+    font-weight: 800;
+    opacity: 0.84;
+}
+.kls-notes-compact {
+    position: absolute;
+    inset: 4px 3px 3px 3px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    align-content: center;
+    gap: 1px 4px;
+    pointer-events: none;
+}
+.kls-anchor-cell .kls-notes-compact {
+    top: 12px;
+}
+.kls-notes-compact > span {
+    font-size: clamp(9.5px, calc(var(--kls-board) / 33), 13px);
+    font-weight: 800;
+    line-height: 1.08;
+    color: #cbd5e1;
+}
+.kls-note-hl {
+    color: #fbbf24 !important;
+    opacity: 1 !important;
+    font-weight: 900 !important;
+    text-shadow: 0 0 6px rgba(251, 191, 36, 0.55);
 }
 
 /* --------------------- CROWN (Queens Puzzle) --------------------- */

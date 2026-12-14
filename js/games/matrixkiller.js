@@ -122,32 +122,60 @@ export function generateKillerCages(solution, diff = 'medium') {
     return { cages: activeCages, cageGrid: finalGrid };
 }
 
-function getKillerCandidates(board, cages, cageGrid, r, c) {
-    if (board[r][c] !== 0) return [];
-    const cid = cageGrid[r][c];
-    const cage = cages[cid];
-    const cageUsed = new Set();
-    let cagePlacedSum = 0;
-    let emptyInCage = 0;
+function getValidCageDigitSet(cage, board) {
+    const used = new Set();
+    let placedSum = 0;
+    let emptyCount = 0;
 
     for (const [cr, cc] of cage.cells) {
         const v = board[cr][cc];
         if (v > 0) {
-            cageUsed.add(v);
-            cagePlacedSum += v;
+            used.add(v);
+            placedSum += v;
         } else {
-            emptyInCage++;
+            emptyCount++;
         }
     }
 
-    const remSum = cage.sum - cagePlacedSum;
+    const validDigits = new Set();
+    if (emptyCount === 0) return validDigits;
+
+    const remSum = cage.sum - placedSum;
+    const avail = [];
+    for (let d = 1; d <= 9; d++) {
+        if (!used.has(d)) avail.push(d);
+    }
+
+    function search(idx, countLeft, sumLeft, picked) {
+        if (countLeft === 0) {
+            if (sumLeft === 0) {
+                for (const x of picked) validDigits.add(x);
+            }
+            return;
+        }
+        if (sumLeft <= 0 || idx + countLeft > avail.length) return;
+        for (let i = idx; i <= avail.length - countLeft; i++) {
+            const val = avail[i];
+            if (val > sumLeft) break;
+            picked.push(val);
+            search(i + 1, countLeft - 1, sumLeft - val, picked);
+            picked.pop();
+        }
+    }
+
+    search(0, emptyCount, remSum, []);
+    return validDigits;
+}
+
+function getKillerCandidates(board, cages, cageGrid, r, c) {
+    if (board[r][c] !== 0) return [];
+    const cage = cages[cageGrid[r][c]];
+    const cageValid = getValidCageDigitSet(cage, board);
     const out = [];
     for (let v = 1; v <= 9; v++) {
-        if (cageUsed.has(v)) continue;
-        if (!isValidSudokuPlacement(board, r, c, v)) continue;
-        if (emptyInCage === 1 && v !== remSum) continue;
-        if (emptyInCage > 1 && v >= remSum) continue;
-        out.push(v);
+        if (cageValid.has(v) && isValidSudokuPlacement(board, r, c, v)) {
+            out.push(v);
+        }
     }
     return out;
 }
@@ -312,6 +340,7 @@ export function renderMatrixKiller() {
             cell.className = 'sdk-cell kls-cell'
                 + (c === 2 || c === 5 ? ' sdk-box-r' : '')
                 + (r === 2 || r === 5 ? ' sdk-box-b' : '')
+                + (isAnchor ? ' kls-anchor-cell' : '')
                 + (isFixed ? ' sdk-fixed' : ' sdk-user')
                 + (isPeer ? ' sdk-peer' : '')
                 + (isSameCage ? ' kls-same-cage' : '')
@@ -345,15 +374,22 @@ export function renderMatrixKiller() {
             } else {
                 const cellNotes = (d.notes[r] && d.notes[r][c]) || [];
                 if (cellNotes.length > 0) {
-                    const noteGrid = document.createElement('div');
-                    noteGrid.className = 'sdk-notes-grid kls-notes-grid';
-                    const setN = new Set(cellNotes);
-                    let html = '';
-                    for (let n = 1; n <= 9; n++) {
-                        html += `<span class="${setN.has(n) && selVal === n ? 'sdk-note-hl' : ''}">${setN.has(n) ? n : ''}</span>`;
+                    const noteWrap = document.createElement('div');
+                    if (cellNotes.length <= 4) {
+                        noteWrap.className = 'kls-notes-compact';
+                        noteWrap.innerHTML = cellNotes
+                            .map(n => `<span class="${selVal === n ? 'kls-note-hl' : ''}">${n}</span>`)
+                            .join('');
+                    } else {
+                        noteWrap.className = 'sdk-notes-grid kls-notes-grid';
+                        const setN = new Set(cellNotes);
+                        let html = '';
+                        for (let n = 1; n <= 9; n++) {
+                            html += `<span class="${setN.has(n) && selVal === n ? 'kls-note-hl' : ''}">${setN.has(n) ? n : ''}</span>`;
+                        }
+                        noteWrap.innerHTML = html;
                     }
-                    noteGrid.innerHTML = html;
-                    cell.appendChild(noteGrid);
+                    cell.appendChild(noteWrap);
                 }
             }
 
@@ -446,22 +482,18 @@ export function klsClearCell() {
     updateMatrixKillerHUD();
 }
 
-function cleanKillerPeerNotes(notes, cages, cageGrid, r, c, digit) {
-    for (let i = 0; i < 9; i++) {
-        if (notes[r][i]?.length) notes[r][i] = notes[r][i].filter(x => x !== digit);
-        if (notes[i][c]?.length) notes[i][c] = notes[i][c].filter(x => x !== digit);
-    }
-    const br = Math.floor(r / 3) * 3;
-    const bc = Math.floor(c / 3) * 3;
-    for (let rr = br; rr < br + 3; rr++) {
-        for (let cc = bc; cc < bc + 3; cc++) {
-            if (notes[rr][cc]?.length) notes[rr][cc] = notes[rr][cc].filter(x => x !== digit);
-        }
-    }
-    const cage = cages[cageGrid[r][c]];
-    if (cage) {
-        for (const [cr, cc] of cage.cells) {
-            if (notes[cr][cc]?.length) notes[cr][cc] = notes[cr][cc].filter(x => x !== digit);
+function pruneAllKillerNotes(d) {
+    const cageValidSets = d.cages.map(cage => getValidCageDigitSet(cage, d.board));
+    for (let rr = 0; rr < 9; rr++) {
+        for (let cc = 0; cc < 9; cc++) {
+            const list = d.notes[rr]?.[cc];
+            if (!list || list.length === 0) continue;
+            if (d.board[rr][cc] !== 0) {
+                d.notes[rr][cc] = [];
+                continue;
+            }
+            const cageValid = cageValidSets[d.cageGrid[rr][cc]];
+            d.notes[rr][cc] = list.filter(n => cageValid.has(n) && isValidSudokuPlacement(d.board, rr, cc, n));
         }
     }
 }
@@ -532,7 +564,7 @@ export function klsInputDigit(digit) {
     d.board[r][c] = digit;
     d.notes[r][c] = [];
     if (d.errorsMap) delete d.errorsMap[`${r}-${c}`];
-    cleanKillerPeerNotes(d.notes, d.cages, d.cageGrid, r, c, digit);
+    pruneAllKillerNotes(d);
     d.lastPlaced = [r, c];
 
     const cage = d.cages[d.cageGrid[r][c]];
