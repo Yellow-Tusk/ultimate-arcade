@@ -564,7 +564,7 @@ function setupOnlineGame(code) {
         } else if (data.status === 'playing') {
             GameState.isActive = GameState.mode !== 'spectator';
             if (GameState.mode === 'online') saveActiveOnlineRoom(code, 'tris', GameState.mySymbol);
-            document.getElementById('game-status-text').innerHTML = infoTxt;
+            document.getElementById('game-status-text').textContent = infoTxt;
             if (presPill && GameState.mode === 'online') {
                 presPill.classList.remove('hidden');
                 presPill.innerHTML = '<span class="presence-dot presence-ok"></span> Online';
@@ -1466,7 +1466,7 @@ function endGameVisuals(r, oppEloParam = null, customSub = null) {
             appStats.campaignProgress++;
             const isAllDone = appStats.campaignProgress >= campaignLevels.length;
             const msg = isAllDone ? "Hai completato tutti i 30 livelli di Protocollo NEXUS!" : (lvl.isBoss ? `Capitolo ${lvl.chapter + 1} completato! Nuovo Capitolo sbloccato!` : "Missione superata! Livello successivo sbloccato!");
-            eloDiffText = `<i data-lucide="sparkles" class="w-4 h-4 mx-1"></i> ${msg} <i data-lucide="sparkles" class="w-4 h-4 mx-1"></i>`;
+            eloDiffText = `✨ ${msg} ✨`;
         } else eloDiffText = playerWon ? "Missione completata!" : "Missione fallita. Ritenta!";
         if (playerWon && GameState.currentCampaignLevel + 1 < campaignLevels.length) {
             const nextIdx = GameState.currentCampaignLevel + 1;
@@ -1612,7 +1612,7 @@ function endGameVisuals(r, oppEloParam = null, customSub = null) {
     t.className = `text-5xl font-extrabold mb-2 ${r==='D'?'draw-text':(r==='X'?'player-x':'player-o')}`;
     t.textContent = headline;
     document.getElementById('winner-subtext').textContent = reasonText;
-    document.getElementById('elo-change-text').textContent = String(eloDiffText || '').replace(/<[^>]+>/g, '').trim();
+    document.getElementById('elo-change-text').textContent = String(eloDiffText || '').trim();
     refreshIcons();
 
     clearTimeout(GameState.gameOverTimeout);

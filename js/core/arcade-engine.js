@@ -415,7 +415,7 @@ export function finishArcadeGame(resultCode, headline, subtext, extraInfo = '') 
     const sub = document.getElementById('winner-subtext');
     if (sub) sub.textContent = subtext;
     const eloEl = document.getElementById('elo-change-text');
-    if (eloEl) eloEl.textContent = String(customExtra || '').replace(/<[^>]+>/g, '').trim();
+    if (eloEl) eloEl.textContent = String(customExtra || '').trim();
     if (AppCallbacks.refreshIcons) AppCallbacks.refreshIcons();
 
     clearTimeout(ArcadeState.gameOverTimeout);
