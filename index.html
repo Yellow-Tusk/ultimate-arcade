@@ -24,7 +24,7 @@
     <script src="js/vendor/confetti.min.js" defer></script>
     <script src="js/vendor/lucide.min.js" defer></script>
     
-    <link rel="stylesheet" href="style.css?v=1.40">
+    <link rel="stylesheet" href="style.css?v=1.48">
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start p-2 sm:p-4 relative console-bg">
 
@@ -559,7 +559,6 @@
                 <div class="p-3.5 rounded-xl border bg-black/20 space-y-3" style="border-color: var(--border-color);">
                     <div class="flex justify-between items-center gap-2">
                         <span class="text-sm font-semibold flex items-center gap-2"><i data-lucide="volume-2" class="w-4 h-4 text-cyan-400"></i> Audio Effetti</span>
-                        <button type="button" onclick="testAudioNow()" class="px-2.5 py-1 rounded-lg border border-cyan-500/40 bg-cyan-500/15 text-cyan-300 text-[11px] font-extrabold active:scale-95">🔊 Prova</button>
                         <select id="audio-mode-select" onchange="setAudioMode(this.value)" class="hidden">
                             <option value="full">Completo</option>
                             <option value="moves">Solo Mosse</option>
@@ -578,13 +577,6 @@
                         <span id="audio-volume-label" class="text-xs font-mono font-bold text-cyan-400 w-10 text-right shrink-0">80%</span>
                     </div>
                 </div>
-                <label for="vibe-toggle" class="flex justify-between items-center p-3.5 rounded-xl border bg-black/20 cursor-pointer active:scale-[0.99] transition-transform" style="border-color: var(--border-color);">
-                    <span class="text-sm font-semibold flex items-center gap-2"><i data-lucide="smartphone" class="w-4 h-4 text-fuchsia-400"></i> Vibrazione Tattile</span>
-                    <span class="flex items-center gap-2">
-                        <span id="vibe-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 border border-emerald-400/50 text-emerald-300">ON</span>
-                        <input type="checkbox" id="vibe-toggle" checked onchange="toggleVibration()" class="w-5 h-5 cursor-pointer accent-cyan-400">
-                    </span>
-                </label>
                 <div class="p-3.5 rounded-xl border bg-black/20" style="border-color: var(--border-color);">
                     <label for="nickname-input" class="block text-[11px] font-bold uppercase opacity-70 mb-1.5">Nickname Giocatore</label>
                     <div class="flex gap-2">
@@ -638,7 +630,7 @@
                 <p id="share-app-copied-msg" class="hidden text-[10px] text-emerald-400 font-bold mt-1.5">✓ Link copiato negli appunti!</p>
             </div>
             <div class="mb-4 pt-3 border-t flex items-center justify-between gap-2" style="border-color: var(--border-color);">
-                <span class="text-[11px] opacity-75">Versione <strong id="app-version-label" class="font-mono text-cyan-400">v1.40</strong></span>
+                <span class="text-[11px] opacity-75">Versione <strong id="app-version-label" class="font-mono text-cyan-400">v1.48</strong></span>
                 <button type="button" id="btn-check-update" onclick="checkForAppUpdates(true)" class="px-3 py-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-cyan-400 text-[11px] font-bold flex items-center gap-1.5 active:scale-95 whitespace-nowrap">
                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5 shrink-0"></i> Controlla aggiornamenti
                 </button>
@@ -673,10 +665,6 @@
                 <div id="stats-story-row" class="flex justify-between border-b pb-1 pt-1 border-indigo-500/30">
                     <span class="font-bold text-indigo-400">Progresso Storia:</span> 
                     <span id="stat-camp" class="font-bold text-indigo-400">0/6</span>
-                </div>
-                <div id="stats-survival-row" class="hidden flex justify-between border-b pb-1 pt-1" style="border-color: var(--border-color);">
-                    <span class="font-bold text-red-400">Record Scalata Infinita:</span> 
-                    <span id="stat-survival" class="font-bold text-red-400">0</span>
                 </div>
                 <div class="hidden flex justify-between border-b pb-1 pt-1" style="border-color: var(--border-color);">
                     <span class="font-bold text-emerald-400">Puzzle Risolti:</span> 
@@ -789,6 +777,6 @@
     </div>
 
     <!-- Entry Point Modulare ES Modules -->
-    <script type="module" src="js/main.js?v=1.40"></script>
+    <script type="module" src="js/main.js?v=1.48"></script>
 </body>
 </html>

@@ -1256,19 +1256,19 @@ input[type="text"], input[type="search"], input[type="range"], select {
    - pedine bloccate in proporzione 1:1 senza deformazioni
    ========================================================================= */
 :root {
-    --sq-board: min(calc(100vw - 1.5rem), 500px, max(230px, calc(100vh - 16.5rem)));
-    --c4-w: min(calc(100vw - 1.5rem), 500px, max(230px, calc((100vh - 18rem) * 7 / 6)));
-    --bs-board: min(calc(100vw - 1.5rem), 410px, max(210px, calc(100vh - 23rem)));
-    --g2048-board: min(calc(100vw - 1.5rem), 370px, max(210px, calc(100vh - 23rem)));
-    --mem24-w: min(calc(100vw - 1.5rem), 500px, max(230px, calc((100vh - 17.5rem) * 6 / 4)));
+    --sq-board: min(calc(100vw - 1rem), 480px, max(300px, calc(100vh - 16rem)));
+    --c4-w: min(calc(100vw - 1rem), 480px, max(300px, calc((100vh - 17rem) * 7 / 6)));
+    --bs-board: min(calc(100vw - 1rem), 450px, max(290px, calc(100vh - 18.5rem)));
+    --g2048-board: min(calc(100vw - 1rem), 440px, max(290px, calc(100vh - 18.5rem)));
+    --mem24-w: min(calc(100vw - 1rem), 480px, max(300px, calc((100vh - 16.5rem) * 6 / 4)));
 }
 @supports (height: 100svh) {
     :root {
-        --sq-board: min(calc(100vw - 1.5rem), 500px, max(230px, calc(100svh - 16.5rem)));
-        --c4-w: min(calc(100vw - 1.5rem), 500px, max(230px, calc((100svh - 18rem) * 7 / 6)));
-        --bs-board: min(calc(100vw - 1.5rem), 410px, max(210px, calc(100svh - 23rem)));
-        --g2048-board: min(calc(100vw - 1.5rem), 370px, max(210px, calc(100svh - 23rem)));
-        --mem24-w: min(calc(100vw - 1.5rem), 500px, max(230px, calc((100svh - 17.5rem) * 6 / 4)));
+        --sq-board: min(calc(100vw - 1rem), 480px, max(300px, calc(100svh - 16rem)));
+        --c4-w: min(calc(100vw - 1rem), 480px, max(300px, calc((100svh - 17rem) * 7 / 6)));
+        --bs-board: min(calc(100vw - 1rem), 450px, max(290px, calc(100svh - 18.5rem)));
+        --g2048-board: min(calc(100vw - 1rem), 440px, max(290px, calc(100svh - 18.5rem)));
+        --mem24-w: min(calc(100vw - 1rem), 480px, max(300px, calc((100svh - 16.5rem) * 6 / 4)));
     }
 }
 
@@ -3399,19 +3399,23 @@ body:has(#arcade-ui:not([style*="none"]) .card-table-shell) .card-table-shell {
    Layout mobile compatto zero-overflow, anteprime grandi & animazioni dolci
    ========================================================================= */
 :root {
-    --qrto-board: min(calc(100vw - 2.25rem), 305px, max(190px, calc(100vh - 25.5rem)));
-    --dots-board: min(calc(100vw - 2rem),    400px, max(230px, calc(100vh - 18.5rem)));
-    --qr-board:   min(calc(100vw - 1.75rem), 415px, max(230px, calc(100vh - 21.5rem)));
-    --chs-board:  min(calc(100vw - 1.75rem), 400px, max(230px, calc(100vh - 21.5rem)));
-    --sdk-board:  min(calc(100vw - 1.75rem), 392px, max(230px, calc(100vh - 22.5rem)));
+    --qrto-board: min(calc(100vw - 1.25rem), 360px, max(240px, calc(100vh - 22rem)));
+    --dots-board: min(calc(100vw - 1rem),    450px, max(300px, calc(100vh - 16.5rem)));
+    --qr-board:   min(calc(100vw - 1rem),    450px, max(295px, calc(100vh - 18rem)));
+    --chs-board:  min(calc(100vw - 1rem),    450px, max(300px, calc(100vh - 17rem)));
+    --sdk-board:  min(calc(100vw - 1rem),    450px, max(300px, calc(100vh - 17.5rem)));
+    --kls-board:  min(calc(100vw - 1rem),    450px, max(300px, calc(100vh - 17.5rem)));
+    --crn-board:  min(calc(100vw - 1rem),    460px, max(310px, calc(100vh - 14.5rem)));
 }
 @supports (height: 100svh) {
     :root {
-        --qrto-board: min(calc(100vw - 2.25rem), 305px, max(190px, calc(100svh - 25.5rem)));
-        --dots-board: min(calc(100vw - 2rem),    400px, max(230px, calc(100svh - 18.5rem)));
-        --qr-board:   min(calc(100vw - 1.75rem), 415px, max(230px, calc(100svh - 21.5rem)));
-        --chs-board:  min(calc(100vw - 1.75rem), 400px, max(230px, calc(100svh - 21.5rem)));
-        --sdk-board:  min(calc(100vw - 1.75rem), 392px, max(230px, calc(100svh - 22.5rem)));
+        --qrto-board: min(calc(100vw - 1.25rem), 360px, max(240px, calc(100svh - 22rem)));
+        --dots-board: min(calc(100vw - 1rem),    450px, max(300px, calc(100svh - 16.5rem)));
+        --qr-board:   min(calc(100vw - 1rem),    450px, max(295px, calc(100svh - 18rem)));
+        --chs-board:  min(calc(100vw - 1rem),    450px, max(300px, calc(100svh - 17rem)));
+        --sdk-board:  min(calc(100vw - 1rem),    450px, max(300px, calc(100svh - 17.5rem)));
+        --kls-board:  min(calc(100vw - 1rem),    450px, max(300px, calc(100svh - 17.5rem)));
+        --crn-board:  min(calc(100vw - 1rem),    460px, max(310px, calc(100svh - 14.5rem)));
     }
 }
 
@@ -3420,7 +3424,9 @@ body:has(#arcade-ui:not([style*="none"]) .card-table-shell) .card-table-shell {
 .hub-icon-mastermind { background: linear-gradient(135deg, rgba(251,191,36,0.22), rgba(244,63,94,0.18));   border-color: rgba(251,191,36,0.48); }
 .hub-icon-quoridor   { background: linear-gradient(135deg, rgba(245,158,11,0.22), rgba(34,211,238,0.18));  border-color: rgba(245,158,11,0.48); }
 .hub-icon-chess      { background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(232,121,249,0.2));  border-color: rgba(56,189,248,0.48); }
-.hub-icon-sudoku     { background: linear-gradient(135deg, rgba(34,211,238,0.22), rgba(16,185,129,0.2));  border-color: rgba(34,211,238,0.48); }
+.hub-icon-sudoku       { background: linear-gradient(135deg, rgba(34,211,238,0.22), rgba(16,185,129,0.2));  border-color: rgba(34,211,238,0.48); }
+.hub-icon-matrixkiller { background: linear-gradient(135deg, rgba(244,63,94,0.24), rgba(168,85,247,0.2));  border-color: rgba(244,63,94,0.52); }
+.hub-icon-crown        { background: linear-gradient(135deg, rgba(251,191,36,0.25), rgba(245,158,11,0.2));  border-color: rgba(251,191,36,0.54); }
 .hub-icon-lexis      { background: linear-gradient(135deg, rgba(16,185,129,0.24), rgba(245,158,11,0.2));  border-color: rgba(16,185,129,0.48); }
 .hub-icon-viper      { background: linear-gradient(135deg, rgba(52,211,153,0.24), rgba(34,211,238,0.2));  border-color: rgba(52,211,153,0.48); }
 .hub-icon-spark      { background: linear-gradient(135deg, rgba(232,121,249,0.24), rgba(244,63,94,0.2));  border-color: rgba(232,121,249,0.48); }
@@ -3640,7 +3646,7 @@ body:has(#arcade-ui:not([style*="none"]) .card-table-shell) .card-table-shell {
     box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.35);
     flex-shrink: 0;
     user-select: none;
-    touch-action: manipulation;
+    touch-action: none;
     box-sizing: border-box;
 }
 .dots-node {
@@ -4168,7 +4174,7 @@ body:has(#arcade-ui:not([style*="none"]) .card-table-shell) .card-table-shell {
 /* --------------------- 21. SCACCHI NEON (Stile Chess.com) --------------------- */
 .chs-shell {
     width: 100%;
-    max-width: min(400px, 100%);
+    max-width: min(460px, 100%);
     min-width: 0;
     margin-inline: auto;
     display: flex;
@@ -4181,14 +4187,16 @@ body:has(#arcade-ui:not([style*="none"]) .card-table-shell) .card-table-shell {
     width: var(--chs-board);
     max-width: 100%;
     min-width: 0;
-    min-height: 28px;
-    padding: 0.2rem 0.5rem;
+    height: 30px;
+    padding: 0 0.5rem;
     border-radius: 0.65rem;
     border: 1px solid var(--border-color);
     background: color-mix(in srgb, var(--bg-cell) 65%, transparent);
     display: flex;
     align-items: center;
     gap: 0.4rem;
+    overflow: hidden;
+    flex-shrink: 0;
     box-sizing: border-box;
 }
 .chs-cap-list {
@@ -4196,7 +4204,8 @@ body:has(#arcade-ui:not([style*="none"]) .card-table-shell) .card-table-shell {
     min-width: 0;
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow: hidden;
     gap: 1px;
 }
 .chs-cap-ico {
@@ -4212,6 +4221,7 @@ body:has(#arcade-ui:not([style*="none"]) .card-table-shell) .card-table-shell {
     position: relative;
     width: var(--chs-board);
     height: var(--chs-board);
+    aspect-ratio: 1 / 1;
     max-width: 100%;
     flex-shrink: 0;
 }
@@ -4226,15 +4236,19 @@ body:has(#arcade-ui:not([style*="none"]) .card-table-shell) .card-table-shell {
     border: 2px solid var(--border-color);
     box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.45);
     user-select: none;
-    touch-action: manipulation;
+    touch-action: none;
+    box-sizing: border-box;
 }
 .chs-sq {
     position: relative;
+    overflow: hidden;
     width: 100%;
     height: 100%;
     min-width: 0;
     min-height: 0;
     padding: 0 !important;
+    margin: 0;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -4248,8 +4262,8 @@ body:has(#arcade-ui:not([style*="none"]) .card-table-shell) .card-table-shell {
 .chs-sq-sel   { background: color-mix(in srgb, #22d3ee 32%, var(--bg-cell)) !important; box-shadow: inset 0 0 0 2px #22d3ee; }
 .chs-sq-check { background: radial-gradient(circle, rgba(239,68,68,0.68) 0%, rgba(239,68,68,0.18) 72%) !important; }
 .chs-piece-wrap {
-    width: 86%;
-    height: 86%;
+    position: absolute;
+    inset: 7%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -4324,14 +4338,22 @@ body:has(#arcade-ui:not([style*="none"]) .card-table-shell) .card-table-shell {
 .chs-log-bar {
     width: var(--chs-board);
     max-width: 100%;
-    padding: 0.25rem 0.55rem;
+    height: 24px;
+    padding: 0 0.55rem;
     border-radius: 0.55rem;
     background: color-mix(in srgb, var(--bg-cell) 50%, transparent);
     border: 1px solid var(--border-color);
     font-size: 0.68rem;
     font-family: var(--font-mono);
+    line-height: 22px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     opacity: 0.85;
     text-align: center;
+    flex-shrink: 0;
+    box-sizing: border-box;
+}
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -4340,7 +4362,7 @@ body:has(#arcade-ui:not([style*="none"]) .card-table-shell) .card-table-shell {
 /* --------------------- 22. SUDOKU NEON (9×9 + Note Matita 3×3) --------------------- */
 .sdk-shell {
     width: 100%;
-    max-width: min(392px, 100%);
+    max-width: min(460px, 100%);
     min-width: 0;
     margin-inline: auto;
     display: flex;
@@ -4362,7 +4384,7 @@ body:has(#arcade-ui:not([style*="none"]) .card-table-shell) .card-table-shell {
     background: var(--bg-cell);
     box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.42);
     user-select: none;
-    touch-action: manipulation;
+    touch-action: none;
     box-sizing: border-box;
 }
 .sdk-cell {
@@ -5378,10 +5400,10 @@ body:has(#arc-campaign-dialogue-bar:not(.hidden), #campaign-dialogue-bar:not(.hi
     margin-top: 0.35rem !important;
 }
 body:has(#arc-campaign-dialogue-bar:not(.hidden)) {
-    --qrto-board: min(calc(100vw - 2.25rem), 255px, max(165px, calc(100svh - 27.5rem)));
-    --dots-board: min(calc(100vw - 2rem), 350px, max(195px, calc(100svh - 22rem)));
-    --qr-board: min(calc(100vw - 1.75rem), 350px, max(195px, calc(100svh - 24rem)));
-    --chs-board: min(calc(100vw - 1.75rem), 350px, max(195px, calc(100svh - 23.5rem)));
+    --qrto-board: min(calc(100vw - 1.5rem), 295px, max(205px, calc(100svh - 24.5rem)));
+    --dots-board: min(calc(100vw - 1rem), 390px, max(255px, calc(100svh - 20.5rem)));
+    --qr-board: min(calc(100vw - 1rem), 390px, max(255px, calc(100svh - 21rem)));
+    --chs-board: min(calc(100vw - 1rem), 390px, max(255px, calc(100svh - 20.5rem)));
 }
 body:has(#campaign-dialogue-bar:not(.hidden)) #board-container.main-grid {
     width: min(92vw, calc(100svh - 19.5rem)) !important;
@@ -5437,4 +5459,183 @@ button, a, [role="button"], [onclick], .sub-cell, .mode-dot, .hub-card {
     .decay-warning {
         animation: none !important;
     }
+}
+
+/* --------------------- MATRIX KILLER (Killer Sudoku) --------------------- */
+.kls-shell {
+    max-width: min(460px, 100%);
+}
+.kls-board {
+    width: var(--kls-board) !important;
+    height: var(--kls-board) !important;
+    aspect-ratio: 1 / 1;
+    border-color: rgba(244, 63, 94, 0.65);
+}
+.kls-numpad {
+    width: var(--kls-board);
+    max-width: 100%;
+}
+.kls-cell {
+    position: relative;
+    overflow: hidden;
+    box-sizing: border-box;
+    font-size: calc(var(--kls-board) / 18);
+}
+.kls-same-cage {
+    background: color-mix(in srgb, var(--bg-body) 40%, rgba(244, 63, 94, 0.14));
+}
+.kls-cage-frame {
+    position: absolute;
+    inset: 2px;
+    pointer-events: none;
+    border-radius: 2px;
+}
+.kls-b-t { border-top: 1.5px dashed rgba(251, 113, 133, 0.72); }
+.kls-b-r { border-right: 1.5px dashed rgba(251, 113, 133, 0.72); }
+.kls-b-b { border-bottom: 1.5px dashed rgba(251, 113, 133, 0.72); }
+.kls-b-l { border-left: 1.5px dashed rgba(251, 113, 133, 0.72); }
+.kls-cage-done .kls-b-t { border-top-color: rgba(52, 211, 153, 0.78); }
+.kls-cage-done .kls-b-r { border-right-color: rgba(52, 211, 153, 0.78); }
+.kls-cage-done .kls-b-b { border-bottom-color: rgba(52, 211, 153, 0.78); }
+.kls-cage-done .kls-b-l { border-left-color: rgba(52, 211, 153, 0.78); }
+.kls-cage-done .kls-cage-sum { color: #6ee7b7; }
+.kls-cage-sum {
+    position: absolute;
+    top: 2px;
+    left: 3px;
+    font-size: clamp(7.5px, calc(var(--kls-board) / 40), 11px);
+    font-weight: 900;
+    line-height: 1;
+    color: #fda4af;
+    pointer-events: none;
+    z-index: 2;
+    letter-spacing: -0.02em;
+}
+.kls-val {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 5px;
+    pointer-events: none;
+    z-index: 1;
+}
+.kls-notes-grid {
+    position: absolute;
+    inset: 0;
+    padding: 9px 2px 2px 2px;
+    font-size: clamp(7px, calc(var(--kls-board) / 44), 10.5px);
+}
+
+/* --------------------- CROWN (Queens Puzzle) --------------------- */
+.crn-shell {
+    width: 100%;
+    max-width: min(460px, 100%);
+    min-width: 0;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    box-sizing: border-box;
+}
+.crn-board {
+    width: var(--crn-board) !important;
+    height: var(--crn-board) !important;
+    aspect-ratio: 1 / 1;
+    max-width: 100% !important;
+    display: grid;
+    border-radius: 0.9rem;
+    overflow: hidden;
+    border: 2.5px solid rgba(251, 191, 36, 0.7);
+    background: #0f172a;
+    box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.5);
+    user-select: none;
+    touch-action: none;
+    box-sizing: border-box;
+}
+.crn-cell {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 0 !important;
+    margin: 0;
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: filter 0.14s ease, transform 0.12s ease;
+}
+.crn-cell:active { transform: scale(0.95); }
+.crn-b-t { border-top: 2.5px solid rgba(15, 23, 42, 0.92) !important; }
+.crn-b-r { border-right: 2.5px solid rgba(15, 23, 42, 0.92) !important; }
+.crn-b-b { border-bottom: 2.5px solid rgba(15, 23, 42, 0.92) !important; }
+.crn-b-l { border-left: 2.5px solid rgba(15, 23, 42, 0.92) !important; }
+
+.crn-reg-0 { background: rgba(56, 189, 248, 0.28); }
+.crn-reg-1 { background: rgba(244, 63, 94, 0.28); }
+.crn-reg-2 { background: rgba(52, 211, 153, 0.28); }
+.crn-reg-3 { background: rgba(251, 191, 36, 0.28); }
+.crn-reg-4 { background: rgba(168, 85, 247, 0.28); }
+.crn-reg-5 { background: rgba(251, 146, 60, 0.28); }
+.crn-reg-6 { background: rgba(232, 121, 249, 0.28); }
+.crn-reg-7 { background: rgba(99, 102, 241, 0.30); }
+.crn-reg-8 { background: rgba(45, 212, 191, 0.28); }
+
+.crn-x-glyph,
+.crn-queen-glyph {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    line-height: 1;
+}
+.crn-x-glyph {
+    font-size: calc(var(--crn-board) / 20);
+    font-weight: 800;
+    color: rgba(226, 232, 240, 0.58);
+}
+.crn-queen-glyph {
+    font-size: calc(var(--crn-board) / 13.5);
+    color: #fde047;
+    text-shadow: 0 0 10px rgba(251, 191, 36, 0.85), 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+.crn-queen-drop {
+    animation: crnQueenDrop 0.36s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+.crn-x-pop {
+    animation: crnXPop 0.16s ease-out both;
+}
+@keyframes crnQueenDrop {
+    0%   { transform: scale(0.25) translateY(-10px) rotate(-14deg); opacity: 0; filter: drop-shadow(0 0 0 rgba(251, 191, 36, 0)); }
+    60%  { transform: scale(1.22) translateY(1px) rotate(5deg); opacity: 1; filter: drop-shadow(0 0 16px rgba(251, 191, 36, 0.95)); }
+    82%  { transform: scale(0.94) rotate(-2deg); }
+    100% { transform: scale(1) translateY(0) rotate(0deg); opacity: 1; }
+}
+@keyframes crnXPop {
+    0%   { transform: scale(0.45); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+.crn-conflict {
+    box-shadow: inset 0 0 0 2.5px #ef4444 !important;
+    background-image: repeating-linear-gradient(45deg, rgba(239,68,68,0.22) 0 6px, transparent 6px 12px) !important;
+}
+.crn-conflict .crn-queen-glyph {
+    color: #fca5a5;
+    text-shadow: 0 0 10px rgba(239, 68, 68, 0.9);
+}
+.crn-tools-row {
+    width: var(--crn-board);
+    max-width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.42rem;
 }

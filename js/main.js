@@ -8,7 +8,7 @@ import {
 import { registerGameIcon } from './core/icons.js';
 import { ensureGameLoaded, preloadAllGames } from './core/loader.js';
 import {
-    loadAudioSettings, setAudioMode, setAudioVolume, stepAudioVolume, toggleVibration, testAudioNow
+    loadAudioSettings, setAudioMode, setAudioVolume, stepAudioVolume
 } from './core/audio.js';
 import {
     fb, initFirebase, startGlobalPresence, loginGoogleMain, logoutGoogle, loginAnon,
@@ -125,8 +125,6 @@ Object.assign(window, {
     setAudioMode,
     setAudioVolume,
     stepAudioVolume,
-    toggleVibration,
-    testAudioNow,
 
     // Auth
     loginGoogleMain,
@@ -192,7 +190,7 @@ Object.assign(window, {
 // =========================================================================
 // PWA AUTO-UPDATE DETECTION + PULSANTE "AGGIORNA"
 // =========================================================================
-const APP_VERSION = 'v1.40';
+const APP_VERSION = 'v1.48';
 const SEEN_VERSION_KEY = 'ua_seen_version';
 let _swRegistration = null;
 let _updateReloading = false;

@@ -985,7 +985,6 @@ export function showStatsModal() {
 
     const modesRow = document.getElementById('stat-tris-modes-row');
     const storyRow = document.getElementById('stats-story-row');
-    const survivalRow = document.getElementById('stats-survival-row');
     const allGamesCard = document.getElementById('stats-all-games-card');
     const summaryCard = document.getElementById('stats-summary-card');
     const primaryLbl = document.getElementById('stats-primary-label');
@@ -999,7 +998,6 @@ export function showStatsModal() {
     setS('stat-pc', appStats.played.pc || 0);
     setS('stat-online', appStats.played.online || 0);
 
-    if (survivalRow) survivalRow.classList.add('hidden');
     if (primaryLbl) primaryLbl.classList.toggle('hidden', origin !== 'hub');
     if (origin === 'hub') {
         if (summaryCard) summaryCard.classList.remove('hidden');

@@ -176,6 +176,24 @@ export const GAME_ICONS = {
         <text x="48" y="19" text-anchor="middle" fill="#10b981" font-size="10" font-weight="800">4</text>
         <text x="16" y="51" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="800">7</text>
     </svg>`,
+    matrixkiller: `<svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+        <rect x="8" y="8" width="48" height="48" rx="8" fill="rgba(15,23,42,0.56)" stroke="#f43f5e" stroke-opacity="0.72" stroke-width="2.2"/>
+        <path d="M13 13 H39 V29 H27 V42 H13 Z" stroke="#fb7185" stroke-width="2" stroke-dasharray="3.2 2.4" fill="rgba(244,63,94,0.14)"/>
+        <path d="M31 33 H51 V51 H31 Z" stroke="#22d3ee" stroke-width="2" stroke-dasharray="3.2 2.4" fill="rgba(34,211,238,0.12)"/>
+        <text x="17" y="21" text-anchor="middle" fill="#fda4af" font-size="7.5" font-weight="900">15</text>
+        <text x="24" y="35" text-anchor="middle" fill="#f43f5e" font-size="12" font-weight="900">8</text>
+        <text x="41" y="47" text-anchor="middle" fill="#22d3ee" font-size="12" font-weight="900">9</text>
+        <text x="36" y="40" text-anchor="middle" fill="#67e8f9" font-size="7.5" font-weight="900">17</text>
+    </svg>`,
+    crown: `<svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+        <rect x="8" y="8" width="48" height="48" rx="10" fill="rgba(15,23,42,0.56)" stroke="#fbbf24" stroke-opacity="0.7" stroke-width="2.2"/>
+        <rect x="10" y="10" width="22" height="22" rx="4" fill="rgba(251,191,36,0.18)"/>
+        <rect x="32" y="10" width="22" height="22" rx="4" fill="rgba(168,85,247,0.22)"/>
+        <rect x="10" y="32" width="22" height="22" rx="4" fill="rgba(34,211,238,0.18)"/>
+        <rect x="32" y="32" width="22" height="22" rx="4" fill="rgba(244,63,94,0.2)"/>
+        <path d="M18 42 L21 24 L28 31 L32 20 L36 31 L43 24 L46 42 Z" fill="#fbbf24" stroke="#fef08a" stroke-width="1.8" stroke-linejoin="round"/>
+        <rect x="18" y="44" width="28" height="4" rx="2" fill="#f59e0b"/>
+    </svg>`,
     lexis: `<svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
         <rect x="8" y="12" width="14" height="14" rx="3" fill="#10b981" fill-opacity="0.35" stroke="#10b981" stroke-width="2"/>
         <rect x="25" y="12" width="14" height="14" rx="3" fill="#f59e0b" fill-opacity="0.35" stroke="#f59e0b" stroke-width="2"/>

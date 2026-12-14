@@ -65,8 +65,8 @@ export const ALL_ARCADE_GAMES = [
     'connect4', 'gomoku', 'checkers', 'othello', 'battleship', 'game2048', 'memory',
     'backgammon', 'domino', 'mancala', 'yahtzee',
     'briscola', 'scopa', 'uno', 'blackjack',
-    'quarto', 'dots', 'mastermind', 'quoridor', 'chess', 'sudoku',
-    'lexis', 'viper', 'spark', 'breaker'
+    'quarto', 'dots', 'mastermind', 'quoridor', 'chess', 'sudoku', 'matrixkiller',
+    'crown', 'lexis', 'viper', 'spark', 'breaker'
 ];
 export const ALL_GAME_IDS = ['tris', ...ALL_ARCADE_GAMES];
 export const ALL_GAMES = ['tris', ...ALL_ARCADE_GAMES];
@@ -584,6 +584,24 @@ export const GAME_CATALOG = {
         isPureSolo: true,
         desc: 'Griglia 9×9 a soluzione unica con Note Matita 3×3, Auto-Note e 4 livelli fino a Estrema!'
     },
+    matrixkiller: {
+        id: 'matrixkiller',
+        title: 'MATRIX KILLER',
+        short: 'KILLER',
+        iconClass: 'hub-icon-matrixkiller',
+        accent: '#f43f5e',
+        isPureSolo: true,
+        desc: 'Sudoku Killer 9×9 con gabbie tratteggiate a somma fissa, Note Matita, Auto-Note e 4 difficoltà!'
+    },
+    crown: {
+        id: 'crown',
+        title: 'CROWN',
+        short: 'CROWN',
+        iconClass: 'hub-icon-crown',
+        accent: '#fbbf24',
+        isPureSolo: true,
+        desc: 'Piazza 1 Corona per riga, colonna e regione colorata senza che si tocchino, nemmeno in diagonale!'
+    },
     lexis: {
         id: 'lexis',
         title: 'LEXIS',
@@ -904,6 +922,24 @@ export const ARCADE_META = {
             '<strong>4 Difficoltà:</strong> scegli tra Facile, Media, Difficile ed <strong>Estrema</strong> (solo 22 indizi iniziali), con limite classico di 3 errori.'
         ]
     },
+    matrixkiller: {
+        title: 'MATRIX KILLER (Sudoku Killer)',
+        variants: [],
+        rules: [
+            'Valgono tutte le regole del Sudoku <strong>9×9</strong> (cifre <strong>1–9</strong> uniche per riga, colonna e riquadro 3×3).',
+            '<strong>Gabbie a Somma:</strong> le aree tratteggiate indicano la <strong>somma esatta</strong> dei numeri al loro interno. Nessuna cifra può ripetersi dentro la stessa gabbia!',
+            '<strong>Strumenti:</strong> usa <strong>Note Matita (✏️)</strong>, <strong>Auto-Note (✨)</strong> e il contatore somma gabbia nella barra superiore.'
+        ]
+    },
+    crown: {
+        title: 'CROWN (Queens)',
+        variants: [],
+        rules: [
+            'Posiziona esattamente <strong>1 Corona (♛)</strong> in ogni riga, in ogni colonna e in ogni regione colorata.',
+            '<strong>Regola No-Touch:</strong> due corone <strong>non possono mai toccarsi</strong>, nemmeno in diagonale (8 caselle adiacenti).',
+            '<strong>Tap rapido:</strong> tocca una casella per ciclare tra <strong>Vuoto → × (esclusa) → ♛ (Corona)</strong>. Con <strong>Auto-×</strong> attivo le caselle escluse vengono segnate in automatico!'
+        ]
+    },
     lexis: {
         title: 'LEXIS (Parola Segreta)',
         variants: [],
@@ -1065,7 +1101,7 @@ export const ArcadeState = {
 };
 
 // =========================================================================
-// TROFEI DEDICATI PER OGNI GIOCO (10 TROFEI × 8 GIOCHI = 80 TROFEI)
+// TROFEI DEDICATI PER OGNI GIOCO
 // =========================================================================
 function makeBoardGameAchievements(g, cfg) {
     return [
@@ -1076,8 +1112,6 @@ function makeBoardGameAchievements(g, cfg) {
         { id: `${g}_story_1`,  name: cfg.story1[0],  icon: 'swords',       color: '#818cf8', desc: cfg.story1[1],  check: (s) => (s.arcade[g]?.storyProgress || 0) >= 1 },
         { id: `${g}_story_3`,  name: cfg.story3[0],  icon: 'compass',      color: '#a78bfa', desc: cfg.story3[1],  check: (s) => (s.arcade[g]?.storyProgress || 0) >= 3 },
         { id: `${g}_story_6`,  name: cfg.story6[0],  icon: 'crown',        color: '#f43f5e', desc: cfg.story6[1],  check: (s) => (s.arcade[g]?.storyProgress || 0) >= 6 },
-        { id: `${g}_surv_2`,   name: cfg.surv2[0],   icon: 'shield',       color: '#fb923c', desc: cfg.surv2[1],   check: (s) => (s.arcade[g]?.bestSurvivalStreak || 0) >= 2 },
-        { id: `${g}_surv_5`,   name: cfg.surv5[0],   icon: 'zap',          color: '#ef4444', desc: cfg.surv5[1],   check: (s) => (s.arcade[g]?.bestSurvivalStreak || 0) >= 5 },
         { id: `${g}_online_1`, name: cfg.online1[0], icon: 'globe',        color: '#e879f9', desc: cfg.online1[1], check: (s) => (s.arcade[g]?.onlinePlayed || 0) >= 1 }
     ];
 }
@@ -1092,7 +1126,6 @@ export const GAME_ACHIEVEMENTS = {
         { id: 'tris_story_6',  name: 'Guardiano Caduto',     icon: 'compass',     color: '#a78bfa', desc: 'Completa il Capitolo 1 (6/30) di Protocollo NEXUS.',            check: (s) => (s.campaignProgress || 0) >= 6 },
         { id: 'tris_story_18', name: 'Ribelle della Griglia',icon: 'zap',         color: '#f59e0b', desc: 'Supera 18 missioni in Protocollo NEXUS.',                       check: (s) => (s.campaignProgress || 0) >= 18 },
         { id: 'tris_story_30', name: 'Dominatore NEXUS',     icon: 'crown',       color: '#f43f5e', desc: 'Completa tutti i 30 livelli di Protocollo NEXUS.',              check: (s) => (s.campaignProgress || 0) >= 30 },
-        { id: 'tris_surv_3',   name: 'Sopravvissuto 3×3',    icon: 'shield',      color: '#ef4444', desc: 'Supera l\'Ondata 3 in Scalata Infinita a Tris².',               check: (s) => (s.bestSurvivalStreak || 0) >= 3 },
         { id: 'tris_online_1', name: 'Duellante Online',     icon: 'globe',       color: '#e879f9', desc: 'Gioca almeno 1 partita Multiplayer Online a Tris².',            check: (s) => (s.played?.online || 0) >= 1 }
     ],
     connect4: makeBoardGameAchievements('connect4', {
@@ -1103,8 +1136,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Caduta Libera',      'Supera la Missione 1 della Storia di Forza 4.'],
         story3:  ['Sfida al Vertice',   'Supera 3 missioni nella Storia di Forza 4.'],
         story6:  ['Campione Gravità',   'Sconfiggi il Boss Finale della Storia di Forza 4 (6/6).'],
-        surv2:   ['Torre Stabile',      'Supera l\'Ondata 2 in Scalata Infinita a Forza 4.'],
-        surv5:   ['Muro Invalicabile',  'Supera l\'Ondata 5 in Scalata Infinita a Forza 4.'],
         online1: ['Connessione 4G',     'Gioca 1 partita Multiplayer Online a Forza 4.']
     }),
     gomoku: makeBoardGameAchievements('gomoku', {
@@ -1115,8 +1146,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Allievo del Dojo',   'Supera la Missione 1 della Storia di Gomoku.'],
         story3:  ['Lama Strategica',    'Supera 3 missioni nella Storia di Gomoku.'],
         story6:  ['Sensei Supremo',     'Sconfiggi il Boss Finale della Storia di Gomoku (6/6).'],
-        surv2:   ['Zen Resistente',     'Supera l\'Ondata 2 in Scalata Infinita a Gomoku.'],
-        surv5:   ['Infinito 10×10',     'Supera l\'Ondata 5 in Scalata Infinita a Gomoku.'],
         online1: ['Dojo Globale',       'Gioca 1 partita Multiplayer Online a Gomoku.']
     }),
     checkers: makeBoardGameAchievements('checkers', {
@@ -1127,8 +1156,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Scudiero Neon',      'Supera la Missione 1 della Storia di Dama.'],
         story3:  ['Cavaliere Dama',     'Supera 3 missioni nella Storia di Dama.'],
         story6:  ['Regina Incoronata',  'Sconfiggi il Boss Finale della Storia di Dama (6/6).'],
-        surv2:   ['Salto Multiplo',     'Supera l\'Ondata 2 in Scalata Infinita a Dama.'],
-        surv5:   ['Guardia Reale',      'Supera l\'Ondata 5 in Scalata Infinita a Dama.'],
         online1: ['Torneo Online',      'Gioca 1 partita Multiplayer Online a Dama.']
     }),
     othello: makeBoardGameAchievements('othello', {
@@ -1139,8 +1166,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Eclissi Iniziale',   'Supera la Missione 1 della Storia di Othello.'],
         story3:  ['Onda Cromatica',     'Supera 3 missioni nella Storia di Othello.'],
         story6:  ['Sovrano dell\'8×8',  'Sconfiggi il Boss Finale della Storia di Othello (6/6).'],
-        surv2:   ['Contrattacco',       'Supera l\'Ondata 2 in Scalata Infinita a Othello.'],
-        surv5:   ['Dominio Totale',     'Supera l\'Ondata 5 in Scalata Infinita a Othello.'],
         online1: ['Sfida Reversi Live', 'Gioca 1 partita Multiplayer Online a Othello.']
     }),
     battleship: makeBoardGameAchievements('battleship', {
@@ -1151,8 +1176,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Rotta Tracciata',    'Supera la Missione 1 della Storia Navale.'],
         story3:  ['Cacciatorpediniere', 'Supera 3 missioni nella Storia Navale.'],
         story6:  ['Padrone degli Abissi','Sconfiggi il Boss Finale della Storia Navale (6/6).'],
-        surv2:   ['Radar Infallibile',  'Supera l\'Ondata 2 in Scalata Infinita Navale.'],
-        surv5:   ['Flotta Invincibile', 'Supera l\'Ondata 5 in Scalata Infinita Navale.'],
         online1: ['Battaglia in Rete',  'Gioca 1 partita Multiplayer Online Navale.']
     }),
     game2048: [
@@ -1164,7 +1187,6 @@ export const GAME_ACHIEVEMENTS = {
         { id: 'g2048_score5k', name: 'Oltre 5.000 Punti',   icon: 'award',       color: '#6366f1', desc: 'Raggiungi un record di almeno 5.000 punti in 2048.',            check: (s) => (s.arcade.game2048?.bestScore || 0) >= 5000 },
         { id: 'g2048_story_1', name: 'Avvio Sistema',       icon: 'swords',      color: '#818cf8', desc: 'Supera la Missione 1 della Storia di 2048.',                    check: (s) => (s.arcade.game2048?.storyProgress || 0) >= 1 },
         { id: 'g2048_story_6', name: 'Architetto Cyber',    icon: 'crown',       color: '#f43f5e', desc: 'Completa tutta la Storia di 2048 (6/6).',                       check: (s) => (s.arcade.game2048?.storyProgress || 0) >= 6 },
-        { id: 'g2048_surv_3',  name: 'Overclock Infinito',  icon: 'shield',      color: '#ef4444', desc: 'Supera l\'Ondata 3 in Scalata Infinita a 2048.',                check: (s) => (s.arcade.game2048?.bestSurvivalStreak || 0) >= 3 },
         { id: 'g2048_win_1',   name: 'Campione Duello',     icon: 'globe',       color: '#e879f9', desc: 'Vinci una sfida vs IA, Duello 2G o Gara Online a 2048.',        check: (s) => (s.arcade.game2048?.wins || 0) >= 1 || (s.arcade.game2048?.onlinePlayed || 0) >= 1 }
     ],
     memory: makeBoardGameAchievements('memory', {
@@ -1175,8 +1197,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Sinapsi Attiva',     'Supera la Missione 1 della Storia di Memory.'],
         story3:  ['Rete Neurale',       'Supera 3 missioni nella Storia di Memory.'],
         story6:  ['Oracolo Mnemonico',  'Sconfiggi il Boss Finale della Storia di Memory (6/6).'],
-        surv2:   ['Focus Assoluto',     'Supera l\'Ondata 2 in Scalata Infinita a Memory.'],
-        surv5:   ['Genio Quantico',     'Supera l\'Ondata 5 in Scalata Infinita a Memory.'],
         online1: ['Duello Mentale',     'Gioca 1 partita Multiplayer Online a Memory.']
     }),
     backgammon: makeBoardGameAchievements('backgammon', {
@@ -1187,8 +1207,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Corsa Iniziale',     'Supera la Missione 1 della Storia di Backgammon.'],
         story3:  ['Blocco Perfetto',    'Supera 3 missioni nella Storia di Backgammon.'],
         story6:  ['Sovrano CHRONOS',    'Sconfiggi il Boss Finale di Backgammon (6/6).'],
-        surv2:   ['Doppietta Sicura',   'Supera l\'Ondata 2 in Scalata Infinita a Backgammon.'],
-        surv5:   ['Imbattibile 24×',    'Supera l\'Ondata 5 in Scalata Infinita a Backgammon.'],
         online1: ['Tavola Online',      'Gioca 1 partita Multiplayer Online a Backgammon.']
     }),
     domino: makeBoardGameAchievements('domino', {
@@ -1199,8 +1217,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Primo Anello',       'Supera la Missione 1 della Storia di Domino.'],
         story3:  ['Catena Solida',      'Supera 3 missioni nella Storia di Domino.'],
         story6:  ['Signore TESSERA',    'Sconfiggi il Boss Finale di Domino (6/6).'],
-        surv2:   ['Pozzo Asciutto',     'Supera l\'Ondata 2 in Scalata Infinita a Domino.'],
-        surv5:   ['Catena Infinita',    'Supera l\'Ondata 5 in Scalata Infinita a Domino.'],
         online1: ['Domino Live',        'Gioca 1 partita Multiplayer Online a Domino.']
     }),
     mancala: makeBoardGameAchievements('mancala', {
@@ -1211,8 +1227,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Sorgente Kalah',     'Supera la Missione 1 della Storia di Mancala.'],
         story3:  ['Cattura Perfetta',   'Supera 3 missioni nella Storia di Mancala.'],
         story6:  ['Custode dell\'Oasi', 'Sconfiggi il Boss Finale di Mancala (6/6).'],
-        surv2:   ['Turno Extra!',       'Supera l\'Ondata 2 in Scalata Infinita a Mancala.'],
-        surv5:   ['Raccolto Infinito',  'Supera l\'Ondata 5 in Scalata Infinita a Mancala.'],
         online1: ['Sfida Kalah Live',   'Gioca 1 partita Multiplayer Online a Mancala.']
     }),
     yahtzee: makeBoardGameAchievements('yahtzee', {
@@ -1223,8 +1237,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Primo Tris',         'Supera la Missione 1 della Storia di Yahtzee.'],
         story3:  ['Full Perfetto',      'Supera 3 missioni nella Storia di Yahtzee.'],
         story6:  ['Re dei 5 Dadi',      'Sconfiggi il Boss Finale di Yahtzee (6/6).'],
-        surv2:   ['Serie Fortunata',    'Supera l\'Ondata 2 in Scalata Infinita a Yahtzee.'],
-        surv5:   ['Scala Reale',        'Supera l\'Ondata 5 in Scalata Infinita a Yahtzee.'],
         online1: ['Arena Dadi Live',    'Gioca 1 partita Multiplayer Online a Yahtzee.']
     }),
     briscola: makeBoardGameAchievements('briscola', {
@@ -1235,8 +1247,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Primo Taglio',       'Supera la Missione 1 della Storia di Briscola.'],
         story3:  ['Asso e Tre',         'Supera 3 missioni nella Storia di Briscola.'],
         story6:  ['Trono ASSO-11',      'Sconfiggi il Boss Finale di Briscola (6/6).'],
-        surv2:   ['Giro Caldo',         'Supera l\'Ondata 2 in Scalata a Briscola.'],
-        surv5:   ['Briscola d\'Oro',    'Supera l\'Ondata 5 in Scalata a Briscola.'],
         online1: ['Circolo Live',       'Gioca 1 partita Multiplayer Online a Briscola.']
     }),
     scopa: makeBoardGameAchievements('scopa', {
@@ -1247,8 +1257,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Prima Presa',        'Supera la Missione 1 della Storia di Scopa.'],
         story3:  ['Signore Primiera',   'Supera 3 missioni nella Storia di Scopa.'],
         story6:  ['Corona RE-DENARI',   'Sconfiggi il Boss Finale di Scopa (6/6).'],
-        surv2:   ['Tavolo Pulito',      'Supera l\'Ondata 2 in Scalata a Scopa.'],
-        surv5:   ['Scopa Infinita',     'Supera l\'Ondata 5 in Scalata a Scopa.'],
         online1: ['Tavolo Live',        'Gioca 1 partita Multiplayer Online a Scopa.']
     }),
     uno: makeBoardGameAchievements('uno', {
@@ -1259,8 +1267,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Cambio Colore',      'Supera la Missione 1 della Storia di UNO.'],
         story3:  ['Salta & Inverti',    'Supera 3 missioni nella Storia di UNO.'],
         story6:  ['Nucleo JOLLY-X4',    'Sconfiggi il Boss Finale di UNO (6/6).'],
-        surv2:   ['Mano Lampo',         'Supera l\'Ondata 2 in Scalata a UNO.'],
-        surv5:   ['Prisma Infinito',    'Supera l\'Ondata 5 in Scalata a UNO.'],
         online1: ['Sfida UNO Live',     'Gioca 1 partita Multiplayer Online a UNO.']
     }),
     blackjack: makeBoardGameAchievements('blackjack', {
@@ -1271,8 +1277,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Tavolo Verde',       'Supera la Missione 1 della Storia di Blackjack.'],
         story3:  ['Strategia Base',     'Supera 3 missioni nella Storia di Blackjack.'],
         story6:  ['Casinò Sbancato',    'Sconfiggi il Boss Finale di Blackjack (6/6).'],
-        surv2:   ['Serie Vincente',     'Supera l\'Ondata 2 in Scalata a Blackjack.'],
-        surv5:   ['High Roller',        'Supera l\'Ondata 5 in Scalata a Blackjack.'],
         online1: ['Duello 21 Live',     'Gioca 1 partita Multiplayer Online a Blackjack.']
     }),
     quarto: makeBoardGameAchievements('quarto', {
@@ -1283,8 +1287,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Legame Comune',      'Supera la Missione 1 della Storia di Quarto!.'],
         story3:  ['Quadrato Perfetto',  'Supera 3 missioni nella Storia di Quarto!.'],
         story6:  ['Sovrano TETRA-16',   'Sconfiggi il Boss Finale di Quarto! (6/6).'],
-        surv2:   ['Dono Sicuro',        'Supera l\'Ondata 2 in Scalata a Quarto!.'],
-        surv5:   ['Zugzwang Assoluto',  'Supera l\'Ondata 5 in Scalata a Quarto!.'],
         online1: ['Quarto Live',        'Gioca 1 partita Multiplayer Online a Quarto!.']
     }),
     dots: makeBoardGameAchievements('dots', {
@@ -1295,8 +1297,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Primi Nodi',         'Supera la Missione 1 della Storia di Punti e Linee.'],
         story3:  ['Sacrificio Tattico', 'Supera 3 missioni nella Storia di Punti e Linee.'],
         story6:  ['Dominio NEXUS-BOX',  'Sconfiggi il Boss Finale di Punti e Linee (6/6).'],
-        surv2:   ['Catena Continua',    'Supera l\'Ondata 2 in Scalata a Punti e Linee.'],
-        surv5:   ['Maestro Double-Cross','Supera l\'Ondata 5 in Scalata a Punti e Linee.'],
         online1: ['Linee in Rete',      'Gioca 1 partita Multiplayer Online a Punti e Linee.']
     }),
     mastermind: makeBoardGameAchievements('mastermind', {
@@ -1307,8 +1307,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Caveau Aperto',      'Supera la Missione 1 della Storia di Mastermind.'],
         story3:  ['Logica di Knuth',    'Supera 3 missioni nella Storia di Mastermind.'],
         story6:  ['Root CIPHER-04',     'Sconfiggi il Boss Finale di Mastermind (6/6).'],
-        surv2:   ['Decodifica Pura',    'Supera l\'Ondata 2 in Scalata a Mastermind.'],
-        surv5:   ['Enigma Infranto',    'Supera l\'Ondata 5 in Scalata a Mastermind.'],
         online1: ['Sfida Codice Live',  'Gioca 1 partita Multiplayer Online a Mastermind.']
     }),
     quoridor: makeBoardGameAchievements('quoridor', {
@@ -1319,8 +1317,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Varco Aperto',       'Supera la Missione 1 della Storia di Quoridor.'],
         story3:  ['Barriera Perfetta',  'Supera 3 missioni nella Storia di Quoridor.'],
         story6:  ['Trono di DEDALO-9',  'Sconfiggi il Boss Finale di Quoridor (6/6).'],
-        surv2:   ['Salto Frontale',     'Supera l\'Ondata 2 in Scalata a Quoridor.'],
-        surv5:   ['Dedalo Infinito',    'Supera l\'Ondata 5 in Scalata a Quoridor.'],
         online1: ['Labirinto Live',     'Gioca 1 partita Multiplayer Online a Quoridor.']
     }),
     chess: makeBoardGameAchievements('chess', {
@@ -1331,8 +1327,6 @@ export const GAME_ACHIEVEMENTS = {
         story1:  ['Pedone Avanzato',    'Supera la Missione 1 della Storia di Scacchi.'],
         story3:  ['Arrocco Sicuro',     'Supera 3 missioni nella Storia di Scacchi.'],
         story6:  ['Re di KASPAR-X',     'Sconfiggi il Boss Finale di Scacchi (6/6).'],
-        surv2:   ['Finale Pulito',      'Supera l\'Ondata 2 in Scalata a Scacchi.'],
-        surv5:   ['Elo Supremo',        'Supera l\'Ondata 5 in Scalata a Scacchi.'],
         online1: ['Duello 64 Case',     'Gioca 1 partita Multiplayer Online a Scacchi.']
     }),
     sudoku: [
@@ -1346,6 +1340,29 @@ export const GAME_ACHIEVEMENTS = {
         { id: 'sudoku_ext_1',    name: 'Enigma Estremo',     icon: 'zap',       color: '#ef4444', desc: 'Completa un Sudoku in difficoltà Estrema (22 indizi)!',             check: (s) => (s.arcade.sudoku?.extremeWins || 0) >= 1 },
         { id: 'sudoku_clean_1',  name: 'Zero Errori',        icon: 'sparkles',  color: '#10b981', desc: 'Completa una griglia Sudoku senza commettere nemmeno un errore!',   check: (s) => (s.arcade.sudoku?.perfectWins || 0) >= 1 },
         { id: 'sudoku_zen_1',    name: 'Armonia Zen',        icon: 'heart',     color: '#e879f9', desc: 'Completa un Sudoku con la variante Zen attiva.',                    check: (s) => (s.arcade.sudoku?.zenWins || 0) >= 1 }
+    ],
+    matrixkiller: [
+        { id: 'kls_play_1',   name: 'Prima Gabbia',       icon: 'play',      color: '#38bdf8', desc: 'Gioca la tua prima partita a MATRIX KILLER.',                     check: (s) => (s.arcade.matrixkiller?.played || 0) >= 1 },
+        { id: 'kls_win_1',    name: 'Somma Esatta',       icon: 'flame',     color: '#22d3ee', desc: 'Completa la tua prima griglia a MATRIX KILLER.',                  check: (s) => (s.arcade.matrixkiller?.wins || 0) >= 1 },
+        { id: 'kls_win_3',    name: 'Calcolatore Neon',   icon: 'star',      color: '#34d399', desc: 'Completa 3 griglie a MATRIX KILLER.',                             check: (s) => (s.arcade.matrixkiller?.wins || 0) >= 3 },
+        { id: 'kls_win_10',   name: 'Signore delle Gabbie',icon: 'trophy',   color: '#fbbf24', desc: 'Completa 10 griglie a MATRIX KILLER.',                            check: (s) => (s.arcade.matrixkiller?.wins || 0) >= 10 },
+        { id: 'kls_win_25',   name: 'Leggenda Killer',    icon: 'crown',     color: '#f43f5e', desc: 'Completa 25 griglie a MATRIX KILLER.',                            check: (s) => (s.arcade.matrixkiller?.wins || 0) >= 25 },
+        { id: 'kls_med_1',    name: 'Senza Indizi',       icon: 'compass',   color: '#818cf8', desc: 'Completa MATRIX KILLER in difficoltà Media o superiore.',         check: (s) => (s.arcade.matrixkiller?.medWins || 0) >= 1 },
+        { id: 'kls_hard_1',   name: 'Mente Aritmetica',   icon: 'shield',    color: '#a78bfa', desc: 'Completa MATRIX KILLER in difficoltà Difficile o Estrema.',       check: (s) => (s.arcade.matrixkiller?.hardWins || 0) >= 1 },
+        { id: 'kls_ext_1',    name: 'Incubo 45',          icon: 'zap',       color: '#ef4444', desc: 'Completa MATRIX KILLER in difficoltà Estrema!',                   check: (s) => (s.arcade.matrixkiller?.extremeWins || 0) >= 1 },
+        { id: 'kls_clean_1',  name: 'Zero Errori Killer', icon: 'sparkles',  color: '#10b981', desc: 'Completa una griglia MATRIX KILLER senza alcun errore!',          check: (s) => (s.arcade.matrixkiller?.perfectWins || 0) >= 1 },
+        { id: 'kls_zen_1',    name: 'Calma Matematica',   icon: 'heart',     color: '#e879f9', desc: 'Completa MATRIX KILLER con la variante Zen attiva.',              check: (s) => (s.arcade.matrixkiller?.zenWins || 0) >= 1 }
+    ],
+    crown: [
+        { id: 'crn_play_1',   name: 'Primo Diadema',      icon: 'play',      color: '#38bdf8', desc: 'Gioca la tua prima partita a CROWN.',                             check: (s) => (s.arcade.crown?.played || 0) >= 1 },
+        { id: 'crn_win_1',    name: 'Prima Incoronazione',icon: 'flame',     color: '#22d3ee', desc: 'Risolvi la tua prima griglia CROWN.',                             check: (s) => (s.arcade.crown?.wins || 0) >= 1 },
+        { id: 'crn_win_3',    name: 'Stratega Reale',     icon: 'star',      color: '#34d399', desc: 'Risolvi 3 griglie CROWN.',                                        check: (s) => (s.arcade.crown?.wins || 0) >= 3 },
+        { id: 'crn_win_10',   name: 'Sovrano del Prisma', icon: 'trophy',    color: '#fbbf24', desc: 'Risolvi 10 griglie CROWN.',                                       check: (s) => (s.arcade.crown?.wins || 0) >= 10 },
+        { id: 'crn_win_25',   name: 'Monarca Assoluto',   icon: 'crown',     color: '#f43f5e', desc: 'Risolvi 25 griglie CROWN.',                                       check: (s) => (s.arcade.crown?.wins || 0) >= 25 },
+        { id: 'crn_med_1',    name: 'Ordine 7×7',         icon: 'compass',   color: '#818cf8', desc: 'Risolvi CROWN in difficoltà Media (7×7) o superiore.',            check: (s) => (s.arcade.crown?.medWins || 0) >= 1 },
+        { id: 'crn_hard_1',   name: 'Dominio 8×8',        icon: 'shield',    color: '#a78bfa', desc: 'Risolvi CROWN in difficoltà Difficile (8×8) o Estrema (9×9).',    check: (s) => (s.arcade.crown?.hardWins || 0) >= 1 },
+        { id: 'crn_ext_1',    name: 'Maestro 9×9',        icon: 'zap',       color: '#ef4444', desc: 'Risolvi CROWN in difficoltà Estrema (9×9)!',                      check: (s) => (s.arcade.crown?.extremeWins || 0) >= 1 },
+        { id: 'crn_clean_1',  name: 'Zero Conflitti',     icon: 'sparkles',  color: '#10b981', desc: 'Risolvi una griglia CROWN senza mai generare un conflitto!',      check: (s) => (s.arcade.crown?.perfectWins || 0) >= 1 }
     ],
     lexis: [
         { id: 'lexis_play_1', name: 'Prima Parola', icon: 'play', color: '#10b981', desc: 'Gioca la tua prima partita a LEXIS.', check: (s) => (s.arcade.lexis?.played || 0) >= 1 },
@@ -1648,6 +1665,28 @@ export const GAME_TUTORIALS = {
         tip: 'Inizia cercando i numeri che compaiono già più volte sulla griglia e usa le Note Matita nei riquadri 3×3 più affollati!',
         variants: 'Gioco 100% Single Player con 4 livelli di difficoltà: Facile, Media, Difficile ed Estrema (22 indizi).'
     },
+    matrixkiller: {
+        title: 'MATRIX KILLER (Sudoku Killer)',
+        goal: 'Risolvi la griglia 9×9 rispettando le regole del Sudoku e la somma esatta di ogni gabbia tratteggiata!',
+        steps: [
+            { title: 'Gabbie a Somma', text: 'Ogni area tratteggiata mostra la somma totale nell\'angolo in alto a sinistra. Nessuna cifra può ripetersi nella stessa gabbia!' },
+            { title: 'Note & Auto-Note', text: 'Usa «Note: ON» per segnare i candidati e «✨ Auto-Note» per calcolare in automatico i numeri compatibili con righe, colonne, box e somma gabbia.' },
+            { title: 'Regola del 45', text: 'Ogni riga, colonna e riquadro 3×3 somma sempre a 45: usa le gabbie che sbordano per dedurre le cifre mancanti!' }
+        ],
+        tip: 'Parti dalle gabbie più piccole (somma 3 = {1,2}, somma 4 = {1,3}, somma 17 = {8,9}) e dalle gabbie quasi chiuse dentro un riquadro 3×3.',
+        variants: 'Gioco 100% Single Player con 4 livelli di difficoltà: Facile, Media, Difficile ed Estrema.'
+    },
+    crown: {
+        title: 'CROWN (Queens)',
+        goal: 'Piazza 1 Corona (♛) in ogni riga, colonna e regione colorata senza che due corone si tocchino!',
+        steps: [
+            { title: 'Tap a 3 Stati', text: 'Tocca una casella per inserire «×» (esclusa), tocca ancora per piazzare «♛» (Corona), tocca di nuovo per svuotare.' },
+            { title: 'Nessun Contatto', text: 'Due corone non possono trovarsi sulla stessa riga, colonna o regione colorata, né toccarsi ortogonalmente o in diagonale.' },
+            { title: 'Auto-× Intelligente', text: 'Con «⚡ Auto-×» attivo, ogni volta che piazzi una Corona vengono escluse in automatico tutte le caselle incompatibili.' }
+        ],
+        tip: 'Cerca le regioni colorate più piccole o che occupano una sola riga/colonna: ti permettono di escludere subito intere righe o colonne!',
+        variants: 'Gioco 100% Single Player con griglie da 6×6 (Facile) fino a 9×9 (Estrema).'
+    },
     lexis: {
         title: 'LEXIS (Parola Segreta)',
         goal: 'Scopri la parola italiana segreta di 5 lettere prima di finire i tentativi!',
@@ -1829,7 +1868,7 @@ export function checkAchievements() {
     }
     if (newlyUnlocked.length > 0 && typeof AppCallbacks.onAchievementUnlocked === 'function') {
         newlyUnlocked.forEach((ach, idx) => {
-            setTimeout(() => AppCallbacks.onAchievementUnlocked(ach), idx * 2400);
+            setTimeout(() => AppCallbacks.onAchievementUnlocked(ach), 950 + idx * 2400);
         });
     }
     return newlyUnlocked;

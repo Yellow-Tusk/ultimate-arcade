@@ -325,7 +325,7 @@ export function sdkSelectCell(r, c) {
     if (!ArcadeState.isActive) return;
     const d = ArcadeState.data;
     d.selected = [r, c];
-    playSound('pop');
+    playSound('erase');
     renderSudoku();
 }
 
@@ -367,7 +367,7 @@ export function sdkClearCell() {
     d.board[r][c] = 0;
     d.notes[r][c] = [];
     if (d.errorsMap) delete d.errorsMap[`${r}-${c}`];
-    playSound('pop');
+    playSound('erase');
     renderSudoku();
     updateSudokuHUD();
 }
@@ -469,7 +469,7 @@ export function sdkInputDigit(digit) {
         playSound('merge');
         triggerVibe(20);
     } else {
-        playSound('pop');
+        playSound('place');
         triggerVibe(12);
     }
 
@@ -526,7 +526,7 @@ registerGame('sudoku', {
         d.mistakes = snap.mistakes;
         d.scores = snap.scores;
         ArcadeState.currentPlayer = snap.cp;
-        playSound('pop');
+        playSound('erase');
         renderSudoku();
         updateSudokuHUD();
     },

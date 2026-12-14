@@ -15,8 +15,9 @@ let _bgmAudioEl = null;
 let _bgmWavUri = null;
 
 const MOVE_SOUNDS = new Set([
-    'pop', 'drop', 'flip', 'merge', 'capture', 'miss',
-    'move-x', 'move-o', 'wall', 'vault'
+    'pop', 'place', 'erase', 'drop', 'flip', 'merge', 'capture', 'miss',
+    'move-x', 'move-o', 'wall', 'vault', 'check',
+    'victory', 'win', 'defeat', 'draw'
 ]);
 
 // =========================================================================
@@ -142,152 +143,106 @@ function synthNotesToWav(notes) {
     return encodeWavBase64(mix);
 }
 
-// Ogni suono ha più varianti armoniche o timbriche per evitare ripetitività!
+// Ogni tipo di azione ha un suo suono distintivo e deterministico (zero casualità).
 const SOUND_RECIPES = {
     unlock: [[{ wave: 'sine', f1: 440, f2: 440, dur: 0.01, vol: 0.0001, delay: 0 }]],
 
-    // Goccia cristallina / Marimba neon in scala pentatonica (4 varianti)
+    // Selezione casella / tap UI leggero e pulito
     pop: [
         [
-            { wave: 'fm', f1: 523, f2: 659, dur: 0.085, vol: 0.46, fmRatio: 2, fmDepth: 1.1, decay: 0.01 },
-            { wave: 'sine', f1: 1046, f2: 1046, dur: 0.05, vol: 0.16, delay: 0.005, decay: 0.02 }
-        ],
-        [
-            { wave: 'fm', f1: 587, f2: 740, dur: 0.085, vol: 0.46, fmRatio: 2, fmDepth: 1.1, decay: 0.01 },
-            { wave: 'sine', f1: 1174, f2: 1174, dur: 0.05, vol: 0.16, delay: 0.005, decay: 0.02 }
-        ],
-        [
-            { wave: 'fm', f1: 659, f2: 830, dur: 0.085, vol: 0.45, fmRatio: 2, fmDepth: 1.0, decay: 0.01 },
-            { wave: 'sine', f1: 1318, f2: 1318, dur: 0.05, vol: 0.15, delay: 0.005, decay: 0.02 }
-        ],
-        [
-            { wave: 'fm', f1: 494, f2: 622, dur: 0.085, vol: 0.46, fmRatio: 2, fmDepth: 1.15, decay: 0.01 },
-            { wave: 'sine', f1: 988, f2: 988, dur: 0.05, vol: 0.16, delay: 0.005, decay: 0.02 }
+            { wave: 'sine', f1: 680, f2: 880, dur: 0.052, vol: 0.34, attackMs: 2, decay: 0.012 },
+            { wave: 'sine', f1: 1360, f2: 1360, dur: 0.032, vol: 0.12, delay: 0.004, decay: 0.018 }
         ]
     ],
 
-    // Posizionamento tattile legno/vetro (usato in Battaglia Navale, Mancala, Domino)
+    // Piazzamento confermato (cifra esatta, corona ♛, tessera)
+    place: [
+        [
+            { wave: 'fm', f1: 587, f2: 880, dur: 0.10, vol: 0.44, fmRatio: 2, fmDepth: 0.9, decay: 0.012 },
+            { wave: 'sine', f1: 1174, f2: 1174, dur: 0.08, vol: 0.20, delay: 0.012, shimmer: 0.003, decay: 0.015 }
+        ]
+    ],
+
+    // Cancellazione / Undo (colpo morbido discendente)
+    erase: [
+        [
+            { wave: 'sine', f1: 460, f2: 220, dur: 0.075, vol: 0.34, attackMs: 2, decay: 0.015 },
+            { wave: 'noise', dur: 0.03, vol: 0.14, cutoff: 0.38, attackMs: 1, decay: 0.02 }
+        ]
+    ],
+
+    // Mossa Giocatore X (timbro brillante e deciso)
     'move-x': [
         [
-            { wave: 'fm', f1: 392, f2: 466, dur: 0.09, vol: 0.44, fmRatio: 3, fmDepth: 0.9, decay: 0.012 },
-            { wave: 'noise', dur: 0.025, vol: 0.16, cutoff: 0.35, attackMs: 1, decay: 0.02 }
-        ],
-        [
-            { wave: 'fm', f1: 440, f2: 523, dur: 0.09, vol: 0.44, fmRatio: 3, fmDepth: 0.9, decay: 0.012 },
-            { wave: 'noise', dur: 0.025, vol: 0.16, cutoff: 0.4, attackMs: 1, decay: 0.02 }
+            { wave: 'fm', f1: 440, f2: 554, dur: 0.09, vol: 0.45, fmRatio: 2, fmDepth: 1.25, decay: 0.012 },
+            { wave: 'noise', dur: 0.022, vol: 0.16, cutoff: 0.42, attackMs: 1, decay: 0.02 }
         ]
     ],
+
+    // Mossa Giocatore O / Avversario (timbro più caldo e grave)
     'move-o': [
         [
-            { wave: 'fm', f1: 349, f2: 415, dur: 0.09, vol: 0.44, fmRatio: 3, fmDepth: 0.9, decay: 0.012 },
-            { wave: 'noise', dur: 0.025, vol: 0.16, cutoff: 0.3, attackMs: 1, decay: 0.02 }
+            { wave: 'fm', f1: 330, f2: 392, dur: 0.095, vol: 0.45, fmRatio: 2, fmDepth: 1.15, decay: 0.012 },
+            { wave: 'noise', dur: 0.022, vol: 0.16, cutoff: 0.28, attackMs: 1, decay: 0.02 }
         ]
     ],
 
-    // Pedina che cade / rimbalza con corpo percussivo (Forza 4, Quarto!)
+    // Pedina che cade e rimbalza (Forza 4, Quarto!)
     drop: [
         [
-            { wave: 'triangle', f1: 310, f2: 110, dur: 0.11, vol: 0.52, attackMs: 2, decay: 0.01 },
-            { wave: 'noise', dur: 0.035, vol: 0.22, cutoff: 0.28, delay: 0.08, attackMs: 1, decay: 0.02 },
-            { wave: 'fm', f1: 220, f2: 280, dur: 0.07, vol: 0.32, delay: 0.09, fmRatio: 1.5, fmDepth: 0.8 }
-        ],
-        [
-            { wave: 'triangle', f1: 340, f2: 124, dur: 0.11, vol: 0.52, attackMs: 2, decay: 0.01 },
-            { wave: 'noise', dur: 0.035, vol: 0.22, cutoff: 0.32, delay: 0.08, attackMs: 1, decay: 0.02 },
-            { wave: 'fm', f1: 246, f2: 310, dur: 0.07, vol: 0.32, delay: 0.09, fmRatio: 1.5, fmDepth: 0.8 }
-        ],
-        [
-            { wave: 'triangle', f1: 285, f2: 102, dur: 0.11, vol: 0.52, attackMs: 2, decay: 0.01 },
-            { wave: 'noise', dur: 0.035, vol: 0.22, cutoff: 0.25, delay: 0.08, attackMs: 1, decay: 0.02 },
-            { wave: 'fm', f1: 196, f2: 255, dur: 0.07, vol: 0.32, delay: 0.09, fmRatio: 1.5, fmDepth: 0.8 }
+            { wave: 'triangle', f1: 340, f2: 102, dur: 0.11, vol: 0.54, attackMs: 2, decay: 0.01 },
+            { wave: 'noise', dur: 0.035, vol: 0.24, cutoff: 0.28, delay: 0.08, attackMs: 1, decay: 0.02 },
+            { wave: 'fm', f1: 210, f2: 270, dur: 0.075, vol: 0.34, delay: 0.09, fmRatio: 1.5, fmDepth: 0.85 }
         ]
     ],
 
-    // Muro Quoridor: colpo solido + risonanza neon
+    // Muro Quoridor: impatto pesante + blocco metallico
     wall: [
         [
             { wave: 'noise', dur: 0.055, vol: 0.34, cutoff: 0.22, attackMs: 1, decay: 0.015 },
-            { wave: 'triangle', f1: 185, f2: 88, dur: 0.13, vol: 0.5, attackMs: 2, decay: 0.01 },
-            { wave: 'fm', f1: 370, f2: 290, dur: 0.09, vol: 0.22, delay: 0.02, fmRatio: 2.5, fmDepth: 1.2 }
-        ],
-        [
-            { wave: 'noise', dur: 0.055, vol: 0.34, cutoff: 0.26, attackMs: 1, decay: 0.015 },
-            { wave: 'triangle', f1: 205, f2: 96, dur: 0.13, vol: 0.5, attackMs: 2, decay: 0.01 },
-            { wave: 'fm', f1: 410, f2: 320, dur: 0.09, vol: 0.22, delay: 0.02, fmRatio: 2.5, fmDepth: 1.2 }
+            { wave: 'triangle', f1: 175, f2: 76, dur: 0.13, vol: 0.52, attackMs: 2, decay: 0.01 },
+            { wave: 'fm', f1: 400, f2: 310, dur: 0.09, vol: 0.24, delay: 0.02, fmRatio: 2.5, fmDepth: 1.2 }
         ]
     ],
 
-    // Carta / Tessera girata con fruscio d'aria filtrato (3 varianti)
+    // Carta / Nota Matita / Segno × (fruscio breve + scatto acuto)
     flip: [
         [
-            { wave: 'noise', dur: 0.045, vol: 0.28, cutoff: 0.62, attackMs: 2, decay: 0.015 },
-            { wave: 'sine', f1: 540, f2: 860, dur: 0.065, vol: 0.34, delay: 0.01, decay: 0.02 }
-        ],
-        [
-            { wave: 'noise', dur: 0.045, vol: 0.28, cutoff: 0.68, attackMs: 2, decay: 0.015 },
-            { wave: 'sine', f1: 600, f2: 940, dur: 0.065, vol: 0.34, delay: 0.01, decay: 0.02 }
-        ],
-        [
-            { wave: 'noise', dur: 0.045, vol: 0.28, cutoff: 0.56, attackMs: 2, decay: 0.015 },
-            { wave: 'sine', f1: 490, f2: 780, dur: 0.065, vol: 0.34, delay: 0.01, decay: 0.02 }
+            { wave: 'noise', dur: 0.042, vol: 0.26, cutoff: 0.68, attackMs: 2, decay: 0.015 },
+            { wave: 'sine', f1: 580, f2: 920, dur: 0.055, vol: 0.30, delay: 0.008, decay: 0.02 }
         ]
     ],
 
-    // Acqua / Colpo a vuoto (sonar morbido + spruzzo filtrato, 2 varianti)
+    // Acqua / Colpo a vuoto (sonar discendente + spruzzo)
     miss: [
         [
-            { wave: 'sine', f1: 310, f2: 145, dur: 0.14, vol: 0.42, decay: 0.012 },
-            { wave: 'noise', dur: 0.14, vol: 0.24, cutoff: 0.2, delay: 0.03, attackMs: 8, decay: 0.02 }
-        ],
-        [
-            { wave: 'sine', f1: 280, f2: 130, dur: 0.14, vol: 0.42, decay: 0.012 },
-            { wave: 'noise', dur: 0.14, vol: 0.24, cutoff: 0.17, delay: 0.03, attackMs: 8, decay: 0.02 }
+            { wave: 'sine', f1: 360, f2: 140, dur: 0.14, vol: 0.42, decay: 0.012 },
+            { wave: 'noise', dur: 0.14, vol: 0.25, cutoff: 0.18, delay: 0.03, attackMs: 8, decay: 0.02 }
         ]
     ],
 
-    // Cattura / Salto / Colpo a segno (3 varianti)
+    // Cattura / Salto / Colpo a segno (impatto + squillo netto)
     capture: [
         [
-            { wave: 'fm', f1: 340, f2: 180, dur: 0.09, vol: 0.42, fmRatio: 1.5, fmDepth: 1.8, decay: 0.015 },
-            { wave: 'fm', f1: 587, f2: 880, dur: 0.13, vol: 0.44, delay: 0.045, fmRatio: 2, fmDepth: 1.2, shimmer: 0.004 }
-        ],
-        [
-            { wave: 'fm', f1: 370, f2: 195, dur: 0.09, vol: 0.42, fmRatio: 1.5, fmDepth: 1.8, decay: 0.015 },
-            { wave: 'fm', f1: 659, f2: 988, dur: 0.13, vol: 0.44, delay: 0.045, fmRatio: 2, fmDepth: 1.2, shimmer: 0.004 }
-        ],
-        [
-            { wave: 'fm', f1: 311, f2: 165, dur: 0.09, vol: 0.42, fmRatio: 1.5, fmDepth: 1.8, decay: 0.015 },
-            { wave: 'fm', f1: 523, f2: 784, dur: 0.13, vol: 0.44, delay: 0.045, fmRatio: 2, fmDepth: 1.2, shimmer: 0.004 }
+            { wave: 'fm', f1: 320, f2: 155, dur: 0.085, vol: 0.44, fmRatio: 1.5, fmDepth: 1.8, decay: 0.015 },
+            { wave: 'fm', f1: 620, f2: 930, dur: 0.13, vol: 0.46, delay: 0.045, fmRatio: 2, fmDepth: 1.2, shimmer: 0.004 }
         ]
     ],
 
-    // Esplosione / Bomba / Buco Nero / Affondata: sub-bass + crackle filtrato + sweep
+    // Esplosione / Bomba / Buco Nero / Affondata
     explode: [
         [
-            { wave: 'sine', f1: 120, f2: 34, dur: 0.36, vol: 0.62, attackMs: 3, decay: 0.008 },
+            { wave: 'sine', f1: 125, f2: 32, dur: 0.36, vol: 0.62, attackMs: 3, decay: 0.008 },
             { wave: 'noise', dur: 0.34, vol: 0.48, cutoff: 0.32, attackMs: 2, decay: 0.01 },
-            { wave: 'sawtooth', f1: 170, f2: 46, dur: 0.24, vol: 0.28, delay: 0.02, decay: 0.015 }
-        ],
-        [
-            { wave: 'sine', f1: 135, f2: 38, dur: 0.36, vol: 0.62, attackMs: 3, decay: 0.008 },
-            { wave: 'noise', dur: 0.34, vol: 0.48, cutoff: 0.38, attackMs: 2, decay: 0.01 },
-            { wave: 'sawtooth', f1: 190, f2: 52, dur: 0.24, vol: 0.28, delay: 0.02, decay: 0.015 }
+            { wave: 'sawtooth', f1: 175, f2: 44, dur: 0.24, vol: 0.28, delay: 0.02, decay: 0.015 }
         ]
     ],
 
-    // Fusione cristallina (2048, doppia chiusura Punti & Linee, 3 varianti)
+    // Fusione / Completamento riga-colonna-gabbia (accordo cristallino)
     merge: [
         [
             { wave: 'fm', f1: 523, f2: 784, dur: 0.11, vol: 0.42, fmRatio: 2, fmDepth: 0.9, shimmer: 0.003 },
-            { wave: 'sine', f1: 1046, f2: 1174, dur: 0.14, vol: 0.32, delay: 0.04, decay: 0.015 }
-        ],
-        [
-            { wave: 'fm', f1: 587, f2: 880, dur: 0.11, vol: 0.42, fmRatio: 2, fmDepth: 0.9, shimmer: 0.003 },
-            { wave: 'sine', f1: 1174, f2: 1318, dur: 0.14, vol: 0.32, delay: 0.04, decay: 0.015 }
-        ],
-        [
-            { wave: 'fm', f1: 659, f2: 988, dur: 0.11, vol: 0.42, fmRatio: 2, fmDepth: 0.9, shimmer: 0.003 },
-            { wave: 'sine', f1: 1318, f2: 1568, dur: 0.14, vol: 0.32, delay: 0.04, decay: 0.015 }
+            { wave: 'sine', f1: 1046, f2: 1318, dur: 0.14, vol: 0.32, delay: 0.04, decay: 0.015 }
         ]
     ],
 
@@ -303,14 +258,9 @@ const SOUND_RECIPES = {
     // Piccola vittoria / Punto / Conferma importante
     'win-small': [
         [
-            { wave: 'fm', f1: 523, f2: 523, dur: 0.12, vol: 0.42, fmRatio: 2, fmDepth: 0.8, delay: 0 },
-            { wave: 'fm', f1: 659, f2: 659, dur: 0.12, vol: 0.42, fmRatio: 2, fmDepth: 0.8, delay: 0.065 },
+            { wave: 'fm', f1: 523, f2: 523, dur: 0.11, vol: 0.42, fmRatio: 2, fmDepth: 0.8, delay: 0 },
+            { wave: 'fm', f1: 659, f2: 659, dur: 0.11, vol: 0.42, fmRatio: 2, fmDepth: 0.8, delay: 0.065 },
             { wave: 'sine', f1: 988, f2: 1046, dur: 0.24, vol: 0.44, delay: 0.13, shimmer: 0.005, decay: 0.012 }
-        ],
-        [
-            { wave: 'fm', f1: 587, f2: 587, dur: 0.12, vol: 0.42, fmRatio: 2, fmDepth: 0.8, delay: 0 },
-            { wave: 'fm', f1: 740, f2: 740, dur: 0.12, vol: 0.42, fmRatio: 2, fmDepth: 0.8, delay: 0.065 },
-            { wave: 'sine', f1: 1108, f2: 1174, dur: 0.24, vol: 0.44, delay: 0.13, shimmer: 0.005, decay: 0.012 }
         ]
     ],
 
@@ -335,23 +285,62 @@ const SOUND_RECIPES = {
         ]
     ],
 
-    // Vittoria finale: fanfara armonica con accordo finale brillante
-    victory: [
+    // Scacco negli Scacchi: doppio squillo metallico d'allarme
+    check: [
         [
-            { wave: 'triangle', f1: 440, f2: 440, dur: 0.14, vol: 0.44, shimmer: 0.004, delay: 0 },
-            { wave: 'triangle', f1: 554, f2: 554, dur: 0.14, vol: 0.44, shimmer: 0.004, delay: 0.085 },
-            { wave: 'triangle', f1: 659, f2: 659, dur: 0.16, vol: 0.46, shimmer: 0.004, delay: 0.17 },
-            { wave: 'fm', f1: 880, f2: 880, dur: 0.44, vol: 0.46, fmRatio: 2, fmDepth: 0.6, shimmer: 0.006, delay: 0.26, decay: 0.01 },
-            { wave: 'sine', f1: 1108, f2: 1108, dur: 0.4, vol: 0.24, delay: 0.28, shimmer: 0.005, decay: 0.012 },
-            { wave: 'sine', f1: 1318, f2: 1318, dur: 0.4, vol: 0.22, delay: 0.30, shimmer: 0.005, decay: 0.012 }
+            { wave: 'fm', f1: 784, f2: 659, dur: 0.10, vol: 0.48, fmRatio: 3.5, fmDepth: 1.8, decay: 0.012 },
+            { wave: 'fm', f1: 1174, f2: 988, dur: 0.18, vol: 0.50, delay: 0.085, fmRatio: 3, fmDepth: 1.5, shimmer: 0.005, decay: 0.01 },
+            { wave: 'noise', dur: 0.025, vol: 0.22, cutoff: 0.72, attackMs: 1, decay: 0.01 }
         ]
     ],
 
-    // Errore morbido (doppio colpetto sordo, non fastidioso)
+    // Vittoria finale: fanfara armonica con accordo finale brillante
+    victory: [
+        [
+            { wave: 'triangle', f1: 440, f2: 440, dur: 0.14, vol: 0.50, shimmer: 0.004, delay: 0 },
+            { wave: 'triangle', f1: 554, f2: 554, dur: 0.14, vol: 0.50, shimmer: 0.004, delay: 0.085 },
+            { wave: 'triangle', f1: 659, f2: 659, dur: 0.16, vol: 0.52, shimmer: 0.004, delay: 0.17 },
+            { wave: 'fm', f1: 880, f2: 880, dur: 0.48, vol: 0.52, fmRatio: 2, fmDepth: 0.6, shimmer: 0.006, delay: 0.26, decay: 0.01 },
+            { wave: 'sine', f1: 1108, f2: 1108, dur: 0.44, vol: 0.28, delay: 0.28, shimmer: 0.005, decay: 0.012 },
+            { wave: 'sine', f1: 1318, f2: 1318, dur: 0.44, vol: 0.26, delay: 0.30, shimmer: 0.005, decay: 0.012 }
+        ]
+    ],
+
+    // Alias 'win' -> stessa fanfara di victory
+    win: [
+        [
+            { wave: 'triangle', f1: 440, f2: 440, dur: 0.14, vol: 0.50, shimmer: 0.004, delay: 0 },
+            { wave: 'triangle', f1: 554, f2: 554, dur: 0.14, vol: 0.50, shimmer: 0.004, delay: 0.085 },
+            { wave: 'triangle', f1: 659, f2: 659, dur: 0.16, vol: 0.52, shimmer: 0.004, delay: 0.17 },
+            { wave: 'fm', f1: 880, f2: 880, dur: 0.48, vol: 0.52, fmRatio: 2, fmDepth: 0.6, shimmer: 0.006, delay: 0.26, decay: 0.01 },
+            { wave: 'sine', f1: 1108, f2: 1108, dur: 0.44, vol: 0.28, delay: 0.28, shimmer: 0.005, decay: 0.012 },
+            { wave: 'sine', f1: 1318, f2: 1318, dur: 0.44, vol: 0.26, delay: 0.30, shimmer: 0.005, decay: 0.012 }
+        ]
+    ],
+
+    // Sconfitta / Game Over: cadenza discendente drammatica ben distinta da error
+    defeat: [
+        [
+            { wave: 'triangle', f1: 392, f2: 370, dur: 0.15, vol: 0.46, delay: 0, decay: 0.02 },
+            { wave: 'triangle', f1: 349, f2: 330, dur: 0.15, vol: 0.46, delay: 0.13, decay: 0.02 },
+            { wave: 'triangle', f1: 311, f2: 294, dur: 0.16, vol: 0.46, delay: 0.26, decay: 0.02 },
+            { wave: 'sawtooth', f1: 220, f2: 146, dur: 0.42, vol: 0.36, delay: 0.40, shimmer: 0.005, decay: 0.01 }
+        ]
+    ],
+
+    // Pareggio / Patta: risoluzione neutra a due note
+    draw: [
+        [
+            { wave: 'triangle', f1: 440, f2: 440, dur: 0.13, vol: 0.42, delay: 0, decay: 0.02 },
+            { wave: 'triangle', f1: 440, f2: 392, dur: 0.26, vol: 0.42, delay: 0.13, decay: 0.015 }
+        ]
+    ],
+
+    // Errore morbido (doppio colpetto sordo, chiaramente negativo)
     error: [
         [
-            { wave: 'triangle', f1: 165, f2: 115, dur: 0.09, vol: 0.38, attackMs: 2, decay: 0.02 },
-            { wave: 'triangle', f1: 130, f2: 88, dur: 0.12, vol: 0.36, delay: 0.075, attackMs: 2, decay: 0.015 }
+            { wave: 'triangle', f1: 175, f2: 115, dur: 0.09, vol: 0.38, attackMs: 2, decay: 0.02 },
+            { wave: 'triangle', f1: 135, f2: 85, dur: 0.12, vol: 0.36, delay: 0.075, attackMs: 2, decay: 0.015 }
         ]
     ]
 };
@@ -359,12 +348,7 @@ const SOUND_RECIPES = {
 function pickRecipeVariant(type) {
     const list = SOUND_RECIPES[type];
     if (!Array.isArray(list) || list.length === 0) return null;
-    if (list.length === 1) return { key: `${type}#0`, notes: list[0] };
-    const prev = _lastVariantIdx[type] ?? -1;
-    let idx = Math.floor(Math.random() * list.length);
-    if (idx === prev) idx = (idx + 1) % list.length;
-    _lastVariantIdx[type] = idx;
-    return { key: `${type}#${idx}`, notes: list[idx] };
+    return { key: `${type}#0`, notes: list[0] };
 }
 
 function getWavUri(type) {
@@ -412,7 +396,7 @@ export function loadAudioSettings() {
     } catch (e) {}
     ensureAudioPool();
     // Pre-genera i suoni più frequenti
-    ['unlock', 'pop', 'flip', 'win-small', 'victory', 'error'].forEach(getWavUri);
+    ['unlock', 'pop', 'place', 'erase', 'flip', 'move-x', 'move-o', 'check', 'win-small', 'victory', 'defeat', 'draw', 'error'].forEach(getWavUri);
     updateAudioUI();
     bindGlobalAudioUnlock();
 }
@@ -704,10 +688,8 @@ export function bindGlobalAudioUnlock() {
     }
 }
 
-export function triggerVibe(ms = 35) {
-    try {
-        if (vibeEnabled && navigator.vibrate) navigator.vibrate(ms);
-    } catch (e) {}
+export function triggerVibe() {
+    // Vibrazione tattile disabilitata globalmente
 }
 
 function playWebAudioFallback(type, prePickedNotes = null) {
@@ -791,15 +773,6 @@ export function playSound(type) {
     playWebAudioFallback(type, res.notes);
 }
 
-export function testAudioNow() {
-    if (audioMode === 'mute') setAudioMode('full');
-    if (audioVolume < 0.2) setAudioVolume(80);
-    _poolUnlocked = false;
-    initAudio();
-    playSound('win-small');
-    triggerVibe([20, 30, 40]);
-}
-
 export function setAudioMode(mode) {
     if (!['full', 'moves', 'mute'].includes(mode)) return;
     audioMode = mode;
@@ -824,15 +797,6 @@ export function setAudioVolume(val) {
 export function stepAudioVolume(delta) {
     const cur = Math.round(audioVolume * 100);
     setAudioVolume(Math.max(0, Math.min(100, cur + (Number(delta) || 0))));
-}
-
-export function toggleVibration() {
-    const el = document.getElementById('vibe-toggle');
-    vibeEnabled = el ? el.checked : true;
-    try { localStorage.setItem('tris2_vibe', vibeEnabled ? '1' : '0'); } catch (e) {}
-    updateAudioUI();
-    if (vibeEnabled) triggerVibe(30);
-    playSound('pop');
 }
 
 export function toggleBgm() {

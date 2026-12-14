@@ -781,19 +781,21 @@ export function executeChessMove(mv) {
     const oppMoves = getLegalChessMoves(d, opp);
     const oppInCheck = isChessInCheck(d.board, opp);
 
-    if (oppInCheck) {
-        playSound('win-small');
+    if (oppInCheck && oppMoves.length > 0) {
+        playSound('check');
         triggerVibe(28);
-        if (oppMoves.length > 0) showFloatingScoreBadge('⚔️ SCACCO!', mover === 'X' ? 'cyan' : 'fuchsia');
-    } else if (res.captured) {
-        playSound('capture');
-        triggerVibe(22);
-    } else if (mv.castle) {
-        playSound('wall');
-        triggerVibe(18);
-    } else {
-        playSound('move-x');
-        triggerVibe(12);
+        showFloatingScoreBadge('⚔️ SCACCO!', mover === 'X' ? 'cyan' : 'fuchsia');
+    } else if (oppMoves.length > 0) {
+        if (res.captured) {
+            playSound('capture');
+            triggerVibe(22);
+        } else if (mv.castle) {
+            playSound('wall');
+            triggerVibe(18);
+        } else {
+            playSound('move-x');
+            triggerVibe(12);
+        }
     }
 
     // 1. Scacco Matto o Stallo

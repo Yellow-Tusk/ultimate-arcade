@@ -1448,7 +1448,7 @@ function endGameVisuals(r, oppEloParam = null, customSub = null) {
         playSound('victory'); triggerVibe(80);
         if (window.confetti) window.confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: [r==='X'?'#22d3ee':'#e879f9', '#fbbf24', '#ffffff'] });
     } else if (GameState.mode !== 'spectator') {
-        playSound('error');
+        playSound(r === 'D' ? 'draw' : 'defeat');
     }
 
     const quoteBox = document.getElementById('campaign-end-quote-box');

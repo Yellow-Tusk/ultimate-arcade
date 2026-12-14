@@ -101,7 +101,7 @@ export function showFloatingScoreBadge(text, tone = 'amber') {
 const SCORE_GAMES = new Set([
     'othello', 'dots', 'mancala', 'briscola', 'scopa', 'domino',
     'yahtzee', 'blackjack', 'game2048', 'lexis', 'viper', 'spark', 'breaker', 'memory',
-    'backgammon', 'battleship', 'checkers', 'chess', 'quoridor', 'mastermind', 'sudoku', 'uno'
+    'backgammon', 'battleship', 'checkers', 'chess', 'quoridor', 'mastermind', 'sudoku', 'matrixkiller', 'crown', 'uno'
 ]);
 
 export function updateHintButton() {
@@ -299,8 +299,8 @@ export function finishArcadeGame(resultCode, headline, subtext, extraInfo = '') 
                 colors: [resultCode === 'O' ? '#e879f9' : '#22d3ee', '#fbbf24', '#ffffff']
             });
         }
-    } else {
-        playSound('error');
+    } else if (ArcadeState.mode !== 'spectator') {
+        playSound(resultCode === 'D' ? 'draw' : 'defeat');
     }
 
     const quoteBox = document.getElementById('campaign-end-quote-box');
