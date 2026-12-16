@@ -1,6 +1,6 @@
 // =========================================================================
 // ULTIMATE ARCADE — 30-LEVEL STORYBOARDS (5 CHAPTERS × 6 MISSIONS)
-// FOR ALL 20 ARCADE GAMES
+// FOR ALL 29 ARCADE GAMES
 // =========================================================================
 
 function build30Levels(cfg) {

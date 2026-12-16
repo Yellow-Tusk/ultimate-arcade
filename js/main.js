@@ -12,7 +12,7 @@ import {
 } from './core/audio.js';
 import {
     fb, initFirebase, startGlobalPresence, loginGoogleMain, logoutGoogle, loginAnon,
-    updateDbUserStats, showLeaderboard
+    updateDbUserStats, showLeaderboard, switchLeaderboardMode
 } from './core/firebase.js';
 import { confirmPassDevice, handleGlobalHint } from './core/arcade-engine.js';
 import {
@@ -106,6 +106,7 @@ Object.assign(window, {
     showSettings,
     showStatsModal,
     showLeaderboard,
+    switchLeaderboardMode,
     showAchievementsModal,
     showAlert,
     closeAlert,
@@ -190,7 +191,7 @@ Object.assign(window, {
 // =========================================================================
 // PWA AUTO-UPDATE DETECTION + PULSANTE "AGGIORNA"
 // =========================================================================
-const APP_VERSION = 'v1.58';
+const APP_VERSION = 'v1.59';
 const SEEN_VERSION_KEY = 'ua_seen_version';
 let _swRegistration = null;
 let _updateReloading = false;

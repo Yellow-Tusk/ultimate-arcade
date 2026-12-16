@@ -480,16 +480,37 @@ export async function updateDbUserStats() {
             eloByGame: cleanEloByGame,
             stats: cleanStats,
             updatedAt: Date.now()
-        });
+        }, { merge: true });
     } catch (e) {}
 }
 
-export async function showLeaderboard(gameIdParam = null) {
+let _lbGame = 'tris';
+let _lbMode = 'online';
+
+export function switchLeaderboardMode(mode) {
+    return showLeaderboard(_lbGame, mode === 'local' ? 'local' : 'online');
+}
+
+export async function showLeaderboard(gameIdParam = null, modeParam = null) {
     AppNav.lastMenuOrigin = AppNav.activeSection;
     const targetGame = (gameIdParam && GAME_CATALOG[gameIdParam])
         ? gameIdParam
         : ((AppNav.activeSection && AppNav.activeSection !== 'hub' && GAME_CATALOG[AppNav.activeSection]) ? AppNav.activeSection : 'tris');
+    _lbGame = targetGame;
+    if (modeParam === 'online' || modeParam === 'local') _lbMode = modeParam;
+    const isOnlineMode = _lbMode === 'online';
     const meta = GAME_CATALOG[targetGame] || GAME_CATALOG.tris;
+
+    const tabOn = document.getElementById('lb-tab-online');
+    const tabLoc = document.getElementById('lb-tab-local');
+    if (tabOn && tabLoc) {
+        tabOn.className = isOnlineMode
+            ? 'px-3 py-1 rounded-full text-xs font-bold border border-emerald-400/60 bg-emerald-500/20 text-emerald-300 transition-all'
+            : 'px-3 py-1 rounded-full text-xs font-bold border border-slate-600/40 text-slate-400 hover:text-slate-200 transition-all';
+        tabLoc.className = !isOnlineMode
+            ? 'px-3 py-1 rounded-full text-xs font-bold border border-cyan-400/60 bg-cyan-500/20 text-cyan-300 transition-all'
+            : 'px-3 py-1 rounded-full text-xs font-bold border border-slate-600/40 text-slate-400 hover:text-slate-200 transition-all';
+    }
 
     if (!await initFirebase()) return;
     if (AppCallbacks.hideAllMenus) AppCallbacks.hideAllMenus();
@@ -502,22 +523,28 @@ export async function showLeaderboard(gameIdParam = null) {
     list.innerHTML = "Caricamento...";
 
     const myLocalElo = getGameElo(targetGame);
-    if (myLocalElo > 0) {
+    if (!isOnlineMode && myLocalElo > 0) {
         await updateDbUserStats().catch(() => {});
     }
 
     const extractElo = (u) => {
+        if (isOnlineMode) {
+            if (u && u.onlineEloByGame && typeof u.onlineEloByGame[targetGame] === 'number') return Math.round(u.onlineEloByGame[targetGame]);
+            return 0;
+        }
         if (u && u.eloByGame && typeof u.eloByGame[targetGame] === 'number') return Math.round(u.eloByGame[targetGame]);
         if (u && u.stats && u.stats.eloByGame && typeof u.stats.eloByGame[targetGame] === 'number') return Math.round(u.stats.eloByGame[targetGame]);
         return 0;
     };
+
+    const orderField = isOnlineMode ? `onlineEloByGame.${targetGame}` : `eloByGame.${targetGame}`;
 
     try {
         const byUid = new Map();
         try {
             const q = fb.query(
                 fb.collection(fb.db, 'artifacts', APP_ID, 'public', 'data', 'users'),
-                fb.orderBy(`eloByGame.${targetGame}`, 'desc'),
+                fb.orderBy(orderField, 'desc'),
                 fb.limit(15)
             );
             const snaps = await fb.getDocs(q);
@@ -541,9 +568,9 @@ export async function showLeaderboard(gameIdParam = null) {
             });
         }
 
-        // Garantisce che il proprio ELO locale appena conquistato compaia SEMPRE subito!
+        // In modalità Locale garantisce che il proprio ELO locale compaia subito; in Online mostra solo ELO verificato dal server
         const myUid = fb.currentUser?.uid || 'local-self';
-        if (myLocalElo > 0) {
+        if (!isOnlineMode && myLocalElo > 0) {
             const rawName = getPlayerName(fb.currentUser);
             const selfName = (rawName && rawName !== 'Giocatore')
                 ? rawName
@@ -587,7 +614,11 @@ export async function showLeaderboard(gameIdParam = null) {
             row.appendChild(right);
             list.appendChild(row);
         });
-        if (list.innerHTML === "") list.innerHTML = `<p class="opacity-60 text-center py-4 text-xs">Nessun giocatore ancora classificato in ${meta.short}. Gioca Online o contro l'IA Difficile per entrare in classifica!</p>`;
+        if (list.innerHTML === "") {
+            list.innerHTML = isOnlineMode
+                ? `<p class="opacity-60 text-center py-4 text-xs">Nessun giocatore ancora classificato Online in ${meta.short}. Gioca una partita Online per ottenere l'ELO verificato!</p>`
+                : `<p class="opacity-60 text-center py-4 text-xs">Nessun giocatore ancora classificato in ${meta.short}. Gioca Online o contro l'IA Difficile per entrare in classifica!</p>`;
+        }
     } catch (e) {
         list.innerHTML = '<p class="opacity-70 text-center py-4 text-xs">Classifica temporaneamente non disponibile, riprova tra poco.</p>';
     }

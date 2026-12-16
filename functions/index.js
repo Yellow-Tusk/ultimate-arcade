@@ -868,10 +868,97 @@ function initMastermindServerState(rules = {}, starter = 'X') {
     return { currentPlayer: starter, pub: buildMastermindPub(secret, false), secret };
 }
 
+function clampElo(val) {
+    return Math.max(100, Math.min(5000, Math.round(Number(val) || 1200)));
+}
+
+async function settleOnlineEloForRoom(code) {
+    return await db.runTransaction(async (tx) => {
+        const rSnap = await tx.get(roomRef(code));
+        if (!rSnap.exists) return null;
+        const room = rSnap.data();
+        if (room.status !== 'finished') return null;
+
+        const round = Number(room.rematchCount || 0);
+        if (room.eloSettledRound === round) return null;
+
+        const winner = room.winner;
+        if (!['X', 'O', 'D'].includes(winner)) return null;
+        if (room.players?.P3 || room.players?.P4) return null;
+
+        const uidX = room.players?.X?.uid;
+        const uidO = room.players?.O?.uid;
+        if (!uidX || !uidO || uidX === uidO) return null;
+
+        const gameType = String(room.gameType || 'tris');
+        const userRefX = db.doc(`artifacts/${APP_ID}/public/data/users/${uidX}`);
+        const userRefO = db.doc(`artifacts/${APP_ID}/public/data/users/${uidO}`);
+        const [uSnapX, uSnapO] = await Promise.all([tx.get(userRefX), tx.get(userRefO)]);
+
+        const uDataX = uSnapX.exists ? (uSnapX.data() || {}) : {};
+        const uDataO = uSnapO.exists ? (uSnapO.data() || {}) : {};
+
+        const mapX = (uDataX.onlineEloByGame && typeof uDataX.onlineEloByGame === 'object') ? { ...uDataX.onlineEloByGame } : {};
+        const mapO = (uDataO.onlineEloByGame && typeof uDataO.onlineEloByGame === 'object') ? { ...uDataO.onlineEloByGame } : {};
+
+        const curX = typeof mapX[gameType] === 'number' ? clampElo(mapX[gameType]) : 1200;
+        const curO = typeof mapO[gameType] === 'number' ? clampElo(mapO[gameType]) : 1200;
+
+        const expX = 1 / (1 + Math.pow(10, (curO - curX) / 400));
+        const scoreX = winner === 'X' ? 1 : (winner === 'D' ? 0.5 : 0);
+        const newX = clampElo(curX + 32 * (scoreX - expX));
+        const newO = clampElo(curO + 32 * ((1 - scoreX) - (1 - expX)));
+
+        mapX[gameType] = newX;
+        mapO[gameType] = newO;
+
+        const maxElo = (m) => Math.max(0, ...Object.values(m).map(v => Number(v) || 0));
+        const patchUser = (uSnap, uData, uid, map, won) => {
+            const patch = {
+                onlineEloByGame: map,
+                onlineElo: maxElo(map),
+                onlineWins: Math.max(0, Math.min(1000000, (Number(uData.onlineWins) || 0) + (won ? 1 : 0)))
+            };
+            if (!uSnap.exists) {
+                patch.name = `Player-${String(uid).slice(0, 4).toUpperCase()}`;
+                patch.elo = 0;
+                patch.wins = 0;
+                patch.stats = {};
+            }
+            return patch;
+        };
+
+        tx.set(userRefX, patchUser(uSnapX, uDataX, uidX, mapX, winner === 'X'), { merge: true });
+        tx.set(userRefO, patchUser(uSnapO, uDataO, uidO, mapO, winner === 'O'), { merge: true });
+
+        const eloDelta = { X: newX - curX, O: newO - curO };
+        tx.update(roomRef(code), { eloSettledRound: round, eloDelta });
+        return { gameType, elo: { X: newX, O: newO }, delta: eloDelta };
+    });
+}
+
 // =========================================================================
 // MAIN CALLABLE CLOUD FUNCTION: onlineAction
 // =========================================================================
 export const onlineAction = onCall({ region: 'europe-west1', cors: true, maxInstances: 40, concurrency: 80 }, async (request) => {
+    const result = await handleOnlineAction(request);
+    const body = request.data || {};
+    const action = String(body.action || '');
+    const code = String(body.code || '').trim().toUpperCase();
+    if (code && /^[A-Z0-9]{3,16}$/.test(code) && action !== 'createRoom' && action !== 'rematch') {
+        try {
+            const settled = await settleOnlineEloForRoom(code);
+            if (settled && result && typeof result === 'object') {
+                result.onlineElo = settled;
+            }
+        } catch (err) {
+            console.error('settleOnlineEloForRoom error:', err);
+        }
+    }
+    return result;
+});
+
+async function handleOnlineAction(request) {
     if (!request.auth || !request.auth.uid) {
         throw new HttpsError('unauthenticated', 'Devi essere autenticato per giocare online.');
     }
@@ -2501,4 +2588,4 @@ export const onlineAction = onCall({ region: 'europe-west1', cors: true, maxInst
     }
 
     throw new HttpsError('invalid-argument', `Azione sconosciuta: ${action}`);
-});
+}

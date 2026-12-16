@@ -20,6 +20,43 @@ const DIRS_TO_COPY = [
     'js'
 ];
 
+const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
+const appVer = `v${String(pkg.version || '1.0.0').replace(/\.0$/, '')}`;
+
+function listJsFiles(subdir) {
+    const dir = path.join(rootDir, 'js', subdir);
+    if (!fs.existsSync(dir)) return [];
+    return fs.readdirSync(dir)
+        .filter((f) => f.endsWith('.js'))
+        .sort()
+        .map((f) => `./js/${subdir}/${f}`);
+}
+
+function syncServiceWorkerAssets() {
+    const swPath = path.join(rootDir, 'sw.js');
+    if (!fs.existsSync(swPath)) return;
+    const swSrc = fs.readFileSync(swPath, 'utf8');
+    const assets = [
+        './',
+        './index.html',
+        `./style.css?v=${appVer}`,
+        `./js/main.js?v=${appVer}`,
+        ...listJsFiles('vendor'),
+        './manifest.json?v=29',
+        ...listJsFiles('core'),
+        ...listJsFiles('games'),
+        './192.png',
+        './512.png'
+    ];
+    const block = `const ASSETS_TO_CACHE = [\n${assets.map((a) => `  '${a}'`).join(',\n')}\n];`;
+    const updated = swSrc.replace(/const ASSETS_TO_CACHE = \[[\s\S]*?\];/, block);
+    if (updated !== swSrc) {
+        fs.writeFileSync(swPath, updated, 'utf8');
+    }
+}
+
+syncServiceWorkerAssets();
+
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
 

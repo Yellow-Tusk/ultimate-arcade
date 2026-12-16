@@ -24,7 +24,7 @@
     <script src="js/vendor/confetti.min.js" defer></script>
     <script src="js/vendor/lucide.min.js" defer></script>
     
-    <link rel="stylesheet" href="style.css?v=1.58">
+    <link rel="stylesheet" href="style.css?v=1.59">
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start p-2 sm:p-4 relative console-bg">
 
@@ -630,7 +630,7 @@
                 <p id="share-app-copied-msg" class="hidden text-[10px] text-emerald-400 font-bold mt-1.5">✓ Link copiato negli appunti!</p>
             </div>
             <div class="mb-4 pt-3 border-t flex items-center justify-between gap-2" style="border-color: var(--border-color);">
-                <span class="text-[11px] opacity-75">Versione <strong id="app-version-label" class="font-mono text-cyan-400">v1.58</strong></span>
+                <span class="text-[11px] opacity-75">Versione <strong id="app-version-label" class="font-mono text-cyan-400">v1.59</strong></span>
                 <button type="button" id="btn-check-update" onclick="checkForAppUpdates(true)" class="px-3 py-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-cyan-400 text-[11px] font-bold flex items-center gap-1.5 active:scale-95 whitespace-nowrap">
                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5 shrink-0"></i> Controlla aggiornamenti
                 </button>
@@ -643,7 +643,11 @@
     <div id="leaderboard-modal" class="fixed inset-0 z-[60] hidden flex flex-col items-center justify-center modal-glass">
         <div class="p-6 rounded-xl border max-w-sm w-full mx-4 relative" style="background-color: var(--bg-cell); border-color: var(--border-color);">
             <button type="button" onclick="returnFromSubModal()" class="absolute top-4 left-4 top-icon-btn z-20" title="Indietro" aria-label="Indietro"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
-            <h3 class="text-2xl font-bold mb-4 text-center text-amber-500 mt-1 px-10 flex justify-center items-center gap-2"><i data-lucide="trophy" class="w-6 h-6 shrink-0"></i> <span id="leaderboard-modal-title">Top 10</span></h3>
+            <h3 class="text-2xl font-bold mb-2.5 text-center text-amber-500 mt-1 px-10 flex justify-center items-center gap-2"><i data-lucide="trophy" class="w-6 h-6 shrink-0"></i> <span id="leaderboard-modal-title">Top 10</span></h3>
+            <div class="flex items-center justify-center gap-1.5 mb-3">
+                <button type="button" id="lb-tab-online" onclick="switchLeaderboardMode('online')" class="px-3 py-1 rounded-full text-xs font-bold border border-emerald-400/60 bg-emerald-500/20 text-emerald-300 transition-all">Online Verificato</button>
+                <button type="button" id="lb-tab-local" onclick="switchLeaderboardMode('local')" class="px-3 py-1 rounded-full text-xs font-bold border border-slate-600/40 text-slate-400 hover:text-slate-200 transition-all">Locale / IA</button>
+            </div>
             <div id="leaderboard-list" class="space-y-2.5 mb-4 text-sm">Caricamento...</div>
         </div>
     </div>
@@ -777,6 +781,6 @@
     </div>
 
     <!-- Entry Point Modulare ES Modules -->
-    <script type="module" src="js/main.js?v=1.58"></script>
+    <script type="module" src="js/main.js?v=1.59"></script>
 </body>
 </html>

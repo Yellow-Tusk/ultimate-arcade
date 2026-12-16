@@ -16,15 +16,20 @@ rules_version = '2';
 //   - elo: number (required, 0..5000) - Player ELO rating (seeded at 1200)
 //   - eloByGame: map (optional, keys: tris, connect4, gomoku, checkers, othello, battleship,
 //       game2048, memory, backgammon, domino, mancala, yahtzee, briscola, scopa, uno, blackjack,
-//       quarto, dots, mastermind, quoridor -> number 0..5000) - Per-game ELO ratings for Top 10 leaderboards
+//       quarto, dots, mastermind, quoridor, chess, hexon, sudoku, matrixkiller, crown, lexis,
+//       viper, spark, breaker, tetrix -> number 0..5000) - Per-game ELO ratings for Top 10 leaderboards
 //   - wins: int (required, 0..1000000) - Total recorded wins
-//   - stats: map (required) - Nested gameplay statistics across all 20 games:
+//   - onlineElo: number (optional, 0..5000, server-only) - Verified Online ELO rating
+//   - onlineEloByGame: map (optional, server-only, same 30 game keys -> number 0..5000) - Verified per-game Online ELO
+//   - onlineWins: int (optional, 0..1000000, server-only) - Verified Online wins
+//   - stats: map (required) - Nested gameplay statistics across all 30 games:
 //       - played: map (optional, keys: local, pc, online, campaign, survival, puzzle -> int 0..1000000)
 //       - results: map (optional, keys: wins, losses, draws -> int 0..1000000)
 //       - elo: number (optional, 0..5000)
 //       - eloByGame: map (optional, keys: tris, connect4, gomoku, checkers, othello, battleship,
 //           game2048, memory, backgammon, domino, mancala, yahtzee, briscola, scopa, uno, blackjack,
-//           quarto, dots, mastermind, quoridor -> number 0..5000)
+//           quarto, dots, mastermind, quoridor, chess, hexon, sudoku, matrixkiller, crown, lexis,
+//           viper, spark, breaker, tetrix -> number 0..5000)
 //       - campaignProgress: int (optional, 0..1000)
 //       - bestSurvivalStreak: int (optional, 0..100000)
 //       - puzzlesSolved: list (optional, <= 50 items, ints 0..29)
@@ -36,7 +41,8 @@ rules_version = '2';
 //       - avatar: string (optional, <= 32 chars)
 //       - arcade: map (optional, keys: connect4, gomoku, checkers, othello, battleship, game2048,
 //           memory, backgammon, domino, mancala, yahtzee, briscola, scopa, uno, blackjack,
-//           quarto, dots, mastermind, quoridor)
+//           quarto, dots, mastermind, quoridor, chess, hexon, sudoku, matrixkiller, crown, lexis,
+//           viper, spark, breaker, tetrix)
 //           Each arcade game map allows: wins, losses, draws, played, onlinePlayed (int 0..1000000),
 //           bestScore, maxTile, bestMoves, storyProgress, bestSurvivalStreak (int 0..100000000),
 //           puzzlesSolved (list <= 50, ints 0..29), dailyDate (string <= 32 chars)
@@ -138,7 +144,14 @@ service cloud.firestore {
 
     function isValidEloByGame(eloMap) {
       return eloMap is map &&
-             eloMap.size() <= 100 &&
+             eloMap.size() <= 30 &&
+             eloMap.keys().hasOnly([
+               'tris', 'connect4', 'gomoku', 'checkers', 'othello', 'battleship',
+               'game2048', 'memory', 'backgammon', 'domino', 'mancala', 'yahtzee',
+               'briscola', 'scopa', 'uno', 'blackjack', 'quarto', 'dots',
+               'mastermind', 'quoridor', 'chess', 'hexon', 'sudoku', 'matrixkiller',
+               'crown', 'lexis', 'viper', 'spark', 'breaker', 'tetrix'
+             ]) &&
              isValidOptionalNumberInMap(eloMap, 'tris', 0, 5000) &&
              isValidOptionalNumberInMap(eloMap, 'connect4', 0, 5000) &&
              isValidOptionalNumberInMap(eloMap, 'gomoku', 0, 5000) &&
@@ -158,7 +171,17 @@ service cloud.firestore {
              isValidOptionalNumberInMap(eloMap, 'quarto', 0, 5000) &&
              isValidOptionalNumberInMap(eloMap, 'dots', 0, 5000) &&
              isValidOptionalNumberInMap(eloMap, 'mastermind', 0, 5000) &&
-             isValidOptionalNumberInMap(eloMap, 'quoridor', 0, 5000);
+             isValidOptionalNumberInMap(eloMap, 'quoridor', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'chess', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'hexon', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'sudoku', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'matrixkiller', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'crown', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'lexis', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'viper', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'spark', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'breaker', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'tetrix', 0, 5000);
     }
 
     // Lightweight structural + PII-exclusion checks to stay well under Firestore's 1,000-expression limit
@@ -181,12 +204,16 @@ service cloud.firestore {
       return hasRequiredFields(data, ['name', 'elo', 'wins', 'stats']) &&
              hasOnlyAllowedFields(data, [
                'name', 'elo', 'eloByGame', 'wins', 'stats',
+               'onlineElo', 'onlineEloByGame', 'onlineWins',
                'nickname', 'avatar', 'updatedAt'
              ]) &&
              isValidString(data.name, 1, 40) &&
              data.elo is number && data.elo >= 0 && data.elo <= 5000 &&
              (!('eloByGame' in data) || isValidEloByGame(data.eloByGame)) &&
              data.wins is int && data.wins >= 0 && data.wins <= 1000000 &&
+             isValidOptionalNumberInMap(data, 'onlineElo', 0, 5000) &&
+             (!('onlineEloByGame' in data) || isValidEloByGame(data.onlineEloByGame)) &&
+             isValidOptionalIntInMap(data, 'onlineWins', 0, 1000000) &&
              isValidUserStats(data.stats) &&
              isValidOptionalStringInMap(data, 'nickname', 1, 40) &&
              isValidOptionalStringInMap(data, 'avatar', 1, 32) &&
@@ -285,15 +312,18 @@ service cloud.firestore {
       // Publicly readable for Top 10 ELO Leaderboard (even before sign-in) & profile lookups
       allow read: if isValidAppId(appId);
 
-      // Any authenticated user (Google or Anonymous) may create or update their own profile
+      // Any authenticated user (Google or Anonymous) may create or update their own profile,
+      // except server-only Verified Online ELO fields (onlineElo, onlineEloByGame, onlineWins)
       allow create: if isValidAppId(appId) &&
                        isAuthenticated() &&
                        isOwner(userId) &&
+                       !request.resource.data.keys().hasAny(['onlineElo', 'onlineEloByGame', 'onlineWins']) &&
                        isValidUserProfile(request.resource.data);
 
       allow update: if isValidAppId(appId) &&
                        isAuthenticated() &&
                        isOwner(userId) &&
+                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['onlineElo', 'onlineEloByGame', 'onlineWins']) &&
                        isValidUserProfile(request.resource.data);
 
       // Profile deletion is denied
