@@ -79,18 +79,18 @@
     }
   },
   "devDependencies": {
-    "@capacitor/android": "^9.0.0",
+    "@capacitor/android": "^9.2.0",
     "@capacitor/assets": "^4.0.0",
-    "@capacitor/cli": "^9.0.0",
-    "@capacitor/ios": "^9.0.0",
-    "electron": "^45.6.1",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "electron": "^45.7.0",
     "electron-builder": "^26.18.0"
   },
   "dependencies": {
     "@capacitor/app": "^9.0.2",
-    "@capacitor/core": "^9.0.0",
+    "@capacitor/core": "^9.2.0",
     "@capacitor/status-bar": "^9.0.2",
-    "@capgo/capacitor-social-login": "^9.0.0",
+    "@capgo/capacitor-social-login": "^9.0.2",
     "electron-updater": "^6.8.11"
   },
   "overrides": {
