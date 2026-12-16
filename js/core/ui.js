@@ -297,7 +297,9 @@ export function saveNicknameFromSettings() {
     playSound('win-small');
     const fbEl = document.getElementById('nickname-saved-msg');
     if (fbEl) {
-        fbEl.classList.remove('hidden');
+        fbEl.classList.remove('hidden', 'ua-pulse-confirm');
+        void fbEl.offsetWidth;
+        fbEl.classList.add('ua-pulse-confirm');
         setTimeout(() => fbEl.classList.add('hidden'), 1800);
     }
 }
@@ -420,8 +422,55 @@ export function renderHubCatalogGrid() {
     });
 }
 
+let _craftBound = false;
+function bindVelocityTilt(sliderId, labelId) {
+    const slider = document.getElementById(sliderId);
+    const label = document.getElementById(labelId);
+    if (!slider || !label || slider.dataset.velBound) return;
+    slider.dataset.velBound = '1';
+    label.classList.add('ua-vel-label');
+    let lastVal = Number(slider.value) || 0;
+    let lastTime = performance.now();
+    let resetTimer = null;
+
+    slider.addEventListener('input', () => {
+        const now = performance.now();
+        const cur = Number(slider.value) || 0;
+        const dt = Math.max(8, now - lastTime);
+        const vel = ((cur - lastVal) / dt) * 18;
+        const tilt = Math.max(-14, Math.min(14, vel));
+        label.style.transform = `rotate(${tilt.toFixed(1)}deg) scale(1.08)`;
+        lastVal = cur;
+        lastTime = now;
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+            label.style.transform = 'rotate(0deg) scale(1)';
+        }, 120);
+    });
+}
+
+function bindMagneticHero() {
+    if (_craftBound || typeof window === 'undefined') return;
+    _craftBound = true;
+    bindVelocityTilt('audio-volume-slider', 'audio-volume-label');
+    bindVelocityTilt('pc-diff-slider', 'pc-diff-label');
+    if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    const hero = document.getElementById('main-mode-hero');
+    if (!hero) return;
+    hero.addEventListener('mousemove', (e) => {
+        const rect = hero.getBoundingClientRect();
+        const dx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 10;
+        const dy = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 8;
+        hero.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+    });
+    hero.addEventListener('mouseleave', () => {
+        hero.style.transform = '';
+    });
+}
+
 export function initHubControls() {
     renderHubCatalogGrid();
+    bindMagneticHero();
 }
 
 export function updateMainMenuFavBtn(gameId) {
@@ -442,6 +491,12 @@ export function toggleCurrentGameFavorite() {
     playSound(added ? 'win-small' : 'pop');
     triggerVibe(12);
     updateMainMenuFavBtn(gId);
+    const favBtn = document.getElementById('main-menu-fav-btn');
+    if (favBtn) {
+        favBtn.classList.remove('ua-liquid-fav', 'ua-icon-morph');
+        void favBtn.offsetWidth;
+        favBtn.classList.add(added ? 'ua-liquid-fav' : 'ua-icon-morph');
+    }
     initHubControls();
     filterHubGames();
 }
