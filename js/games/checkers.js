@@ -420,11 +420,18 @@ export function computeCheckersAIMove() {
         }
     }
     const depth = ArcadeState.diff === 'hard' ? 4 : 2;
-    const scored = legal.map(m => ({
-        move: m,
-        score: mm(applySim(origBoard, m), depth - 1, -Infinity, Infinity, false)
-    }));
-    return pickVariedBestMove(scored, ArcadeState.diff, 18, 5000);
+    const shuffledLegal = legal.slice();
+    for (let i = shuffledLegal.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffledLegal[i], shuffledLegal[j]] = [shuffledLegal[j], shuffledLegal[i]];
+    }
+    const flankSign = ArcadeState.botStyle?.flipX ? -1 : 1;
+    const scored = shuffledLegal.map(m => {
+        const base = mm(applySim(origBoard, m), depth - 1, -Infinity, Infinity, false);
+        const flankJitter = Math.abs(base) < 4500 ? ((m.to[1] - 3.5) * flankSign * 1.2 + (Math.random() - 0.5) * 9) : 0;
+        return { move: m, score: base + flankJitter };
+    });
+    return pickVariedBestMove(scored, ArcadeState.diff, 26, 5000);
 }
 
 registerGame('checkers', {

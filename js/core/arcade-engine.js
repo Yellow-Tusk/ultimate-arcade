@@ -64,28 +64,10 @@ export function triggerScreenShake() {
     setTimeout(() => wrap.classList.remove('screen-shake'), 480);
 }
 
-export function startArcTimer(seconds, onExpire) {
+export function startArcTimer(_seconds, _onExpire) {
     clearTimeout(ArcadeState.timerTimeout);
     const cont = document.getElementById('arc-timer-bar-container');
-    const bar = document.getElementById('arc-timer-bar');
-    if (!cont || !bar) return;
-    bar.style.transition = 'none';
-    bar.style.width = '100%';
-    bar.style.backgroundColor = '#10b981';
-    if (!ArcadeState.variants.blitz || !ArcadeState.isActive) {
-        cont.style.display = 'none';
-        return;
-    }
-    cont.style.display = 'block';
-    const ms = (seconds + (ArcadeState.blitzBonusSec || 0)) * 1000;
-    void bar.offsetWidth;
-    bar.style.transition = `width ${ms}ms linear, background-color ${ms}ms linear`;
-    bar.style.width = '0%';
-    bar.style.backgroundColor = '#ef4444';
-    ArcadeState.timerTimeout = setTimeout(() => {
-        if (!ArcadeState.isActive) return;
-        if (onExpire) onExpire();
-    }, ms);
+    if (cont) cont.style.display = 'none';
 }
 
 export function showFloatingScoreBadge(text, tone = 'amber') {
@@ -121,25 +103,40 @@ export function pickVariedBestMove(scoredMoves, diff = 'medium', baseSpread = 12
     if (!scoredMoves || scoredMoves.length === 0) return null;
     if (scoredMoves.length === 1) return scoredMoves[0].move;
 
-    const sorted = scoredMoves.slice().sort((a, b) => b.score - a.score);
+    // Pre-shuffle per eliminare qualsiasi bias deterministico dovuto all'ordine di scansione (r=0..N, c=0..N)
+    const shuffled = scoredMoves.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    const sorted = shuffled.sort((a, b) => b.score - a.score);
     const best = sorted[0].score;
 
+    if (best >= forcedThreshold) {
+        const winning = sorted.filter(x => x.score >= forcedThreshold * 0.9);
+        return winning[Math.floor(Math.random() * winning.length)].move;
+    }
     if (Math.abs(best) >= forcedThreshold) {
-        const tied = sorted.filter(x => x.score === best);
+        const tied = sorted.filter(x => Math.abs(x.score - best) <= 1e-6);
         return tied[Math.floor(Math.random() * tied.length)].move;
     }
 
-    const mult = diff === 'easy' ? 2.4 : (diff === 'medium' ? 1.15 : (diff === 'hard' ? 0.4 : 0.2));
-    const margin = baseSpread * mult;
+    const mult = diff === 'easy' ? 2.6 : (diff === 'medium' ? 1.35 : (diff === 'hard' ? 0.95 : 0.65));
+    const relShare = diff === 'easy' ? 0.22 : (diff === 'medium' ? 0.14 : (diff === 'hard' ? 0.08 : 0.05));
+    const relBand = Math.min(baseSpread * 1.8, Math.abs(best) * relShare);
+    const margin = Math.max(baseSpread * mult, relBand);
 
     let pool = sorted.filter(x => (best - x.score) <= margin && x.score > -forcedThreshold);
     if (pool.length === 0) pool = [sorted[0]];
 
-    const maxK = diff === 'easy' ? 4 : (diff === 'medium' ? 3 : 2);
+    const maxK = diff === 'easy' ? 5 : (diff === 'medium' ? 4 : (diff === 'hard' ? 4 : 3));
     if (pool.length > maxK) pool = pool.slice(0, maxK);
 
-    const decay = diff === 'easy' ? 0.75 : (diff === 'medium' ? 0.65 : 0.52);
-    const weights = pool.map((_, idx) => Math.pow(decay, idx));
+    const decay = diff === 'easy' ? 0.82 : (diff === 'medium' ? 0.76 : (diff === 'hard' ? 0.72 : 0.64));
+    const weights = pool.map((item, idx) => {
+        const gapRatio = margin > 0 ? Math.max(0, Math.min(1, (best - item.score) / margin)) : 0;
+        return Math.pow(decay, idx) * (1 - gapRatio * 0.38);
+    });
     const totalW = weights.reduce((a, b) => a + b, 0);
     let r = Math.random() * totalW;
     for (let i = 0; i < pool.length; i++) {
@@ -206,6 +203,14 @@ export function startArcadeGame(gameId, skipStop = false) {
     ArcadeState.gameEndedHandled = false;
     ArcadeState._fromRemoteFinish = false;
     ArcadeState.currentPlayer = 'X';
+    ArcadeState.variants = { ...(ArcadeState.variants || {}), blitz: false };
+    ArcadeState.botStyle = {
+        aggr: (Math.random() - 0.5) * 2,
+        pos: (Math.random() - 0.5) * 2,
+        flipX: Math.random() < 0.5,
+        flipY: Math.random() < 0.5,
+        parity: Math.random() < 0.5 ? 0 : 1
+    };
     ArcadeState.matchStartTime = Date.now();
     ArcadeState.matchMoves = 0;
     ArcadeState.hintsLeft = 2;

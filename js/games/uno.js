@@ -424,7 +424,7 @@ export function renderUno() {
         revBtn.textContent = `👁️ Mostra Carte (${viewSym})`;
         revBtn.onclick = () => {
             d.handRevealed = true;
-            playSound('flip');
+            playSound(card.c === 'W' || ['skip', 'rev', 'd2', 'd4'].includes(card.v) ? 'place' : 'flip');
             renderUno();
         };
         ov.appendChild(revBtn);
@@ -467,11 +467,12 @@ function unoPlayCard(idx) {
     if (!hand || idx < 0 || idx >= hand.length) return;
     const card = hand[idx];
     const top = d.discard[d.discard.length - 1];
-    if (!canPlayUno(card, top, d.activeColor)) return;
-    if (d.drawnPlayable && idx !== hand.length - 1) return;
+    if (!canPlayUno(card, top, d.activeColor)) { playSound('error'); return; }
+    if (d.drawnPlayable && idx !== hand.length - 1) { playSound('error'); return; }
 
     if (card.c === 'W') {
         d.pendingWildIdx = idx;
+        playSound('pop');
         renderUno();
         return;
     }
@@ -490,7 +491,7 @@ function executePlay(mover, idx, chosenColor, isAuto = false) {
     const d = ArcadeState.data;
     if (ArcadeState.mode === 'online' && fb.functions) {
         d._onlineBusy = true;
-        playSound('flip');
+        playSound(card.c === 'W' || ['skip', 'rev', 'd2', 'd4'].includes(card.v) ? 'place' : 'flip');
         triggerVibe(14);
         callOnlineAction({
             action: 'unoAction',
@@ -511,7 +512,7 @@ function executePlay(mover, idx, chosenColor, isAuto = false) {
     d.activeColor = card.c === 'W' ? chosenColor : card.c;
     d.drawnPlayable = false;
     d.justPlayed = true;
-    playSound('flip');
+    playSound(card.c === 'W' || ['skip', 'rev', 'd2', 'd4'].includes(card.v) ? 'place' : 'flip');
     if (!isAuto) triggerVibe(14);
 
     let msg = `${getSeatLabel(mover)}: ${unoCardName(card)}`;
@@ -603,7 +604,7 @@ function unoDraw() {
     const card = drawn[0];
     d.hands[mover].push(card);
     d.unoCalled[mover] = false;
-    playSound('flip');
+    playSound(card.c === 'W' || ['skip', 'rev', 'd2', 'd4'].includes(card.v) ? 'place' : 'flip');
 
     const top = d.discard[d.discard.length - 1];
     if (canPlayUno(card, top, d.activeColor)) {
@@ -654,14 +655,18 @@ function chooseBestBotMove(hand, topCard, activeColor) {
 
     const counts = { R: 0, B: 0, G: 0, Y: 0 };
     hand.forEach(c => { if (c.c !== 'W') counts[c.c]++; });
-    const bestCol = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+    const cols = ['R', 'B', 'G', 'Y'].sort((a, b) => (counts[b] - counts[a]) || (Math.random() - 0.5));
+    const bestCol = cols[0];
 
+    const actionBias = (ArcadeState.botStyle?.aggr || 0) * 1.6;
     playable.sort((a, b) => {
         const sc = (x) => {
-            if (x.c.v === '+4') return 4;
-            if (x.c.v === 'wild') return 3;
-            if (['+2', 'skip', 'rev'].includes(x.c.v)) return 10;
-            return 7;
+            let base = 7;
+            if (x.c.v === '+4' || x.c.v === 'd4') base = 4;
+            else if (x.c.v === 'wild') base = 3.5;
+            else if (['+2', 'd2', 'skip', 'rev'].includes(x.c.v)) base = 9.2 + actionBias;
+            if (x.c.c !== 'W' && counts[x.c.c] >= 2) base += 1.2;
+            return base + (Math.random() - 0.5) * 2.8;
         };
         return sc(b) - sc(a);
     });

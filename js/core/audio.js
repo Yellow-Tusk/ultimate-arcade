@@ -16,8 +16,8 @@ let _bgmWavUri = null;
 
 const MOVE_SOUNDS = new Set([
     'pop', 'place', 'erase', 'drop', 'flip', 'merge', 'capture', 'miss',
-    'move-x', 'move-o', 'wall', 'vault', 'check',
-    'victory', 'win', 'defeat', 'draw'
+    'move-x', 'move-o', 'wall', 'vault', 'check', 'explode', 'error',
+    'win-small', 'victory', 'win', 'defeat', 'draw'
 ]);
 
 // =========================================================================

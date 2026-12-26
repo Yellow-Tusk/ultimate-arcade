@@ -158,7 +158,7 @@ export function processGomokuMove(r, c) {
         const [vr, vc] = d.queues[mover].shift();
         if (d.board[vr][vc] === mover) d.board[vr][vc] = null;
     }
-    playSound('pop');
+    playSound(mover === 'X' ? 'move-x' : 'move-o');
     triggerVibe(30);
 
     const win = gomokuCheckWin(d.board);
@@ -232,14 +232,17 @@ export function computeGomokuAIMove() {
         return empties[Math.floor(Math.random() * empties.length)];
     }
 
+    const cx = ArcadeState.botStyle?.flipX ? 4.35 : 4.65;
+    const cy = ArcadeState.botStyle?.flipY ? 4.35 : 4.65;
+    const atkMult = 1.15 + (ArcadeState.botStyle?.aggr || 0) * 0.12;
     const scored = empties.map(([r, c]) => {
         const atk = lineScore(r, c, 'O');
         const def = lineScore(r, c, 'X');
-        const centerBonus = 10 - (Math.abs(r - 4.5) + Math.abs(c - 4.5));
-        const sc = inv ? (-atk * 1.4 - def * 0.2 + centerBonus) : (atk * 1.15 + def * 1.0 + centerBonus);
+        const centerBonus = 10 - (Math.abs(r - cy) + Math.abs(c - cx)) + (Math.random() - 0.5) * 6;
+        const sc = inv ? (-atk * 1.4 - def * 0.2 + centerBonus) : (atk * atkMult + def * 1.0 + centerBonus);
         return { move: [r, c], score: sc };
     });
-    return pickVariedBestMove(scored, ArcadeState.diff, 35, 50000);
+    return pickVariedBestMove(scored, ArcadeState.diff, 45, 12000);
 }
 
 registerGame('gomoku', {
@@ -255,7 +258,7 @@ registerGame('gomoku', {
         d.lastMove = null;
         d.winCells = [];
         ArcadeState.currentPlayer = snap.cp;
-        playSound('pop');
+        playSound(mover === 'X' ? 'move-x' : 'move-o');
         renderGomoku();
         updateGomokuHUD();
     },

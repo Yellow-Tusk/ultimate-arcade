@@ -869,14 +869,26 @@ export function computeMastermindAIGuess(forSym = 'O', forceHard = false) {
     const past = d.attempts[forSym] || [];
     const diff = forceHard ? 'hard' : ArcadeState.diff;
 
-    // Prima mossa: apertura matematica di Knuth (0,0,1,1 oppure 0,1,2,3 se noDup)
+    // Prima mossa: apertura matematica di Knuth con permutazione casuale di colori e posizioni (100% isomorfa!)
     if (past.length === 0) {
-        if (noDup) {
-            const p = generateRandomSecretCode(numColors, true);
-            return diff === 'hard' ? [0, 1, 2, 3] : p;
+        const palette = Array.from({ length: numColors }, (_, i) => i);
+        for (let i = palette.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [palette[i], palette[j]] = [palette[j], palette[i]];
         }
-        if (diff === 'hard') return [0, 0, 1, 1];
-        if (diff === 'medium') return [0, 1, 1, 2];
+        if (noDup) {
+            return palette.slice(0, 4);
+        }
+        if (diff === 'hard' || diff === 'medium') {
+            const openGuess = (diff === 'hard' && Math.random() < 0.65)
+                ? [palette[0], palette[0], palette[1], palette[1]]
+                : [palette[0], palette[0], palette[1], palette[2]];
+            for (let i = openGuess.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [openGuess[i], openGuess[j]] = [openGuess[j], openGuess[i]];
+            }
+            return openGuess;
+        }
         return generateRandomSecretCode(numColors, false);
     }
 
@@ -894,8 +906,8 @@ export function computeMastermindAIGuess(forSym = 'O', forceHard = false) {
     }
 
     if (diff === 'hard' && consistent.length <= 220) {
-        // Sceglie il candidato che minimizza il caso peggiore della partizione (Knuth Minimax)
-        let bestGuess = consistent[0];
+        // Sceglie tra tutti i candidati a pari merito che minimizzano il caso peggiore della partizione (Knuth Minimax)
+        let bestGuesses = [consistent[0]];
         let bestWorstBucket = Infinity;
         for (const g of consistent) {
             const buckets = new Int16Array(25);
@@ -908,10 +920,12 @@ export function computeMastermindAIGuess(forSym = 'O', forceHard = false) {
             }
             if (maxB < bestWorstBucket) {
                 bestWorstBucket = maxB;
-                bestGuess = g;
+                bestGuesses = [g];
+            } else if (maxB === bestWorstBucket) {
+                bestGuesses.push(g);
             }
         }
-        return bestGuess;
+        return bestGuesses[Math.floor(Math.random() * bestGuesses.length)];
     }
 
     return consistent[Math.floor(Math.random() * consistent.length)];

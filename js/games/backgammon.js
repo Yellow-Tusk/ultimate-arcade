@@ -10,7 +10,7 @@ import { playSound, triggerVibe } from '../core/audio.js';
 import { fb, callOnlineAction } from '../core/firebase.js';
 import {
     canArcadeHumanAct, showArcToast, startArcTimer,
-    setArcTurnUI, finishArcadeGame
+    setArcTurnUI, finishArcadeGame, pickVariedBestMove
 } from '../core/arcade-engine.js';
 
 // Convenzione board[0..23]:
@@ -649,11 +649,11 @@ export function scheduleBackgammonAI(alreadyRolled = false) {
 
         let bestSeqObj = allSeqs[Math.floor(Math.random() * allSeqs.length)];
         if (ArcadeState.diff !== 'easy') {
-            let bestScore = -Infinity;
-            for (const s of allSeqs) {
-                const sc = scoreBackgammonBoard(s.points, s.bar, s.off) + (ArcadeState.diff === 'medium' ? (Math.random() * 8 - 4) : 0);
-                if (sc > bestScore) { bestScore = sc; bestSeqObj = s; }
-            }
+            const scoredSeqs = allSeqs.map(s => ({
+                move: s,
+                score: scoreBackgammonBoard(s.points, s.bar, s.off)
+            }));
+            bestSeqObj = pickVariedBestMove(scoredSeqs, ArcadeState.diff, 9, 5000) || bestSeqObj;
         }
 
         const steps = bestSeqObj.seq.slice();

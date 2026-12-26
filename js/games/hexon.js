@@ -246,7 +246,11 @@ export function makeHexonMove(r, c) {
 
 export function executeHexonMove(r, c, fromHuman = false) {
     const d = ArcadeState.data;
-    if (!ArcadeState.isActive || d.board[r][c] !== null) return;
+    if (!ArcadeState.isActive) return;
+    if (d.board[r][c] !== null) {
+        if (fromHuman) playSound('error');
+        return;
+    }
 
     if (fromHuman && ArcadeState.mode === 'online' && AppCallbacks.syncArcadeOnlineMove) {
         // Fallback online sync handled after move
@@ -310,6 +314,8 @@ export function computeHexonAIMove() {
         return empties[Math.floor(Math.random() * empties.length)];
     }
 
+    const prefR = 4 + (ArcadeState.botStyle?.pos || 0) * 1.2;
+    const prefC = 4 + (ArcadeState.botStyle?.aggr || 0) * 1.2;
     const scored = [];
     for (const [r, c] of empties) {
         b[r][c] = 'O';
@@ -319,19 +325,18 @@ export function computeHexonAIMove() {
             return [r, c];
         }
         const dX = shortestHexDist(b, 'X');
-        // Bonus per adiacenza alle proprie celle e centralità
         let adjO = 0;
         for (const [dr, dc] of HEX_DIRS) {
             const nr = r + dr, nc = c + dc;
             if (nr >= 0 && nr < N && nc >= 0 && nc < N && b[nr][nc] === 'O') adjO++;
         }
-        const centerBonus = 4 - (Math.abs(r - 4) + Math.abs(c - 4)) * 0.4;
+        const centerBonus = 4 - (Math.abs(r - prefR) + Math.abs(c - prefC)) * 0.4 + (Math.random() - 0.5) * 4.5;
         const score = (dX - dO) * 20 + adjO * 2.5 + centerBonus;
         scored.push({ move: [r, c], score });
         b[r][c] = null;
     }
 
-    return pickVariedBestMove(scored, ArcadeState.diff, 12, 5000);
+    return pickVariedBestMove(scored, ArcadeState.diff, 18, 5000);
 }
 
 export function scheduleHexonAI() {

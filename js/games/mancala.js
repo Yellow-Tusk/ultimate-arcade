@@ -344,10 +344,10 @@ export function scheduleMancalaAI() {
             const scored = moves.map(m => {
                 const res = simulateMancalaMove(d.pits, m, 'O');
                 const nextMax = res.extraTurn;
-                const val = minimaxMancala(res.pits, 4, -Infinity, Infinity, nextMax ? 'O' : 'X', ArcadeState.variants.inversa).score;
+                const val = minimaxMancala(res.pits, 4, -Infinity, Infinity, nextMax ? 'O' : 'X', ArcadeState.variants.inversa).score + (Math.random() - 0.5) * 1.1;
                 return { move: m, score: val };
             });
-            chosen = pickVariedBestMove(scored, 'hard', 2.5, 500);
+            chosen = pickVariedBestMove(scored, 'hard', 4.2, 500);
         }
         executeMancalaMove(chosen);
     }, 650);

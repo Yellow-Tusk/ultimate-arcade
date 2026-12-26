@@ -6,7 +6,7 @@ import { playSound, triggerVibe } from '../core/audio.js';
 import { fb, callOnlineAction } from '../core/firebase.js';
 import {
     canArcadeHumanAct, showArcToast, startArcTimer,
-    setArcTurnUI, finishArcadeGame, showPassDeviceScreen, showFloatingScoreBadge
+    setArcTurnUI, finishArcadeGame, showPassDeviceScreen, showFloatingScoreBadge, pickVariedBestMove
 } from '../core/arcade-engine.js';
 
 const TARGET_SCORE = 250;
@@ -1024,8 +1024,7 @@ export function scheduleDominoAI() {
         if (ArcadeState.diff === 'easy') {
             pick = plays[Math.floor(Math.random() * plays.length)];
         } else {
-            let bestScore = -Infinity;
-            for (const p of plays) {
+            const scoredPlays = plays.map(p => {
                 const [a, b] = p.tile;
                 const fives = previewAllFivesGain(d, p.tile, p.side);
                 let sc = fives * 5 + (a + b) + (a === b ? 3 : 0);
@@ -1038,8 +1037,9 @@ export function scheduleDominoAI() {
                     const ownMatches = d.hands.O.filter((t, i) => i !== p.idx && (t[0] === newEnd || t[1] === newEnd)).length;
                     sc += ownMatches * 4;
                 }
-                if (sc > bestScore) { bestScore = sc; pick = p; }
-            }
+                return { move: p, score: sc };
+            });
+            pick = pickVariedBestMove(scoredPlays, ArcadeState.diff, 7, 500) || plays[0];
         }
         const turnMode = Math.random() < 0.25 ? 'perp' : 'inline';
         executeDominoPlay(pick.idx, pick.side, turnMode);

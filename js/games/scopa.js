@@ -11,7 +11,7 @@ import { playSound, triggerVibe } from '../core/audio.js';
 import { fb, callOnlineAction } from '../core/firebase.js';
 import {
     canArcadeHumanAct, showArcToast, startArcTimer,
-    setArcTurnUI, finishArcadeGame, showFloatingScoreBadge
+    setArcTurnUI, finishArcadeGame, showFloatingScoreBadge, pickVariedBestMove
 } from '../core/arcade-engine.js';
 import { IT_SUITS, IT_RANK_LABEL, IT_RANK_NAME, renderItalianCardHTML } from './briscola.js';
 
@@ -490,22 +490,26 @@ function executeScopaMove(mover, cardIdx, captureIndices) {
 }
 
 function chooseScopaBestMove(hand, table, diff) {
-    let best = { cardIdx: 0, combo: null, score: -999 };
+    if (diff === 'easy' && Math.random() < 0.3) {
+        const ri = Math.floor(Math.random() * hand.length);
+        const cs = getLegalScopaCaptures(hand[ri], table);
+        return { cardIdx: ri, combo: cs.length ? cs[0] : null };
+    }
+    const scored = [];
     hand.forEach((card, idx) => {
         const combos = getLegalScopaCaptures(card, table);
         if (combos.length > 0) {
             combos.forEach(combo => {
                 const taken = [card, ...combo.map(i => table[i])];
                 let sc = 20 + taken.length * 4;
-                if (combo.length === table.length) sc += 50; // SCOPA!
-                if (taken.some(c => c.s === 'D' && c.r === 7)) sc += 45; // Settebello!
+                if (combo.length === table.length) sc += 55; // SCOPA!
+                if (taken.some(c => c.s === 'D' && c.r === 7)) sc += 50; // Settebello!
                 sc += taken.filter(c => c.s === 'D').length * 7;
                 sc += taken.filter(c => c.r === 7).length * 9;
                 sc += taken.filter(c => c.r === 6).length * 5;
-                if (sc > best.score) best = { cardIdx: idx, combo, score: sc };
+                scored.push({ move: { cardIdx: idx, combo }, score: sc });
             });
         } else {
-            // Calata: evita di lasciare somma <= 10 sul tavolo (rischio scopa avversaria), non calare 7 o Denari
             const newSum = table.reduce((a, c) => a + c.r, 0) + card.r;
             let sc = 0;
             if (newSum <= 10) sc -= 18;
@@ -513,15 +517,10 @@ function chooseScopaBestMove(hand, table, diff) {
             if (card.s === 'D') sc -= 7;
             if (card.r === 7) sc -= 9;
             if (card.r === 6) sc -= 5;
-            if (sc > best.score) best = { cardIdx: idx, combo: null, score: sc };
+            scored.push({ move: { cardIdx: idx, combo: null }, score: sc });
         }
     });
-    if (diff === 'easy' && Math.random() < 0.3) {
-        const ri = Math.floor(Math.random() * hand.length);
-        const cs = getLegalScopaCaptures(hand[ri], table);
-        return { cardIdx: ri, combo: cs.length ? cs[0] : null };
-    }
-    return best;
+    return pickVariedBestMove(scored, diff, 8, 60) || { cardIdx: 0, combo: null };
 }
 
 function scheduleScopaAI() {

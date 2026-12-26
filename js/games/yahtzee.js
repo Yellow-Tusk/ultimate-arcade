@@ -469,9 +469,7 @@ function chooseAICategory(dice, card, diff, inversa) {
     const open = YAHTZEE_CATS.filter(c => isCategoryAllowed(c.id, card, dice));
     if (diff === 'easy') return open[Math.floor(Math.random() * open.length)].id;
 
-    let bestId = open[0].id;
-    let bestVal = -Infinity;
-    for (const cat of open) {
+    const scored = open.map(cat => {
         const pts = calcCategoryScore(cat.id, dice, card);
         let weight = inversa ? -pts : pts;
         if (diff === 'hard' && !inversa) {
@@ -483,9 +481,9 @@ function chooseAICategory(dice, card, diff, inversa) {
             }
             if (cat.upper && pts >= (YAHTZEE_CATS.indexOf(cat) + 1) * 3) weight += 6;
         }
-        if (weight > bestVal) { bestVal = weight; bestId = cat.id; }
-    }
-    return bestId;
+        return { id: cat.id, weight: weight + (Math.random() - 0.5) * 2.4 };
+    }).sort((a, b) => b.weight - a.weight);
+    return scored[0].id;
 }
 
 export function scheduleYahtzeeAI() {

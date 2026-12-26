@@ -21,27 +21,43 @@ if (typeof globalThis.window === 'undefined') {
     globalThis.window = globalThis;
 }
 
-const { ARCADE_STORIES } = await import('../js/core/arcade-stories.js');
-const { ALL_GAME_IDS, calculateEloChange, getEloRank } = await import('../js/core/state.js');
+const { ALL_GAME_IDS, ARCADE_META, ACHIEVEMENTS, calculateEloChange, getEloRank } = await import('../js/core/state.js');
+const { pickVariedBestMove } = await import('../js/core/arcade-engine.js');
 const {
     bfsQuoridorShortest,
     isQuoridorWallLegal,
     getQuoridorPawnMoves
 } = await import('../js/games/quoridor.js');
 
-test('ARCADE_STORIES: every built-in story has 5 chapters and 30 valid levels', () => {
-    const keys = Object.keys(ARCADE_STORIES);
-    assert.ok(keys.length >= 20, `Expected at least 20 stories, got ${keys.length}`);
-    for (const id of keys) {
-        const story = ARCADE_STORIES[id];
-        assert.equal(story.chapters.length, 5, `${id} should have 5 chapters`);
-        assert.equal(story.levels.length, 30, `${id} should have 30 levels`);
-        story.levels.forEach((lvl, idx) => {
-            const expectedBoss = (idx + 1) % 6 === 0;
-            assert.equal(lvl.id, idx, `${id} level ${idx + 1} id mismatch`);
-            assert.equal(lvl.chapter, Math.floor(idx / 6), `${id} level ${idx + 1} chapter mismatch`);
-            assert.equal(Boolean(lvl.isBoss), expectedBoss, `${id} level ${idx + 1} isBoss mismatch`);
-        });
+test('No Story achievements, no Blitz variants, and Expert AI varies moves', () => {
+    const storyAchs = ACHIEVEMENTS.filter((a) => a.id.includes('_story_') || /storia|protocollo nexus/i.test(a.desc));
+    assert.deepEqual(storyAchs.map((a) => a.id), [], 'All story achievements should be removed');
+
+    for (const [gId, meta] of Object.entries(ARCADE_META)) {
+        const hasBlitz = (meta.variants || []).some((v) => v.key === 'blitz');
+        assert.equal(hasBlitz, false, `${gId} should not expose blitz variant`);
+    }
+
+    const closeMoves = [
+        { move: 'A', score: 100 },
+        { move: 'B', score: 96 },
+        { move: 'C', score: 93 },
+        { move: 'BLUNDER', score: 10 }
+    ];
+    const picked = new Set();
+    for (let i = 0; i < 60; i++) {
+        const m = pickVariedBestMove(closeMoves, 'hard', 12, 5000);
+        assert.notEqual(m, 'BLUNDER', 'Hard AI must never pick a blunder');
+        picked.add(m);
+    }
+    assert.ok(picked.size >= 2, 'Hard AI should vary between near-equal strong moves');
+
+    const forcedMoves = [
+        { move: 'MATE', score: 9500 },
+        { move: 'GOOD', score: 120 }
+    ];
+    for (let i = 0; i < 15; i++) {
+        assert.equal(pickVariedBestMove(forcedMoves, 'hard', 40, 9000), 'MATE');
     }
 });
 

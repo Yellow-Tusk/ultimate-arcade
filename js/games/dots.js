@@ -468,7 +468,11 @@ export function computeDotsAIMove() {
             }
         }
 
-        const pool = nonBhCaps.length > 0 ? nonBhCaps : captures;
+        const pool = (nonBhCaps.length > 0 ? nonBhCaps : captures).slice();
+        for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
         // Preferisci mosse che chiudono 2 box contemporaneamente!
         const doubleCap = pool.find(e => {
             const adj = getAdjacentBoxesForEdge(e.t, e.r, e.c);
@@ -480,28 +484,31 @@ export function computeDotsAIMove() {
     // 2. Se ci sono mosse sicure (non regalano il 3° lato):
     if (safe.length > 0) {
         if (ArcadeState.diff === 'hard') {
-            // Preferisci segmenti centrali che lasciano i box a 1 lato ben distribuiti
+            const prefR = 2.5 + (ArcadeState.botStyle?.pos || 0) * 0.9;
+            const prefC = 2.5 + (ArcadeState.botStyle?.aggr || 0) * 0.9;
             safe.sort((a, b) => {
-                const da = Math.abs(a.r - 2.5) + Math.abs(a.c - 2.5);
-                const db = Math.abs(b.r - 2.5) + Math.abs(b.c - 2.5);
-                return da - db + (Math.random() - 0.5) * 0.6;
+                const da = Math.abs(a.r - prefR) + Math.abs(a.c - prefC);
+                const db = Math.abs(b.r - prefR) + Math.abs(b.c - prefC);
+                return da - db + (Math.random() - 0.5) * 2.2;
             });
             return safe[0];
         }
         return safe[Math.floor(Math.random() * safe.length)];
     }
 
-    // 3. Fase finale (tutte le mosse aprono una catena): sacrifica la catena PIÙ PICCOLA!
-    let bestSac = sacrifices[0];
+    // 3. Fase finale (tutte le mosse aprono una catena): sacrifica la catena PIÙ PICCOLA (variando a parità)!
+    let bestSacs = [sacrifices[0]];
     let minGiven = Infinity;
     for (const e of sacrifices) {
         const g = countGivenChainSize(d.hEdges, d.vEdges, e);
         if (g < minGiven) {
             minGiven = g;
-            bestSac = e;
+            bestSacs = [e];
+        } else if (g === minGiven) {
+            bestSacs.push(e);
         }
     }
-    return bestSac;
+    return bestSacs[Math.floor(Math.random() * bestSacs.length)];
 }
 
 export function scheduleDotsAI(delayMs = 650) {

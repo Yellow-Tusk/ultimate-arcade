@@ -920,14 +920,33 @@ export function computeChessAIMove(forSym = 'O', forceHard = false) {
 
     const depth = diff === 'easy' ? 1 : (diff === 'medium' ? 2 : 3);
     const maxO = forSym === 'O';
+    for (let i = moves.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [moves[i], moves[j]] = [moves[j], moves[i]];
+    }
     orderMoves(d, moves);
 
+    const ply = (d.history || []).length;
+    const styleAggr = ArcadeState.botStyle?.aggr || 0;
+    const stylePos = ArcadeState.botStyle?.pos || 0;
     const scored = moves.map(mv => {
         const nst = applyChessMoveOnState(d, mv);
         const val = alphabeta(nst, depth - 1, -Infinity, Infinity, !maxO);
-        return { move: mv, score: maxO ? val : -val };
+        let s = maxO ? val : -val;
+        if (Math.abs(s) < 8500) {
+            const moverPiece = d.board[mv.fr]?.[mv.fc]?.toUpperCase() || '';
+            if (ply < 10) {
+                if (moverPiece === 'N' || moverPiece === 'B') s += stylePos * 14;
+                if (moverPiece === 'P' && (mv.tc >= 2 && mv.tc <= 5)) s += styleAggr * 12;
+                s += (Math.random() - 0.5) * 26;
+            } else {
+                if (mv.capture) s += styleAggr * 10;
+                s += (Math.random() - 0.5) * 14;
+            }
+        }
+        return { move: mv, score: s };
     });
-    return pickVariedBestMove(scored, diff, 35, 9000);
+    return pickVariedBestMove(scored, diff, 42, 9000);
 }
 
 export function scheduleChessAI() {

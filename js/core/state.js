@@ -674,7 +674,6 @@ export const ARCADE_META = {
     connect4: {
         title: 'DROP 4 (Forza 4)',
         variants: [
-            { key: 'blitz', label: 'Blitz (10s)', icon: 'timer', color: 'text-amber-400' },
             { key: 'bh', label: 'Buchi Neri (3)', icon: 'circle-dashed', color: 'text-fuchsia-400' },
             { key: 'inversa', label: 'Inversa (4 Perde)', icon: 'refresh-cw', color: 'text-cyan-400' },
             { key: 'powerups', label: 'Bomba Colonna', icon: 'zap', color: 'text-red-400' }
@@ -690,7 +689,6 @@ export const ARCADE_META = {
     gomoku: {
         title: 'Gomoku (5 in Fila)',
         variants: [
-            { key: 'blitz', label: 'Blitz (12s)', icon: 'timer', color: 'text-amber-400' },
             { key: 'bh', label: 'Buchi Neri (6)', icon: 'circle-dashed', color: 'text-fuchsia-400' },
             { key: 'decay', label: 'Decadimento (8)', icon: 'hourglass', color: 'text-amber-500' },
             { key: 'inversa', label: 'Inversa (5 Perde)', icon: 'refresh-cw', color: 'text-cyan-400' }
@@ -705,7 +703,6 @@ export const ARCADE_META = {
     checkers: {
         title: 'PULSE (Dama)',
         variants: [
-            { key: 'blitz', label: 'Blitz (15s)', icon: 'timer', color: 'text-amber-400' },
             { key: 'bh', label: 'Buchi Neri (2)', icon: 'circle-dashed', color: 'text-fuchsia-400' }
         ],
         rules: [
@@ -718,7 +715,6 @@ export const ARCADE_META = {
     othello: {
         title: 'Othello Neon',
         variants: [
-            { key: 'blitz', label: 'Blitz (12s)', icon: 'timer', color: 'text-amber-400' },
             { key: 'bh', label: 'Buchi Neri (4)', icon: 'circle-dashed', color: 'text-fuchsia-400' },
             { key: 'inversa', label: 'Inversa (Meno Vince)', icon: 'refresh-cw', color: 'text-cyan-400' }
         ],
@@ -732,7 +728,6 @@ export const ARCADE_META = {
     battleship: {
         title: 'SONAR (Battaglia Navale)',
         variants: [
-            { key: 'blitz', label: 'Blitz (10s)', icon: 'timer', color: 'text-amber-400' },
             { key: 'bh', label: 'Vortici (4)', icon: 'circle-dashed', color: 'text-fuchsia-400' },
             { key: 'powerups', label: 'Radar & Doppio Siluro', icon: 'zap', color: 'text-emerald-400' }
         ],
@@ -760,7 +755,6 @@ export const ARCADE_META = {
     memory: {
         title: 'Memory Neon',
         variants: [
-            { key: 'blitz', label: 'Blitz (8s)', icon: 'timer', color: 'text-amber-400' },
             { key: 'shuffle', label: 'Scambio Quantico', icon: 'shuffle', color: 'text-fuchsia-400' }
         ],
         rules: [
@@ -772,7 +766,6 @@ export const ARCADE_META = {
     backgammon: {
         title: 'STRIDE (Backgammon)',
         variants: [
-            { key: 'blitz', label: 'Blitz (20s)', icon: 'timer', color: 'text-amber-400' },
             { key: 'inversa', label: 'Inversa', icon: 'refresh-cw', color: 'text-cyan-400' }
         ],
         rules: [
@@ -784,7 +777,6 @@ export const ARCADE_META = {
     domino: {
         title: 'CHAIN (Domino)',
         variants: [
-            { key: 'blitz', label: 'Blitz (18s)', icon: 'timer', color: 'text-amber-400' },
             { key: 'inversa', label: 'Inversa', icon: 'refresh-cw', color: 'text-cyan-400' }
         ],
         rules: [
@@ -796,7 +788,6 @@ export const ARCADE_META = {
     mancala: {
         title: 'ORBIT (Mancala)',
         variants: [
-            { key: 'blitz', label: 'Blitz (15s)', icon: 'timer', color: 'text-amber-400' },
             { key: 'inversa', label: 'Inversa', icon: 'refresh-cw', color: 'text-cyan-400' }
         ],
         rules: [
@@ -808,7 +799,6 @@ export const ARCADE_META = {
     yahtzee: {
         title: 'DICE (Yahtzee)',
         variants: [
-            { key: 'blitz', label: 'Blitz (20s)', icon: 'timer', color: 'text-amber-400' },
             { key: 'inversa', label: 'Inversa', icon: 'refresh-cw', color: 'text-cyan-400' }
         ],
         rules: [
@@ -820,7 +810,6 @@ export const ARCADE_META = {
     briscola: {
         title: 'Briscola Neon',
         variants: [
-            { key: 'blitz', label: 'Blitz (15s)', icon: 'timer', color: 'text-amber-400' },
             { key: 'inversa', label: 'Inversa', icon: 'refresh-cw', color: 'text-cyan-400' }
         ],
         rules: [
@@ -832,7 +821,6 @@ export const ARCADE_META = {
     scopa: {
         title: 'Scopa Neon',
         variants: [
-            { key: 'blitz', label: 'Blitz (18s)', icon: 'timer', color: 'text-amber-400' },
             { key: 'inversa', label: 'Inversa', icon: 'refresh-cw', color: 'text-cyan-400' }
         ],
         rules: [
@@ -844,7 +832,6 @@ export const ARCADE_META = {
     uno: {
         title: 'UNO-X (UNO)',
         variants: [
-            { key: 'blitz', label: 'Blitz (15s)', icon: 'timer', color: 'text-amber-400' },
             { key: 'inversa', label: 'Inversa', icon: 'refresh-cw', color: 'text-cyan-400' }
         ],
         rules: [
@@ -867,7 +854,6 @@ export const ARCADE_META = {
     quarto: {
         title: 'PRISM (Quarto!)',
         variants: [
-            { key: 'blitz', label: 'Blitz (15s)', icon: 'timer', color: 'text-amber-400' },
             { key: 'quad2x2', label: 'Quadrati 2×2', icon: 'grid', color: 'text-emerald-400' },
             { key: 'inversa', label: 'Inversa', icon: 'refresh-cw', color: 'text-cyan-400' }
         ],
@@ -881,7 +867,6 @@ export const ARCADE_META = {
     dots: {
         title: 'Punti e Linee',
         variants: [
-            { key: 'blitz', label: 'Blitz (12s)', icon: 'timer', color: 'text-amber-400' },
             { key: 'bh', label: 'Buchi Neri (−1)', icon: 'circle-dashed', color: 'text-fuchsia-400' },
             { key: 'inversa', label: 'Inversa (Meno Box)', icon: 'refresh-cw', color: 'text-cyan-400' }
         ],
@@ -894,7 +879,6 @@ export const ARCADE_META = {
     mastermind: {
         title: 'CIPHER (Mastermind)',
         variants: [
-            { key: 'blitz', label: 'Blitz (20s)', icon: 'timer', color: 'text-amber-400' },
             { key: 'nodup', label: 'Senza Doppi', icon: 'check-circle', color: 'text-emerald-400' },
             { key: 'super8', label: 'Super 8 Colori', icon: 'sparkles', color: 'text-fuchsia-400' },
             { key: 'inversa', label: 'Inversa', icon: 'refresh-cw', color: 'text-cyan-400' }
@@ -908,7 +892,6 @@ export const ARCADE_META = {
     quoridor: {
         title: 'GRID (Quoridor)',
         variants: [
-            { key: 'blitz', label: 'Blitz (15s)', icon: 'timer', color: 'text-amber-400' },
             { key: 'bh', label: 'Buchi Neri (2)', icon: 'circle-dashed', color: 'text-fuchsia-400' },
             { key: 'powerups', label: 'Sfonda-Muro (1)', icon: 'zap', color: 'text-red-400' }
         ],
@@ -921,7 +904,6 @@ export const ARCADE_META = {
     chess: {
         title: 'CHECK 64 (Scacchi)',
         variants: [
-            { key: 'blitz', label: 'Blitz (20s)', icon: 'timer', color: 'text-amber-400' },
             { key: 'chess960', label: 'Scacchi 960', icon: 'shuffle', color: 'text-cyan-400' },
             { key: 'noqueen', label: 'Senza Regine', icon: 'shield-off', color: 'text-fuchsia-400' }
         ],
@@ -1145,9 +1127,6 @@ function makeBoardGameAchievements(g, cfg) {
         { id: `${g}_win_1`,    name: cfg.win1[0],    icon: 'flame',        color: '#22d3ee', desc: cfg.win1[1],    check: (s) => (s.arcade[g]?.wins || 0) >= 1 },
         { id: `${g}_win_3`,    name: cfg.win3[0],    icon: 'star',         color: '#34d399', desc: cfg.win3[1],    check: (s) => (s.arcade[g]?.wins || 0) >= 3 },
         { id: `${g}_win_10`,   name: cfg.win10[0],   icon: 'trophy',       color: '#fbbf24', desc: cfg.win10[1],   check: (s) => (s.arcade[g]?.wins || 0) >= 10 },
-        { id: `${g}_story_1`,  name: cfg.story1[0],  icon: 'swords',       color: '#818cf8', desc: cfg.story1[1],  check: (s) => (s.arcade[g]?.storyProgress || 0) >= 1 },
-        { id: `${g}_story_3`,  name: cfg.story3[0],  icon: 'compass',      color: '#a78bfa', desc: cfg.story3[1],  check: (s) => (s.arcade[g]?.storyProgress || 0) >= 3 },
-        { id: `${g}_story_6`,  name: cfg.story6[0],  icon: 'crown',        color: '#f43f5e', desc: cfg.story6[1],  check: (s) => (s.arcade[g]?.storyProgress || 0) >= 6 },
         { id: `${g}_online_1`, name: cfg.online1[0], icon: 'globe',        color: '#e879f9', desc: cfg.online1[1], check: (s) => (s.arcade[g]?.onlinePlayed || 0) >= 1 }
     ];
 }
@@ -1158,10 +1137,6 @@ export const GAME_ACHIEVEMENTS = {
         { id: 'tris_win_1',    name: 'Prima Conquista',      icon: 'flame',       color: '#22d3ee', desc: 'Vinci la tua prima partita a Tris².',                           check: (s) => (s.results?.wins || 0) >= 1 },
         { id: 'tris_win_5',    name: 'Tattico della Griglia',icon: 'star',        color: '#34d399', desc: 'Accumula 5 vittorie a Tris².',                                  check: (s) => (s.results?.wins || 0) >= 5 },
         { id: 'tris_win_15',   name: 'Signore dei Quadranti',icon: 'trophy',      color: '#fbbf24', desc: 'Accumula 15 vittorie a Tris².',                                 check: (s) => (s.results?.wins || 0) >= 15 },
-        { id: 'tris_story_1',  name: 'Protocollo Attivo',    icon: 'swords',      color: '#818cf8', desc: 'Completa la prima missione di Protocollo NEXUS.',               check: (s) => (s.campaignProgress || 0) >= 1 },
-        { id: 'tris_story_6',  name: 'Guardiano Caduto',     icon: 'compass',     color: '#a78bfa', desc: 'Completa il Capitolo 1 (6/30) di Protocollo NEXUS.',            check: (s) => (s.campaignProgress || 0) >= 6 },
-        { id: 'tris_story_18', name: 'Ribelle della Griglia',icon: 'zap',         color: '#f59e0b', desc: 'Supera 18 missioni in Protocollo NEXUS.',                       check: (s) => (s.campaignProgress || 0) >= 18 },
-        { id: 'tris_story_30', name: 'Dominatore NEXUS',     icon: 'crown',       color: '#f43f5e', desc: 'Completa tutti i 30 livelli di Protocollo NEXUS.',              check: (s) => (s.campaignProgress || 0) >= 30 },
         { id: 'tris_online_1', name: 'Duellante Online',     icon: 'globe',       color: '#e879f9', desc: 'Gioca almeno 1 partita Multiplayer Online a Tris².',            check: (s) => (s.played?.online || 0) >= 1 }
     ],
     connect4: makeBoardGameAchievements('connect4', {
@@ -1221,8 +1196,6 @@ export const GAME_ACHIEVEMENTS = {
         { id: 'g2048_t1024',   name: 'Reattore 1024',       icon: 'zap',         color: '#fb923c', desc: 'Crea una tessera da almeno 1024 in 2048.',                      check: (s) => (s.arcade.game2048?.maxTile || 0) >= 1024 },
         { id: 'g2048_t2048',   name: 'Fusione 2048',        icon: 'trophy',      color: '#fbbf24', desc: 'Crea la leggendaria tessera 2048!',                             check: (s) => (s.arcade.game2048?.maxTile || 0) >= 2048 },
         { id: 'g2048_score5k', name: 'Oltre 5.000 Punti',   icon: 'award',       color: '#6366f1', desc: 'Raggiungi un record di almeno 5.000 punti in 2048.',            check: (s) => (s.arcade.game2048?.bestScore || 0) >= 5000 },
-        { id: 'g2048_story_1', name: 'Avvio Sistema',       icon: 'swords',      color: '#818cf8', desc: 'Supera la Missione 1 della Storia di 2048.',                    check: (s) => (s.arcade.game2048?.storyProgress || 0) >= 1 },
-        { id: 'g2048_story_6', name: 'Architetto Cyber',    icon: 'crown',       color: '#f43f5e', desc: 'Completa tutta la Storia di 2048 (6/6).',                       check: (s) => (s.arcade.game2048?.storyProgress || 0) >= 6 },
         { id: 'g2048_win_1',   name: 'Campione Duello',     icon: 'globe',       color: '#e879f9', desc: 'Vinci una sfida vs IA, Duello 2G o Gara Online a 2048.',        check: (s) => (s.arcade.game2048?.wins || 0) >= 1 || (s.arcade.game2048?.onlinePlayed || 0) >= 1 }
     ],
     memory: makeBoardGameAchievements('memory', {
@@ -1471,7 +1444,7 @@ export const GAME_TUTORIALS = {
             { title: 'Vittoria Finale', text: 'Allinea 3 quadranti conquistati per vincere la partita (o 5 quadranti totali nella variante Dominio).' }
         ],
         tip: 'Prima di piazzare un simbolo, guarda sempre in quale quadrante spedirai il tuo avversario: evitare di regalargli una Mossa Libera è decisivo!',
-        variants: 'Supporta Blitz, Orologio Scacchi, Inversa, Dominio (5/9), Buchi Neri, Decadimento, Nebbia, Terremoto 90°, Celle Mistero e Abilità.'
+        variants: 'Supporta Orologio Scacchi, Inversa, Dominio (5/9), Buchi Neri, Decadimento, Nebbia, Terremoto 90°, Celle Mistero e Abilità.'
     },
     connect4: {
         title: 'DROP 4 (Forza 4)',
@@ -1483,7 +1456,7 @@ export const GAME_TUTORIALS = {
             { title: 'Vittoria o Pareggio', text: 'Vince chi forma per primo una fila di 4 (in modalità Inversa, chi forma 4 perde!).' }
         ],
         tip: 'Controllare la colonna centrale ti dà accesso al maggior numero possibile di combinazioni diagonali e orizzontali.',
-        variants: 'Supporta Blitz, Inversa, Buchi Neri (blocchi fissi) e Abilità Bomba Colonna.'
+        variants: 'Supporta Inversa, Buchi Neri (blocchi fissi) e Abilità Bomba Colonna.'
     },
     gomoku: {
         title: 'VECTRA (Gomoku)',
@@ -1495,7 +1468,7 @@ export const GAME_TUTORIALS = {
             { title: 'Vittoria Immediata', text: 'Il primo giocatore a connettere esattamente 5 simboli in riga, colonna o diagonale vince.' }
         ],
         tip: 'Gioca vicino al centro nei primi turni e fai attenzione a non creare involontariamente un Overline da 6!',
-        variants: 'Supporta Blitz, Inversa, Buchi Neri e Decadimento (limite 8 simboli).'
+        variants: 'Supporta Inversa, Buchi Neri e Decadimento (limite 8 simboli).'
     },
     checkers: {
         title: 'PULSE (Dama)',
@@ -1507,7 +1480,7 @@ export const GAME_TUTORIALS = {
             { title: 'Vittoria o Patta 40 Mosse', text: 'Elimina o blocca tutti i pezzi avversari per vincere; 40 mosse senza catture né promozioni dichiarano Patta.' }
         ],
         tip: 'Usa le tue Dame per proteggere le pedine: una pedina nemica non potrà mai mangiare la tua Dama!',
-        variants: 'Supporta Blitz (15s) e Buchi Neri (2 caselle bloccate).'
+        variants: 'Supporta Buchi Neri (2 caselle bloccate).'
     },
     othello: {
         title: 'FLIP (Othello)',
@@ -1519,7 +1492,7 @@ export const GAME_TUTORIALS = {
             { title: 'Punteggio Ufficiale WOF', text: 'A fine partita vince chi ha più dischi, e le eventuali caselle rimaste vuote vengono sommate al punteggio del vincitore!' }
         ],
         tip: 'Gli angoli non possono mai essere capovolti! Evita le caselle adiacenti agli angoli finché non controlli l\'angolo stesso.',
-        variants: 'Supporta Blitz, Inversa e Buchi Neri.'
+        variants: 'Supporta Inversa e Buchi Neri.'
     },
     battleship: {
         title: 'SONAR (Battaglia Navale)',
@@ -1531,7 +1504,7 @@ export const GAME_TUTORIALS = {
             { title: 'Abilità Navali', text: 'Usa Scan Radar 2×2 per rilevare navi senza sprecare il turno e Doppio Siluro per colpire 2 caselle insieme.' }
         ],
         tip: 'Quando colpisci una nave, esplora subito le 4 caselle adiacenti (sopra, sotto, sinistra, destra) per affondarla rapidamente.',
-        variants: 'Supporta Blitz, Vortici (celle bloccate) e Abilità Scan 2×2 + Doppio Siluro.'
+        variants: 'Supporta Vortici (celle bloccate) e Abilità Scan 2×2 + Doppio Siluro.'
     },
     game2048: {
         title: 'CORE (2048)',
@@ -1555,7 +1528,7 @@ export const GAME_TUTORIALS = {
             { title: 'Vittoria', text: 'Vince chi accumula più coppie al termine di tutte le carte (in modalità Inversa vince chi ne trova meno!).' }
         ],
         tip: 'Memorizza soprattutto le carte scoperte dall\'avversario: spesso ti regalano coppie sicure al turno successivo.',
-        variants: 'Supporta plancia 4×4 o 6×4, Blitz, Inversa e Scambio Quantico.'
+        variants: 'Supporta plancia 4×4 o 6×4, Inversa e Scambio Quantico.'
     },
     backgammon: {
         title: 'STRIDE (Backgammon)',
@@ -1567,7 +1540,7 @@ export const GAME_TUTORIALS = {
             { title: 'Porta Fuori, Gammon & Backgammon', text: 'Con tutte le 15 pedine in Casa puoi fare «Porta Fuori»: se l\'avversario non ha portato fuori alcuna pedina vinci per GAMMON (×2) o BACKGAMMON (×3)!' }
         ],
         tip: 'Chiudi punte consecutive (almeno 2 pedine per punta) per creare una barriera invalicabile e usa Annulla se vuoi rivedere una mossa del turno!',
-        variants: 'Supporta Blitz (20s) e modalità Inversa.'
+        variants: 'Supporta modalità VS Bot, 2 Giocatori Locale, Online e variante Inversa.'
     },
     domino: {
         title: 'CHAIN (Domino)',
@@ -1579,7 +1552,7 @@ export const GAME_TUTORIALS = {
             { title: 'Fine Round & 250 Punti', text: 'Quando finisci le tessere, incassi la somma dei punti rimasti in mano all\'avversario e parte un nuovo round fino a 250 punti!' }
         ],
         tip: 'Sfrutta i rami Nord e Sud dello Spinner per creare combinazioni da +15 o +20 punti in un colpo solo!',
-        variants: 'Supporta Blitz (18s), modalità Inversa e passaggio schermo protetto in Locale 2G.'
+        variants: 'Supporta modalità Inversa e passaggio schermo protetto in Locale 2G.'
     },
     mancala: {
         title: 'ORBIT (Mancala)',
@@ -1591,7 +1564,7 @@ export const GAME_TUTORIALS = {
             { title: 'Fine Partita', text: 'Quando un giocatore svuota tutte le sue 6 buche, l\'altro raccoglie i semi rimasti sul suo lato e vince chi ha il totale maggiore.' }
         ],
         tip: 'Cerca di concatenare più Turni Extra consecutivi partendo dalle buche più vicine al tuo Mancala!',
-        variants: 'Supporta Blitz (15s) e modalità Inversa (chi raccoglie meno semi vince).'
+        variants: 'Supporta modalità Inversa (chi raccoglie meno semi vince).'
     },
     yahtzee: {
         title: 'DICE (Yahtzee)',
@@ -1603,7 +1576,7 @@ export const GAME_TUTORIALS = {
             { title: 'Yahtzee Bonus +100 & Joker', text: 'Ogni Yahtzee extra dopo i 50 pt vale +100 Bonus! Con la regola Joker, se la categoria superiore corrispondente è già piena, puoi segnare Full (25), Scala Piccola (30) o Grande (40)!' }
         ],
         tip: 'Punta sempre a fare almeno 3 dadi per 4, 5 e 6 per centrare il Bonus +35, e tieni d\'occhio i possibili Yahtzee Bonus da +100!',
-        variants: 'Supporta Blitz (20s) e modalità Inversa (vince il punteggio più basso).'
+        variants: 'Supporta modalità Inversa (vince il punteggio più basso).'
     },
     briscola: {
         title: 'BRISK (Briscola)',
@@ -1614,7 +1587,7 @@ export const GAME_TUTORIALS = {
             { title: 'Pesca e Briscola scoperta', text: 'Chi vince la mano raccoglie i punti, pesca per primo e apre la mano successiva. La Briscola scoperta sotto il mazzo viene pescata per ultima!' }
         ],
         tip: 'Non sprecare Briscole alte su mani da 0 punti: conservale per catturare Assi (11) e Tre (10) dell\'avversario!',
-        variants: 'Supporta Blitz (15s) e modalità Inversa (vince chi fa meno punti).'
+        variants: 'Supporta modalità Inversa (vince chi fa meno punti).'
     },
     scopa: {
         title: 'SWEEP (Scopa)',
@@ -1625,7 +1598,7 @@ export const GAME_TUTORIALS = {
             { title: 'I 4 Punti di Mazzo', text: 'Carte (>20 = +1), Denari (>5 = +1), Settebello 7 di Denari (+1), e Primiera ufficiale (7=21, 6=18, A=16, 5=15, 4=14, 3=13, 2=12, Figure=10 per ciascun seme).' }
         ],
         tip: 'Evita di calare carte che portano la somma sul tavolo a 10 o meno, o regalerai una Scopa facile all\'avversario!',
-        variants: 'Supporta Blitz (18s) e modalità Inversa.'
+        variants: 'Supporta VS Bot, 2 Giocatori Locale, Online e modalità Inversa.'
     },
     uno: {
         title: 'UNO-X (UNO)',
@@ -1636,7 +1609,7 @@ export const GAME_TUTORIALS = {
             { title: 'Grida UNO!', text: 'Quando stai per rimanere con 1 sola carta premi il pulsante «GRIDA UNO!» prima di giocarla, altrimenti subirai la penalità ufficiale di +2 carte!' }
         ],
         tip: 'Tieni i Jolly per cambiare verso il colore che hai più numeroso in mano e usa Inverti/+2 in sequenza!',
-        variants: 'Supporta Blitz (15s) e modalità Inversa.'
+        variants: 'Supporta VS Bot a 4 giocatori, Online fino a 4 giocatori e modalità Inversa.'
     },
     blackjack: {
         title: '21X (Blackjack 21)',
@@ -1647,7 +1620,7 @@ export const GAME_TUTORIALS = {
             { title: 'Regola del Banco (S17)', text: 'Il Banco scopre la sua seconda carta e deve pescare fino a 16, fermandosi obbligatoriamente su tutti i 17.' }
         ],
         tip: 'Quando il Banco mostra 4, 5 o 6, fermati anche con 12–16: il Banco ha altissima probabilità di sballare!',
-        variants: 'Giocabile vs Banco (Singolo/Storia/Scalata) oppure in Duello Fiches X vs O (Locale 2G e Online).'
+        variants: 'Giocabile vs Banco (VS Bot) oppure in Duello Fiches X vs O (Locale 2G e Online).'
     },
     quarto: {
         title: 'PRISM (Quarto!)',
@@ -1659,7 +1632,7 @@ export const GAME_TUTORIALS = {
             { title: 'Regola Avanzata Quadrati 2×2', text: 'Attivando la variante ufficiale Quadrati 2×2, anche 4 pezzi disposti in un quadrato 2×2 adiacente con 1 attributo comune fanno Quarto!' }
         ],
         tip: 'Prima di consegnare un pezzo, controlla tutte le linee con già 3 pezzi affini per non servire un Quarto su un piatto d\'argento!',
-        variants: 'Supporta Blitz (15s), Regola Avanzata Ufficiale Quadrati 2×2 e modalità Inversa.'
+        variants: 'Supporta Regola Avanzata Ufficiale Quadrati 2×2 e modalità Inversa.'
     },
     dots: {
         title: 'LINK (Punti e Linee)',
@@ -1671,7 +1644,7 @@ export const GAME_TUTORIALS = {
             { title: 'Arte del Double-Cross', text: 'Nelle lunghe catene finali, cedere gli ultimi 2 quadrati di una catena ti permette di costringere l\'avversario ad aprirti la catena successiva!' }
         ],
         tip: 'Conta sempre la lunghezza delle catene: sacrificare una catena corta da 1–2 quadrati per incassarne una da 6 è la chiave della vittoria!',
-        variants: 'Supporta Blitz (12s), Buchi Neri (−1 punto sulla cella anomala) e modalità Inversa (Nimstring).'
+        variants: 'Supporta Buchi Neri (−1 punto sulla cella anomala) e modalità Inversa (Nimstring).'
     },
     mastermind: {
         title: 'CIPHER (Mastermind)',
@@ -1683,7 +1656,7 @@ export const GAME_TUTORIALS = {
             { title: 'Turno di Pareggio Ufficiale', text: 'Se il primo giocatore indovina al tentativo N, il secondo giocatore ha diritto al suo tentativo N per pareggiare la sfida!' }
         ],
         tip: 'Inizia testando 2 o 3 colori distinti (es. A-A-B-B) per restringere rapidamente lo spazio delle combinazioni possibili!',
-        variants: 'Supporta Blitz (20s), Senza Doppi, Super 8 Colori, modalità Inversa e scelta codice segreto personalizzato in Locale 2G.'
+        variants: 'Supporta Senza Doppi, Super 8 Colori, modalità Inversa e scelta codice segreto personalizzato in Locale 2G.'
     },
     quoridor: {
         title: 'GRID (Quoridor)',
@@ -1695,7 +1668,7 @@ export const GAME_TUTORIALS = {
             { title: 'Salto Faccia a Faccia', text: 'Quando le due pedine si trovano adiacenti senza muro in mezzo, puoi scavalcare l\'avversario (e saltare in diagonale se dietro di lui c\'è un muro o il bordo)!' }
         ],
         tip: 'Non sprecare tutti i muri nei primi turni: conserva almeno 2–3 barriere per chiudere le scorciatoie finali dell\'avversario!',
-        variants: 'Supporta Blitz (15s), Buchi Neri centrali (2 ostacoli fissi) e Abilità Sfonda-Muro.'
+        variants: 'Supporta Buchi Neri centrali (2 ostacoli fissi) e Abilità Sfonda-Muro.'
     },
     chess: {
         title: 'CHECK 64 (Scacchi)',
@@ -1706,7 +1679,7 @@ export const GAME_TUTORIALS = {
             { title: 'Regole di Patta', text: 'Stallo, materiale insufficiente, 50 mosse senza catture/spinte o triplice ripetizione della posizione terminano automaticamente in Patta.' }
         ],
         tip: 'Controlla le 4 case centrali fin dalle prime mosse e metti il Re al sicuro con l\'arrocco!',
-        variants: 'Supporta Blitz (20s), Scacchi 960 (Fischer Random) e modalità tattica Senza Regine.'
+        variants: 'Supporta Scacchi 960 (Fischer Random) e modalità tattica Senza Regine.'
     },
     sudoku: {
         title: 'MATRIX (Sudoku)',
@@ -1789,7 +1762,7 @@ export const GAME_TUTORIALS = {
             { title: 'Ponti Tattici', text: 'Piazza le pedine lasciando un esagono di scarto diagonale con due possibili collegamenti: l\'avversario non potrà bloccarli entrambi.' }
         ],
         tip: 'Controlla il centro della scacchiera nelle prime mosse e usa i ponti virtuali per avanzare senza farti tagliare!',
-        variants: 'Supporta modalità Singolo vs IA (Facile/Media/Difficile), 2 Giocatori Locale, Storia e Blitz!'
+        variants: 'Supporta modalità VS Bot (Facile/Media/Difficile), 2 Giocatori Locale e Online!'
     },
     tetrix: {
         title: 'TETRIX (Block Puzzle)',
@@ -1820,6 +1793,8 @@ export function normalizeStats() {
     if (!Array.isArray(appStats.puzzlesSolved)) appStats.puzzlesSolved = [];
     if (!appStats.dailyPuzzleDate) appStats.dailyPuzzleDate = '';
     if (!Array.isArray(appStats.achievements)) appStats.achievements = [];
+    const validAchIds = new Set(ACHIEVEMENTS.map(a => a.id));
+    appStats.achievements = appStats.achievements.filter(id => validAchIds.has(id));
     if (appStats.onlineMatches === undefined) appStats.onlineMatches = 0;
     if (appStats.nickname === undefined) appStats.nickname = localStorage.getItem('ua_nickname') || '';
     if (!appStats.arcade) appStats.arcade = {};
@@ -1923,6 +1898,8 @@ export function resetLastUnlockedTrophies() { lastUnlockedTrophies = []; }
 
 export function checkAchievements() {
     if (!Array.isArray(appStats.achievements)) appStats.achievements = [];
+    const validAchIds = new Set(ACHIEVEMENTS.map(a => a.id));
+    appStats.achievements = appStats.achievements.filter(id => validAchIds.has(id));
     const newlyUnlocked = [];
     for (const [gameId, list] of Object.entries(GAME_ACHIEVEMENTS)) {
         const gameShort = GAME_CATALOG[gameId] ? GAME_CATALOG[gameId].short : gameId;

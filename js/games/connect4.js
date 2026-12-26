@@ -291,15 +291,23 @@ export function computeC4AIMove() {
         }
     }
     const depth = ArcadeState.diff === 'hard' ? 5 : (ArcadeState.diff === 'medium' ? 3 : 2);
-    const ordered = [3, 2, 4, 1, 5, 0, 6].filter(c => validCols.includes(c));
+    const pair1 = Math.random() < 0.5 ? [2, 4] : [4, 2];
+    const pair2 = Math.random() < 0.5 ? [1, 5] : [5, 1];
+    const pair3 = Math.random() < 0.5 ? [0, 6] : [6, 0];
+    const ordered = [3, ...pair1, ...pair2, ...pair3].filter(c => validCols.includes(c));
+    let totalDiscs = 0;
+    for (let rr = 0; rr < 6; rr++) for (let cc = 0; cc < 7; cc++) if (b[rr][cc] === 'X' || b[rr][cc] === 'O') totalDiscs++;
     const scored = ordered.map(c => {
         const r = c4GetDropRow(b, c);
         b[r][c] = 'O';
-        const val = mm(b, depth - 1, -Infinity, Infinity, false);
+        let val = mm(b, depth - 1, -Infinity, Infinity, false);
         b[r][c] = null;
+        if (Math.abs(val) < 4000) {
+            val += (Math.random() - 0.5) * (totalDiscs <= 3 ? 16 : 8);
+        }
         return { move: c, score: val };
     });
-    return pickVariedBestMove(scored, ArcadeState.diff, 16, 5000);
+    return pickVariedBestMove(scored, ArcadeState.diff, 24, 5000);
 }
 
 registerGame('connect4', {

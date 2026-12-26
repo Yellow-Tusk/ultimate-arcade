@@ -5,7 +5,7 @@
 import { ArcadeState, appStats, registerGame } from '../core/state.js';
 import { playSound, triggerVibe } from '../core/audio.js';
 import {
-    canArcadeHumanAct, showArcToast, finishArcadeGame, updateHintButton
+    canArcadeHumanAct, showArcToast, startArcTimer, finishArcadeGame, updateHintButton
 } from '../core/arcade-engine.js';
 
 function shuffleArr(arr) {
@@ -189,6 +189,9 @@ export function initCrown() {
 
     renderCrown();
     updateCrownHUD();
+    startArcTimer(20, () => {
+        finishArcadeGame('O', 'TEMPO SCADUTO!', 'Il timer Blitz di Crown è scaduto!');
+    });
 }
 
 export function updateCrownHUD() {
@@ -433,6 +436,9 @@ export function crnTapCell(r, c) {
 
     renderCrown();
     updateCrownHUD();
+    startArcTimer(20, () => {
+        finishArcadeGame('O', 'TEMPO SCADUTO!', 'Il timer Blitz di Crown è scaduto!');
+    });
 }
 
 export function crnToggleAutoX() {
@@ -456,6 +462,9 @@ export function crnClearMarks() {
     playSound('erase');
     renderCrown();
     updateCrownHUD();
+    startArcTimer(20, () => {
+        finishArcadeGame('O', 'TEMPO SCADUTO!', 'Il timer Blitz di Crown è scaduto!');
+    });
 }
 
 export function crnResetBoard() {
@@ -467,6 +476,9 @@ export function crnResetBoard() {
     playSound('erase');
     renderCrown();
     updateCrownHUD();
+    startArcTimer(20, () => {
+        finishArcadeGame('O', 'TEMPO SCADUTO!', 'Il timer Blitz di Crown è scaduto!');
+    });
 }
 
 registerGame('crown', {

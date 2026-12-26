@@ -296,7 +296,7 @@ input { -webkit-user-select: auto; user-select: auto; background-color: var(--bg
 .dots::after { content: ''; animation: dots 1.5s steps(4, end) infinite; }
 @keyframes dots { 0%, 20% { content: ''; } 40% { content: '.'; } 60% { content: '..'; } 80%, 100% { content: '...'; } }
 
-#timer-bar-container { width: 100%; height: 6px; background: var(--bg-subboard); border-radius: 3px; overflow: hidden; margin-top: 10px; display: none; }
+#timer-bar-container { width: 100%; height: 7px; min-height: 7px; flex-shrink: 0; background: var(--bg-subboard); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 4px; overflow: hidden; margin-top: 8px; display: none; }
 #timer-bar { width: 100%; height: 100%; background: #10b981; }
 
 .chat-msg { background-color: var(--bg-body); border: 1px solid var(--border-color); padding: 6px 10px; border-radius: 8px; margin-bottom: 4px; word-break: break-word; }
@@ -623,7 +623,7 @@ input { -webkit-user-select: auto; user-select: auto; background-color: var(--bg
 }
 .g2048-pop { animation: tilePop 0.18s ease-out; }
 
-#arc-timer-bar-container { width: 100%; height: 6px; background: var(--bg-subboard); border-radius: 3px; overflow: hidden; margin-top: 10px; display: none; }
+#arc-timer-bar-container { width: 100%; height: 7px; min-height: 7px; flex-shrink: 0; background: var(--bg-subboard); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 4px; overflow: hidden; margin-top: 8px; display: none; }
 #arc-timer-bar { width: 100%; height: 100%; background: #10b981; }
 
 /* Forza 4 (7x6) */

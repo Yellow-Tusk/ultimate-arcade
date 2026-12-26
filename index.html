@@ -24,7 +24,7 @@
     <script src="js/vendor/confetti.min.js" defer></script>
     <script src="js/vendor/lucide.min.js" defer></script>
     
-    <link rel="stylesheet" href="style.css?v=1.59">
+    <link rel="stylesheet" href="style.css?v=1.61">
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start p-2 sm:p-4 relative console-bg">
 
@@ -326,7 +326,6 @@
         <div class="mb-4 text-left border p-3 rounded-lg bg-black/20" style="border-color: var(--border-color);">
             <p class="text-xs font-bold uppercase mb-2 opacity-70 text-cyan-400">Varianti & Modificatori Tattici</p>
             <div class="grid grid-cols-2 gap-2 text-xs font-semibold">
-                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="var-blitz w-4 h-4"> <i data-lucide="timer" class="w-3 h-3 text-amber-400 shrink-0"></i> Blitz (15s)</label>
                 <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="var-chess w-4 h-4"> <i data-lucide="clock" class="w-3 h-3 text-emerald-400 shrink-0"></i> Scacchi (75s+2s)</label>
                 <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="var-inv w-4 h-4"> <i data-lucide="refresh-cw" class="w-3 h-3 text-cyan-400 shrink-0"></i> Inversa</label>
                 <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="var-dom w-4 h-4"> <i data-lucide="layout-grid" class="w-3 h-3 text-indigo-400 shrink-0"></i> Dominio (5/9)</label>
@@ -339,62 +338,6 @@
             </div>
         </div>
     </template>
-
-    <!-- Menu Campagna (STORY BOARD a Slide Verticale) -->
-    <div id="campaign-menu" class="fixed inset-0 z-50 hidden flex flex-col items-center justify-center modal-glass">
-        <div class="menu-shell menu-shell-full text-center modal-anim" style="background-color: var(--bg-cell);">
-            <div id="campaign-menu-bg-logo" class="menu-bg-watermark" aria-hidden="true"></div>
-            <div class="relative z-10 shrink-0 pt-2">
-                <h2 id="campaign-menu-title" class="text-3xl font-black tracking-wider uppercase mb-1 text-indigo-300">STORYBOARD</h2>
-                <p class="text-xs opacity-75 mb-3"><span id="campaign-menu-subtitle">Protocollo NEXUS</span> • <span id="campaign-progress-label" class="font-bold text-cyan-400">0/30</span></p>
-                <div class="w-full h-2 rounded-full overflow-hidden mb-3" style="background-color: var(--bg-body);">
-                    <div id="campaign-progress-bar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%;"></div>
-                </div>
-                <div class="campaign-tabs-grid" id="campaign-chapters-tabs"></div>
-            </div>
-
-            <div class="menu-center-stack">
-                <div id="campaign-slide-picker" class="w-full flex items-center gap-4">
-                    <div id="campaign-slide-stage" class="flex-1 min-w-0">
-                        <button type="button" id="campaign-slide-active-btn" onclick="launchSelectedCampaignSlide()" class="mode-hero-btn arcade-press w-full">
-                            <div id="campaign-slide-icon" class="mode-hero-icon"><i data-lucide="swords" class="w-8 h-8"></i></div>
-                            <div id="campaign-slide-title" class="text-lg font-black tracking-wide uppercase leading-snug">1. Missione</div>
-                            <span id="campaign-slide-badge" class="menu-mode-badge">IA</span>
-                        </button>
-                    </div>
-                    <div id="campaign-slide-dots" class="flex flex-col gap-2.5 shrink-0" aria-hidden="true"></div>
-                </div>
-            </div>
-            <div class="h-6 shrink-0" aria-hidden="true"></div>
-        </div>
-    </div>
-
-    <!-- Briefing Missione Campagna -->
-    <div id="campaign-briefing-modal" class="fixed inset-0 z-[60] hidden flex flex-col items-center justify-center modal-glass">
-        <div class="menu-shell menu-shell-full text-left modal-anim" style="background-color: var(--bg-cell);">
-            <div id="briefing-bg-logo" class="menu-bg-watermark" aria-hidden="true"></div>
-            <div class="relative z-10 overflow-y-auto my-auto">
-                <div class="flex items-center justify-between mb-2">
-                    <span id="briefing-chapter-tag" class="text-xs font-bold uppercase text-indigo-400">Capitolo 1</span>
-                    <span id="briefing-boss-tag" class="hidden px-2 py-1 rounded text-[10px] font-bold uppercase bg-amber-600 text-white">Boss Capitolo</span>
-                </div>
-                <h3 id="briefing-title" class="text-2xl font-extrabold mb-3">Titolo Missione</h3>
-                <div class="p-3 rounded-xl border mb-4 bg-black/25 backdrop-blur-sm" style="border-color: var(--border-color);">
-                    <div class="flex items-center gap-2 mb-1">
-                        <i data-lucide="cpu" class="w-4 h-4 text-fuchsia-400"></i>
-                        <span id="briefing-ai-name" class="text-xs font-bold uppercase text-fuchsia-400">SENTINELLA-01</span>
-                    </div>
-                    <p id="briefing-story" class="text-sm italic opacity-90 leading-relaxed"></p>
-                </div>
-                <p class="text-xs font-bold uppercase opacity-70 mb-2 text-cyan-400">Parametri Tattici:</p>
-                <div id="briefing-tags" class="flex flex-wrap gap-2 mb-6"></div>
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="backToCampaignFromBriefing()" class="w-full py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-sm arcade-press">Mappa</button>
-                    <button type="button" id="briefing-start-btn" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold text-sm arcade-press flex items-center justify-center gap-1"><i data-lucide="swords" class="w-4 h-4"></i> Inizia</button>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <!-- Menu VS BOT -->
     <div id="pc-menu" class="fixed inset-0 z-50 hidden flex flex-col items-center justify-center modal-glass">
@@ -630,7 +573,7 @@
                 <p id="share-app-copied-msg" class="hidden text-[10px] text-emerald-400 font-bold mt-1.5">✓ Link copiato negli appunti!</p>
             </div>
             <div class="mb-4 pt-3 border-t flex items-center justify-between gap-2" style="border-color: var(--border-color);">
-                <span class="text-[11px] opacity-75">Versione <strong id="app-version-label" class="font-mono text-cyan-400">v1.59</strong></span>
+                <span class="text-[11px] opacity-75">Versione <strong id="app-version-label" class="font-mono text-cyan-400">v1.61</strong></span>
                 <button type="button" id="btn-check-update" onclick="checkForAppUpdates(true)" class="px-3 py-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-cyan-400 text-[11px] font-bold flex items-center gap-1.5 active:scale-95 whitespace-nowrap">
                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5 shrink-0"></i> Controlla aggiornamenti
                 </button>
@@ -665,10 +608,6 @@
                         <span id="stat-rank-pill" class="rank-pill" style="color:#cbd5e1;background:rgba(203,213,225,0.14);border-color:rgba(203,213,225,0.45);">Argento</span>
                         <span id="stat-elo" class="font-bold text-base text-fuchsia-500">1200</span>
                     </span>
-                </div>
-                <div id="stats-story-row" class="flex justify-between border-b pb-1 pt-1 border-indigo-500/30">
-                    <span class="font-bold text-indigo-400">Progresso Storia:</span> 
-                    <span id="stat-camp" class="font-bold text-indigo-400">0/6</span>
                 </div>
                 <div class="hidden flex justify-between border-b pb-1 pt-1" style="border-color: var(--border-color);">
                     <span class="font-bold text-emerald-400">Puzzle Risolti:</span> 
@@ -781,6 +720,6 @@
     </div>
 
     <!-- Entry Point Modulare ES Modules -->
-    <script type="module" src="js/main.js?v=1.59"></script>
+    <script type="module" src="js/main.js?v=1.61"></script>
 </body>
 </html>

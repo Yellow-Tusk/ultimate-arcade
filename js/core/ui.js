@@ -753,8 +753,7 @@ export function launchSelectedMainMode() {
     const mode = _mainModesList[_mainModeIdx];
     if (!mode) return;
     playSound('pop');
-    if (mode.id === 'story' && AppCallbacks.showCampaignMenu) AppCallbacks.showCampaignMenu();
-    else if (mode.id === 'bot' && AppCallbacks.showPcMenu) AppCallbacks.showPcMenu();
+    if (mode.id === 'bot' && AppCallbacks.showPcMenu) AppCallbacks.showPcMenu();
     else if (mode.id === 'solo' && AppCallbacks.startPcGame) AppCallbacks.startPcGame();
     else if (mode.id === 'human' && AppCallbacks.startLocalGame) AppCallbacks.startLocalGame();
     else if (mode.id === 'online' && AppCallbacks.showOnlineMenu) AppCallbacks.showOnlineMenu();
@@ -808,16 +807,6 @@ export function populateMainMenuForGame(gameId) {
     const lbBtn = document.getElementById('btn-leaderboard-main');
     if (lbBtn) lbBtn.classList.toggle('hidden', isPureSolo);
 
-    let storyProg = '';
-    if (gameId === 'tris') {
-        const tot = AppCallbacks.getTrisCampaignCount ? AppCallbacks.getTrisCampaignCount() : 30;
-        storyProg = `${appStats.campaignProgress || 0}/${tot}`;
-    } else {
-        const st = appStats.arcade[gameId] || {};
-        const tot = meta.storyLevels ? meta.storyLevels.length : 30;
-        storyProg = `${st.storyProgress || 0}/${tot}`;
-    }
-
     const soloDiffWrap = document.getElementById('main-solo-diff-wrap');
     const showDiff = isPureSolo && !meta.hideSoloDiff;
     if (soloDiffWrap) soloDiffWrap.classList.toggle('hidden', !showDiff);
@@ -840,7 +829,6 @@ export function populateMainMenuForGame(gameId) {
             { id: 'solo', label: 'GIOCA', icon: 'play', color: '#22d3ee', accent: 'rgba(34, 211, 238, 0.55)', iconBg: 'rgba(34, 211, 238, 0.16)', glow: 'rgba(34, 211, 238, 0.45)' }
         ]
         : [
-            { id: 'story', label: 'STORYBOARD', icon: 'swords', color: '#a5b4fc', accent: 'rgba(129, 140, 248, 0.55)', iconBg: 'rgba(99, 102, 241, 0.18)', glow: 'rgba(99, 102, 241, 0.45)', badge: storyProg },
             { id: 'bot', label: 'VS BOT', icon: 'cpu', color: '#e879f9', accent: 'rgba(217, 70, 239, 0.5)', iconBg: 'rgba(217, 70, 239, 0.16)', glow: 'rgba(217, 70, 239, 0.4)' },
             { id: 'human', label: 'VS UMANO', icon: 'users', color: '#22d3ee', accent: 'rgba(34, 211, 238, 0.5)', iconBg: 'rgba(34, 211, 238, 0.16)', glow: 'rgba(34, 211, 238, 0.4)' },
             { id: 'online', label: 'ONLINE', icon: 'globe', color: '#fbbf24', accent: 'rgba(251, 191, 36, 0.5)', iconBg: 'rgba(251, 191, 36, 0.16)', glow: 'rgba(251, 191, 36, 0.4)' }
@@ -853,9 +841,13 @@ export function populateMainMenuForGame(gameId) {
     closeMainGearMenu();
     renderActiveMainMode(0);
 
-    // Auto-save Resume Banner
+    // Auto-save Resume Banner (ignora vecchi salvataggi Storia)
     const resumeBanner = document.getElementById('main-resume-banner');
-    const saved = loadLocalSession(gameId);
+    let saved = loadLocalSession(gameId);
+    if (saved && (saved.mode === 'campaign' || saved.subMode === 'campaign')) {
+        clearLocalSession(gameId);
+        saved = null;
+    }
     if (resumeBanner) {
         if (saved) {
             resumeBanner.classList.remove('hidden');
@@ -1053,16 +1045,14 @@ export function showStatsModal() {
     setS('stat-pc', appStats.played.pc || 0);
     setS('stat-online', appStats.played.online || 0);
 
+    if (storyRow) storyRow.classList.add('hidden');
     if (primaryLbl) primaryLbl.classList.toggle('hidden', origin !== 'hub');
     if (origin === 'hub') {
         if (summaryCard) summaryCard.classList.remove('hidden');
         if (eloRow) eloRow.classList.add('hidden');
-        if (storyRow) storyRow.classList.remove('hidden');
         if (allGamesCard) allGamesCard.classList.remove('hidden');
         setS('stats-modal-title', 'Statistiche Globali');
         setS('stats-primary-label', `ULTIMATE ARCADE • ${getPlayerName(fb.currentUser)}`);
-        const totStory = (appStats.campaignProgress || 0) + ALL_ARCADE_GAMES.reduce((acc, k) => acc + (appStats.arcade[k].storyProgress || 0), 0);
-        const totStoryMax = trisCampTotal + ALL_ARCADE_GAMES.length * 6;
         const totPuz = (appStats.puzzlesSolved ? appStats.puzzlesSolved.length : 0) + ALL_ARCADE_GAMES.reduce((acc, k) => acc + (appStats.arcade[k].puzzlesSolved ? appStats.arcade[k].puzzlesSolved.length : 0), 0);
         const totPuzMax = trisPuzTotal + ALL_ARCADE_GAMES.length * 6;
         const totW = (appStats.results.wins || 0) + ALL_ARCADE_GAMES.reduce((acc, k) => acc + (appStats.arcade[k].wins || 0), 0);
@@ -1072,7 +1062,6 @@ export function showStatsModal() {
             + ALL_ARCADE_GAMES.reduce((acc, k) => acc + (appStats.arcade[k].played || 0), 0);
         const wr = totPlayed > 0 ? Math.round((totW / totPlayed) * 100) : 0;
         const totTime = ALL_ARCADE_GAMES.reduce((acc, k) => acc + (appStats.arcade[k].totalTimeSec || 0), 0);
-        setS('stat-camp', `${totStory}/${totStoryMax}`);
         setS('stat-puzzles', `${totPuz}/${totPuzMax}`);
         setS('stat-box-1-lbl', 'Vinte'); setS('stat-wins', totW);
         setS('stat-box-2-lbl', 'Perse'); setS('stat-losses', totL);
@@ -1084,7 +1073,6 @@ export function showStatsModal() {
     } else if (origin === 'tris') {
         if (summaryCard) summaryCard.classList.remove('hidden');
         if (eloRow) eloRow.classList.remove('hidden');
-        if (storyRow) storyRow.classList.remove('hidden');
         if (allGamesCard) allGamesCard.classList.add('hidden');
         setS('stat-elo-label', 'ELO Tris²:');
         setS('stats-modal-title', 'Statistiche • Tris²');
@@ -1093,7 +1081,6 @@ export function showStatsModal() {
         const tD = appStats.results.draws || 0;
         const tTot = Math.max(tW + tL + tD, (appStats.played.local || 0) + (appStats.played.pc || 0) + (appStats.played.online || 0));
         const tWr = tTot > 0 ? Math.round((tW / tTot) * 100) : 0;
-        setS('stat-camp', `${appStats.campaignProgress || 0}/${trisCampTotal}`);
         setS('stat-puzzles', `${appStats.puzzlesSolved ? appStats.puzzlesSolved.length : 0}/${trisPuzTotal}`);
         setS('stat-box-1-lbl', 'Vinte'); setS('stat-wins', tW);
         setS('stat-box-2-lbl', 'Perse'); setS('stat-losses', tL);
@@ -1108,11 +1095,9 @@ export function showStatsModal() {
         const isPureSolo = !!meta?.isPureSolo;
         if (summaryCard) summaryCard.classList.toggle('hidden', isPureSolo);
         if (eloRow) eloRow.classList.toggle('hidden', isPureSolo);
-        if (storyRow) storyRow.classList.toggle('hidden', isPureSolo);
         if (allGamesCard) allGamesCard.classList.add('hidden');
         setS('stat-elo-label', `ELO ${meta ? meta.short : origin}:`);
         setS('stats-modal-title', `Statistiche • ${meta ? meta.short : origin}`);
-        setS('stat-camp', `${st.storyProgress || 0}/6`);
         setS('stat-puzzles', `${st.puzzlesSolved ? st.puzzlesSolved.length : 0}/6`);
         const gPlayed = st.played || 0;
         const gWins = st.wins || 0;

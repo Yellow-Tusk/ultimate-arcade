@@ -221,6 +221,7 @@ function flipMemoryCard(idx) {
             c2.flipped = false;
             d.openIndices = [];
             d.locked = false;
+            playSound('miss');
             if (ArcadeState.mode !== 'solo') {
                 ArcadeState.currentPlayer = mover === 'X' ? 'O' : 'X';
             }

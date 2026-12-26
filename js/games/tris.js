@@ -180,6 +180,9 @@ function initTrisWorker() {
                 if(validMoves.length === 1) { bestMove = validMoves[0]; }
                 else {
                     const isBoss = diff === 'boss';
+                    const styleCenter = 2.2 + Math.random() * 2.2;
+                    const styleSub = 8.5 + Math.random() * 3.5;
+                    const totalFilled = board.reduce((acc, g) => acc + g.filter(v => v === 'X' || v === 'O').length, 0);
                     let depth = validMoves.length > 20 ? (isBoss ? 4 : 3) : (validMoves.length > 9 ? (isBoss ? 5 : 4) : (isBoss ? 6 : 5));
                     let nodesEvaluated = 0; const MAX_NODES = isBoss ? 45000 : 25000;
                     function evaluate(b, mb) {
@@ -195,9 +198,9 @@ function initTrisWorker() {
                             if (mb[i] !== null) continue;
                             for (let p of winPatterns) {
                                 let pC = 0, hC = 0, bhC = 0, empty = 0; for (let j of p) { if (b[i][j] === pcSym) pC++; else if (b[i][j] === humSym) hC++; else if (b[i][j] === 'BH') bhC++; else empty++; }
-                                if (bhC > 0) continue; if (pC === 2 && empty === 1) subScore += 10; if (hC === 2 && empty === 1) subScore -= 10;
+                                if (bhC > 0) continue; if (pC === 2 && empty === 1) subScore += styleSub; if (hC === 2 && empty === 1) subScore -= styleSub;
                             }
-                            if(b[i][4] === pcSym) subScore += 3; else if (b[i][4] === humSym) subScore -= 3;
+                            if(b[i][4] === pcSym) subScore += styleCenter; else if (b[i][4] === humSym) subScore -= styleCenter;
                         }
                         return mainScore + (ruleInversa ? -subScore : subScore);
                     }
@@ -223,15 +226,22 @@ function initTrisWorker() {
                             return minEval;
                         }
                     }
-                    let bestScore = -Infinity; let hCandidates = []; validMoves.sort((a,b) => (b.s === 4 ? 2 : ([0,2,6,8].includes(b.s) ? 1 : 0)) - (a.s === 4 ? 2 : ([0,2,6,8].includes(a.s) ? 1 : 0)));
+                    for (let i = validMoves.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [validMoves[i], validMoves[j]] = [validMoves[j], validMoves[i]]; }
+                    validMoves.sort((a,b) => (b.s === 4 ? 2 : ([0,2,6,8].includes(b.s) ? 1 : 0)) - (a.s === 4 ? 2 : ([0,2,6,8].includes(a.s) ? 1 : 0)));
+                    let scoredRoot = []; let bestScore = -Infinity;
                     for (let move of validMoves) {
                         let tB = board.map(arr => [...arr]); let tMb = [...mainBoard]; tB[move.m][move.s] = pcSym; const w = checkWinSub(tB[move.m], ruleInversa); if (w) tMb[move.m] = w;
                         if (checkWinMain(tMb, ruleDominio) === pcSym) { bestMove = move; break; }
-                        let nextMain = tMb[move.s] !== null ? -1 : move.s; let score = minimax(tB, tMb, nextMain, depth, -Infinity, Infinity, false);
-                        if (score > bestScore) { bestScore = score; hCandidates = [move]; } else if (Math.abs(bestScore) < 5000 && Math.abs(score - bestScore) <= (isBoss ? 10 : 25)) { hCandidates.push(move); }
+                        let nextMain = tMb[move.s] !== null ? -1 : move.s; let score = minimax(tB, tMb, nextMain, depth, -Infinity, Infinity, false) + (Math.random() - 0.5) * 4;
+                        if (score > bestScore) bestScore = score;
+                        scoredRoot.push({ move, score });
                         if (nodesEvaluated > MAX_NODES) break;
                     }
-                    if (!bestMove) bestMove = hCandidates[Math.floor(Math.random() * hCandidates.length)];
+                    if (!bestMove && scoredRoot.length > 0) {
+                        const tol = Math.abs(bestScore) >= 5000 ? 1 : (totalFilled < 6 ? 38 : 26);
+                        const hCandidates = scoredRoot.filter(x => (bestScore - x.score) <= tol).sort((a, b) => b.score - a.score).slice(0, 4);
+                        bestMove = hCandidates[Math.floor(Math.random() * hCandidates.length)].move;
+                    }
                 }
             }
             self.postMessage(bestMove);
@@ -294,9 +304,11 @@ function getModeStatusText() {
 
 function getVarianti(menuId) {
     const c = document.getElementById(`${menuId}-varianti-container`);
-    if (!c) return { blitz: false, chess: false, inversa: false, dominio: false, bh: false, decay: false, fog: false, rotation: false, mystery: false, powerups: false };
+    if (!c) {
+        return { blitz: false, chess: false, inversa: false, dominio: false, bh: false, decay: false, fog: false, rotation: false, mystery: false, powerups: false };
+    }
     return {
-        blitz: !!(c.querySelector('.var-blitz') && c.querySelector('.var-blitz').checked),
+        blitz: false,
         chess: !!(c.querySelector('.var-chess') && c.querySelector('.var-chess').checked),
         inversa: !!(c.querySelector('.var-inv') && c.querySelector('.var-inv').checked),
         dominio: !!(c.querySelector('.var-dom') && c.querySelector('.var-dom').checked),
@@ -310,7 +322,7 @@ function getVarianti(menuId) {
 }
 
 function applyRulesFromObj(v) {
-    GameState.ruleBlitz = !!v.blitz;
+    GameState.ruleBlitz = false;
     GameState.blitzSeconds = v.blitzTime || 15;
     GameState.ruleChess = !!v.chess;
     GameState.ruleInversa = !!v.inversa;
@@ -960,11 +972,13 @@ function initGameEngine(isHostInit, prefill = null, initialActiveGrid = -1) {
     if (isHostInit && GameState.ruleBh && GameState.numBh > 0) generateBlackHoles(GameState.numBh);
     if (isHostInit && GameState.ruleMystery) generateMysteryCells(4);
     createBoardDOM(); updateTurnIndicator(); updateBoardVisuals(); updateBoardDOMFromState();
-    document.getElementById('timer-bar-container').style.display = 'none';
+    const tbcEl = document.getElementById('timer-bar-container');
+    if (tbcEl) tbcEl.style.display = 'none';
     const fc = document.getElementById('fullscreen-chat-modal');
     if (fc) fc.classList.add('hidden');
     document.getElementById('room-info').classList.add('hidden');
-    if (GameState.mode !== 'campaign') document.getElementById('campaign-dialogue-bar').classList.add('hidden');
+    const cdbEl = document.getElementById('campaign-dialogue-bar');
+    if (cdbEl && GameState.mode !== 'campaign') cdbEl.classList.add('hidden');
     updateExtraBarsUI();
     if (isHostInit) { startTimer(); startChessClock(); }
 }
@@ -1048,32 +1062,8 @@ export async function usePowerup(type) {
 
 function startTimer() {
     clearTimeout(turnTimerInterval);
-    const bar = document.getElementById('timer-bar');
-    bar.style.transition = 'none'; bar.style.width = '100%'; bar.style.backgroundColor = '#10b981';
-    if (!GameState.ruleBlitz && GameState.mode !== 'online' && GameState.mode !== 'spectator') {
-        document.getElementById('timer-bar-container').style.display = 'none';
-        return;
-    }
-    document.getElementById('timer-bar-container').style.display = 'block';
-    const maxTime = GameState.ruleBlitz ? ((GameState.blitzSeconds || 15) * 1000) : 60000;
-    void bar.offsetWidth;
-    bar.style.transition = `width ${maxTime}ms linear, background-color ${maxTime}ms linear`;
-    bar.style.width = '0%'; bar.style.backgroundColor = '#ef4444';
-    turnTimerInterval = setTimeout(async () => {
-        if (!GameState.isActive) return;
-        const winner = GameState.currentPlayer === 'X' ? 'O' : 'X';
-        if (GameState.mode === 'online') {
-            try {
-                if (fb.functions && fb.httpsCallable) {
-                    await callOnlineAction({ action: 'finishMatch', code: GameState.roomCode, winner });
-                } else {
-                    await fb.updateDoc(fb.doc(fb.db, 'artifacts', APP_ID, 'public', 'data', 'rooms', GameState.roomCode), { status: 'finished', winner, lastMoveAt: Date.now() });
-                }
-            } catch (e) {}
-        } else {
-            GameState.isActive = false; endGameVisuals(winner, null, `Tempo Blitz scaduto per ${GameState.currentPlayer}!`);
-        }
-    }, maxTime);
+    const tbc = document.getElementById('timer-bar-container');
+    if (tbc) tbc.style.display = 'none';
 }
 
 function createBoardDOM() {

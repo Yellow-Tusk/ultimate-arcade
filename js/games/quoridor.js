@@ -720,11 +720,14 @@ export function computeQuoridorAIMove(forSym = 'O', forceHard = false) {
 
     const candidates = [];
 
+    const prefCol = 4 + (ArcadeState.botStyle?.pos || 0) * 1.8;
+    const styleWallBias = (ArcadeState.botStyle?.aggr || 0) * 2.4;
+
     // 1. Valuta tutte le mosse del pedone (inclusi i salti frontali/diagonali!)
     for (const mv of pawnMoves) {
         const myD = bfsQuoridorShortest(d.wallMap, bhSet, mv.r, mv.c, myGoal).dist;
         const oppD = baseOpp;
-        const sc = (oppD - myD) * 14 + (mv.isJump ? 2.5 : 0) - Math.abs(mv.c - 4) * 0.25;
+        const sc = (oppD - myD) * 14 + (mv.isJump ? 2.5 : 0) - Math.abs(mv.c - prefCol) * 0.35 + (Math.random() - 0.5) * 3.5;
         candidates.push({ move: { type: 'move', r: mv.r, c: mv.c, isJump: mv.isJump }, score: sc });
     }
 
@@ -745,8 +748,8 @@ export function computeQuoridorAIMove(forSym = 'O', forceHard = false) {
             // Considera solo muri che allungano concretamente la strada all'avversario!
             if (oppD > baseOpp && netGain >= 1) {
                 const urgency = oppD <= 4 || baseOpp <= baseMy ? 2.5 : -2.2;
-                const wallCost = 9.5 - urgency;
-                const sc = (oppD - myD) * 14 - wallCost + netGain * 2.2;
+                const wallCost = 9.5 - urgency - styleWallBias;
+                const sc = (oppD - myD) * 14 - wallCost + netGain * 2.2 + (Math.random() - 0.5) * 3;
                 topWalls.push({ w, sc });
             }
         }
@@ -778,7 +781,7 @@ export function computeQuoridorAIMove(forSym = 'O', forceHard = false) {
         }
     }
 
-    return pickVariedBestMove(candidates, diff, 10, 5000);
+    return pickVariedBestMove(candidates, diff, 16, 5000);
 }
 
 export function scheduleQuoridorAI() {

@@ -218,6 +218,7 @@ export function startPcGame() {
             return res;
         }
         const { vars, memSize } = readArcadeVariantsFromMenu('pc');
+        vars.blitz = false;
         const diffEl = document.querySelector('input[name="pc-diff"]:checked');
         const starterEl = document.querySelector('input[name="pc-player"]:checked');
         const isPureSolo = !!GAME_CATALOG[g]?.isPureSolo;
@@ -368,6 +369,10 @@ export function resumeSavedGame() {
     const g = AppNav.activeSection;
     const saved = loadLocalSession(g);
     if (!saved) return;
+    if (saved.mode === 'campaign' || saved.subMode === 'campaign') {
+        clearLocalSession(g);
+        return;
+    }
     playSound('win-small');
     return withGameReady(g, () => {
         if (g === 'tris') {
@@ -1620,16 +1625,7 @@ export function setupArcadeOnlineGame(code, gameType) {
                     if (prevStatus === 'playing' && prevPlayer !== ArcadeState.currentPlayer) playSound('pop');
                     clearTimeout(ArcadeState.timerTimeout);
                     const tbc = document.getElementById('arc-timer-bar-container');
-                    const isSetupPhase = gameType === 'mastermind' && ArcadeState.data?.phase === 'setup';
-                    if (!isSetupPhase && ArcadeState.variants.blitz && ArcadeState.mode === 'online' && ArcadeState.currentPlayer === ArcadeState.mySymbol) {
-                        const sec = onlineBlitzSec[gameType] || 12;
-                        startArcTimer(sec, () => {
-                            const w = ArcadeState.mySymbol === 'X' ? 'O' : 'X';
-                            finishArcadeGame(w, `${w} VINCE!`, `Tempo Blitz scaduto per ${ArcadeState.mySymbol}!`);
-                        });
-                    } else if (tbc) {
-                        tbc.style.display = 'none';
-                    }
+                    if (tbc) tbc.style.display = 'none';
                 }
             }
         } else if (data.status === 'finished') {

@@ -10,7 +10,7 @@ import { playSound, triggerVibe } from '../core/audio.js';
 import { fb, callOnlineAction } from '../core/firebase.js';
 import {
     canArcadeHumanAct, showArcToast, startArcTimer,
-    setArcTurnUI, finishArcadeGame, showFloatingScoreBadge
+    setArcTurnUI, finishArcadeGame, showFloatingScoreBadge, pickVariedBestMove
 } from '../core/arcade-engine.js';
 
 export const IT_SUITS = [
@@ -471,8 +471,7 @@ function chooseBriscolaBestIdx(hand, table, briscolaSuit, diff) {
     if (table.length === 1) {
         const oppCard = table[0].card;
         const oppPts = BRISCOLA_PTS[oppCard.r];
-        let bestIdx = 0, bestScore = -999;
-        hand.forEach((c, i) => {
+        const scored = hand.map((c, i) => {
             const wins = evalBriscolaTrick(oppCard, c, briscolaSuit) === 1;
             const myPts = BRISCOLA_PTS[c.r];
             const isB = c.s === briscolaSuit;
@@ -480,29 +479,25 @@ function chooseBriscolaBestIdx(hand, table, briscolaSuit, diff) {
             if (wins) {
                 const gain = oppPts + myPts;
                 sc = 40 + gain * 3 - (isB ? (12 + myPts * 1.4) : 0);
-                // Se l'avversario ha giocato un carico (Asso/3), strozza o taglia di briscola!
                 if (oppPts >= 10) sc += 35;
-                // Evita di sprecare briscola pesante su mano da 0 pt
                 if (isB && oppPts === 0 && diff !== 'easy') sc -= 28;
             } else {
-                // Non vince: scarica il liscio più basso, MAI carichi o briscole
                 sc = -myPts * 4 - (isB ? 25 : 0) - BRISCOLA_POWER[c.r] * 0.5;
             }
-            if (sc > bestScore) { bestScore = sc; bestIdx = i; }
+            return { move: i, score: sc };
         });
-        return bestIdx;
+        return pickVariedBestMove(scored, diff, 9, 75) ?? 0;
     }
 
-    // Aprendo la mano: gioca lisci non di briscola, conserva Asso/3 e briscole
-    let bestIdx = 0, bestScore = -999;
-    hand.forEach((c, i) => {
+    // Aprendo la mano: gioca lisci non di briscola, conserva Asso/3 e briscole (con varietà naturale tra lisci)
+    const scored = hand.map((c, i) => {
         const pts = BRISCOLA_PTS[c.r];
         const isB = c.s === briscolaSuit;
         let sc = -pts * 3 - (isB ? 22 : 0) - BRISCOLA_POWER[c.r] * 0.6;
         if (pts === 0 && !isB) sc += 15;
-        if (sc > bestScore) { bestScore = sc; bestIdx = i; }
+        return { move: i, score: sc };
     });
-    return bestIdx;
+    return pickVariedBestMove(scored, diff, 8, 75) ?? 0;
 }
 
 function scheduleBriscolaAI() {

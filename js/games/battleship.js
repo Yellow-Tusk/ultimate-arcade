@@ -709,7 +709,8 @@ function runBsAITurn() {
         }
         if (avail.length === 0) return;
         if (ArcadeState.diff === 'hard') {
-            const parity = avail.filter(([r, c]) => (r + c) % 2 === 0);
+            const targetParity = ArcadeState.botStyle?.parity ?? 0;
+            const parity = avail.filter(([r, c]) => (r + c) % 2 === targetParity);
             const pool = parity.length > 0 ? parity : avail;
             chosen = pool[Math.floor(Math.random() * pool.length)];
         } else {

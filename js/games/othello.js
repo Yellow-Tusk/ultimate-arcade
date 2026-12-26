@@ -196,6 +196,7 @@ export function executeOthelloMove(r, c, flips) {
     if (oppMoves.length > 0) {
         ArcadeState.currentPlayer = opp;
     } else {
+        playSound('miss');
         showArcToast(`⏭️ ${opp} non ha mosse valide: ${mover} gioca ancora!`);
     }
 
@@ -222,11 +223,12 @@ export function computeOthelloAIMove() {
         return moves[Math.floor(Math.random() * moves.length)];
     }
     const inv = !!ArcadeState.variants.inversa;
+    const flipWeight = 3 + (ArcadeState.botStyle?.aggr || 0) * 1.4;
     const scored = moves.map(m => {
         const nb = b.map(row => [...row]);
         nb[m.r][m.c] = 'O';
         m.flips.forEach(([fr, fc]) => { nb[fr][fc] = 'O'; });
-        let sc = OTH_WEIGHTS[m.r][m.c] + m.flips.length * 3;
+        let sc = OTH_WEIGHTS[m.r][m.c] + m.flips.length * flipWeight + (Math.random() - 0.5) * 7;
         if (ArcadeState.diff === 'hard') {
             const oppM = othGetValidMoves(nb, 'X');
             sc -= oppM.length * 6;
@@ -235,7 +237,7 @@ export function computeOthelloAIMove() {
         if (inv) sc = -sc;
         return { move: m, score: sc };
     });
-    return pickVariedBestMove(scored, ArcadeState.diff, 14, 5000);
+    return pickVariedBestMove(scored, ArcadeState.diff, 22, 5000);
 }
 
 registerGame('othello', {
