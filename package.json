@@ -1,6 +1,6 @@
 {
   "name": "ultimate-arcade",
-  "version": "1.61.0",
+  "version": "1.62.0",
   "description": "Ultimate Arcade - Collezione di giochi strategici e arcade in stile neon",
   "main": "electron/main.js",
   "author": "Ultimate Arcade",
@@ -97,6 +97,9 @@
     "tar": ">=8.0.2",
     "minimatch": ">=11.0.8",
     "glob": ">=14.0.6",
-    "css-what": ">=8.0.1"
+    "css-what": ">=8.0.1",
+    "domutils": ">=4.1.2",
+    "node-html-parser": ">=9.0.23",
+    "semver": ">=7.8.6"
   }
 }
