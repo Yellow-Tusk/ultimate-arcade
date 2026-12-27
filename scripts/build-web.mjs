@@ -21,7 +21,7 @@ const DIRS_TO_COPY = [
 ];
 
 const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
-const appVer = `v${String(pkg.version || '1.0.0').replace(/\.0$/, '')}`;
+const verNum = String(pkg.version || '1.0.0').replace(/\.0$/, '');
 
 function listJsFiles(subdir) {
     const dir = path.join(rootDir, 'js', subdir);
@@ -39,8 +39,8 @@ function syncServiceWorkerAssets() {
     const assets = [
         './',
         './index.html',
-        `./style.css?v=${appVer}`,
-        `./js/main.js?v=${appVer}`,
+        `./style.css?v=${verNum}`,
+        `./js/main.js?v=${verNum}`,
         ...listJsFiles('vendor'),
         './manifest.json?v=29',
         ...listJsFiles('core'),

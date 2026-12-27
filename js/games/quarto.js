@@ -8,6 +8,7 @@ import {
     canArcadeHumanAct, showArcToast, startArcTimer,
     setArcTurnUI, finishArcadeGame, showFloatingScoreBadge, pickVariedBestMove
 } from '../core/arcade-engine.js';
+import { flyPiece3D } from '../core/anim3d.js';
 
 // Codifica pezzi 0..15 (4 bit = 4 attributi binari ufficiali):
 // Bit 0 (1): Colore  -> 0 = Ciano,   1 = Fuchsia
@@ -256,6 +257,7 @@ export function renderQuarto() {
 
             const cell = document.createElement('button');
             cell.type = 'button';
+            cell.dataset.rc = `${r}-${c}`;
             cell.className = 'qrto-cell'
                 + (isPlayable ? ' qrto-cell-playable' : '')
                 + (isWin ? ' qrto-cell-win' : '')
@@ -294,6 +296,7 @@ export function renderQuarto() {
 
         const btn = document.createElement('button');
         btn.type = 'button';
+        btn.dataset.pieceId = String(id);
         btn.className = 'qrto-tray-slot'
             + (isUsed ? ' qrto-tray-used' : '')
             + (canPick ? ' qrto-tray-pickable' : '')
@@ -312,6 +315,22 @@ export function renderQuarto() {
     trayWrap.appendChild(tray);
     shell.appendChild(trayWrap);
     wrap.appendChild(shell);
+
+    if (d._anim3d) {
+        const a = d._anim3d;
+        d._anim3d = null;
+        if (a.type === 'place') {
+            const handSlot = handBanner.querySelector('.qrto-hand-slot');
+            const toCell = boardEl.querySelector(`[data-rc="${a.r}-${a.c}"]`);
+            const pieceSvg = toCell ? toCell.querySelector('svg') : null;
+            if (pieceSvg) flyPiece3D(handSlot, pieceSvg, { isJump: true, hostCell: toCell });
+        } else if (a.type === 'pick') {
+            const trayBtn = tray.querySelector(`[data-piece-id="${a.pieceId}"]`);
+            const handSlot = handBanner.querySelector('.qrto-hand-slot');
+            const handSvg = handSlot ? handSlot.querySelector('svg') : null;
+            if (handSvg) flyPiece3D(trayBtn, handSvg, { isJump: true, hostCell: handSlot });
+        }
+    }
 }
 
 export function quartoTapTrayPiece(pieceId) {
@@ -374,6 +393,7 @@ function executeQuartoPlace(r, c) {
     d.board[r][c] = piece;
     d.handedPiece = null;
     d.lastPlaced = [r, c];
+    d._anim3d = { type: 'place', r, c };
 
     playSound('drop');
     triggerVibe(25);
@@ -428,6 +448,7 @@ function executeQuartoPick(pieceId) {
     d.handedPiece = pieceId;
     d.previewPiece = null;
     d.phase = 'place';
+    d._anim3d = { type: 'pick', pieceId };
     ArcadeState.currentPlayer = receiver;
 
     playSound('pop');

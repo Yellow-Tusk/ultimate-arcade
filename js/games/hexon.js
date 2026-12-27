@@ -205,11 +205,14 @@ export function renderHexon() {
     addBorder(tl.cx - R * 1.18, tl.cy - H * 0.35, bl.cx - R * 1.18, bl.cy + H * 0.35, '#e879f9');
     addBorder(tr.cx + R * 1.18, tr.cy - H * 0.35, br.cx + R * 1.18, br.cy + H * 0.35, '#e879f9');
 
+    const animHex = d._anim3d;
+    d._anim3d = null;
     for (let r = 0; r < N; r++) {
         for (let c = 0; c < N; c++) {
             const { cx, cy } = centerOf(r, c);
             const val = d.board[r][c];
             const isLast = d.lastMove && d.lastMove[0] === r && d.lastMove[1] === c;
+            const isJustDropped = animHex && animHex.r === r && animHex.c === c;
             const isWin = winSet.has(`${r}-${c}`);
 
             const poly = document.createElementNS(svgNS, 'polygon');
@@ -219,12 +222,21 @@ export function renderHexon() {
             else if (val === 'O') cls += ' hex-o';
             else if (canAct) cls += ' hex-empty';
             if (isLast) cls += ' hex-last';
+            if (isJustDropped) cls += ' hex-drop-3d';
             if (isWin) cls += ' hex-win';
             poly.setAttribute('class', cls);
             if (!val && canAct) {
                 poly.addEventListener('click', () => makeHexonMove(r, c));
             }
             svg.appendChild(poly);
+
+            if (isJustDropped) {
+                const ripple = document.createElementNS(svgNS, 'polygon');
+                ripple.setAttribute('points', hexPts(cx, cy, R - 1.3));
+                ripple.setAttribute('stroke', val === 'X' ? '#22d3ee' : '#e879f9');
+                ripple.setAttribute('class', 'hex-ripple-ring');
+                svg.appendChild(ripple);
+            }
         }
     }
 
@@ -269,6 +281,7 @@ export function executeHexonMove(r, c, fromHuman = false) {
     const sym = ArcadeState.currentPlayer;
     d.board[r][c] = sym;
     d.lastMove = [r, c];
+    d._anim3d = { r, c, sym };
 
     playSound(sym === 'X' ? 'move-x' : 'move-o');
 

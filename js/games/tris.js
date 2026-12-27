@@ -1624,10 +1624,22 @@ function endGameVisuals(r, oppEloParam = null, customSub = null) {
     showToast(`🏁 ${headline} — ${reasonText}`);
 
     const m = document.getElementById('game-over-modal'), t = document.getElementById('winner-text');
-    t.className = `text-5xl font-extrabold mb-2 ${r==='D'?'draw-text':(r==='X'?'player-x':'player-o')}`;
+    t.className = `text-3xl font-black tracking-tight mb-1.5 ${r==='D'?'draw-text':(r==='X'?'player-x':'player-o')}`;
     t.textContent = headline;
+    const badge = document.getElementById('gameover-icon-badge');
+    if (badge) {
+        const tone = r === 'D' ? 'gameover-badge-draw' : (playerWonAny ? 'gameover-badge-win' : 'gameover-badge-lose');
+        const iconName = r === 'D' ? 'minus' : (playerWonAny ? 'trophy' : 'shield-alert');
+        badge.className = `gameover-icon-badge ${tone} mx-auto mb-3`;
+        badge.innerHTML = `<i data-lucide="${iconName}" class="w-6 h-6"></i>`;
+    }
     document.getElementById('winner-subtext').textContent = reasonText;
-    document.getElementById('elo-change-text').textContent = String(eloDiffText || '').trim();
+    const eloEl = document.getElementById('elo-change-text');
+    if (eloEl) {
+        const cleanElo = String(eloDiffText || '').trim();
+        eloEl.textContent = cleanElo;
+        eloEl.classList.toggle('hidden', !cleanElo);
+    }
     refreshIcons();
 
     clearTimeout(GameState.gameOverTimeout);

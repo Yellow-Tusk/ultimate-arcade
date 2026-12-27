@@ -9,6 +9,7 @@ import {
     finishArcadeGame, triggerScreenShake, showFloatingScoreBadge,
     pickVariedBestMove, getBotThinkDelayMs
 } from '../core/arcade-engine.js';
+import { flyPiece3D, dropPiece3D } from '../core/anim3d.js';
 
 const N = 9;     // Caselle 0..8
 const WN = 8;    // Intersezioni muri 0..7
@@ -446,6 +447,8 @@ export function executeQuoridorAction(act) {
     const opp = mover === 'X' ? 'O' : 'X';
 
     if (act.type === 'move') {
+        const prevPos = d.pos[mover] ? [...d.pos[mover]] : [act.r, act.c];
+        d._anim3d = { type: 'move', fr: prevPos[0], fc: prevPos[1], tr: act.r, tc: act.c, isJump: !!act.isJump };
         d.pos[mover] = [act.r, act.c];
         d.lastPawnMove = { sym: mover, r: act.r, c: act.c, isJump: !!act.isJump };
         d.lastWall = null;
@@ -469,6 +472,7 @@ export function executeQuoridorAction(act) {
             return;
         }
     } else if (act.type === 'wall') {
+        d._anim3d = { type: 'wall' };
         d.wallMap[act.wr][act.wc] = act.ori;
         d.wallOwners[act.wr][act.wc] = mover;
         d.wallsLeft[mover] = Math.max(0, d.wallsLeft[mover] - 1);
@@ -540,6 +544,7 @@ export function renderQuoridor() {
         for (let c = 0; c < N; c++) {
             const cell = document.createElement('button');
             cell.type = 'button';
+            cell.dataset.rc = `${r}-${c}`;
             cell.style.gridRow = String(r * 2 + 1);
             cell.style.gridColumn = String(c * 2 + 1);
 
@@ -561,12 +566,10 @@ export function renderQuoridor() {
                 cell.innerHTML = '<span class="black-hole" style="width:66%;height:66%;"></span>';
                 cell.disabled = true;
             } else if (hasX) {
-                const popped = d.lastPawnMove && d.lastPawnMove.sym === 'X';
-                cell.innerHTML = `<span class="qr-pawn qr-pawn-x ${popped ? 'qr-pawn-hop' : ''}">X</span>`;
+                cell.innerHTML = `<span class="qr-pawn qr-pawn-x">X</span>`;
                 cell.disabled = true;
             } else if (hasO) {
-                const popped = d.lastPawnMove && d.lastPawnMove.sym === 'O';
-                cell.innerHTML = `<span class="qr-pawn qr-pawn-o ${popped ? 'qr-pawn-hop' : ''}">O</span>`;
+                cell.innerHTML = `<span class="qr-pawn qr-pawn-o">O</span>`;
                 cell.disabled = true;
             } else if (mvInfo) {
                 cell.innerHTML = `<span class="qr-move-dot ${cp === 'X' ? 'qr-dot-x' : 'qr-dot-o'}"></span>`;
@@ -587,8 +590,8 @@ export function renderQuoridor() {
             const isLast = d.lastWall && d.lastWall.wr === wr && d.lastWall.wc === wc;
 
             const wEl = document.createElement('div');
+            if (isLast) wEl.dataset.lastWall = '1';
             wEl.className = `qr-wall qr-wall-${ori.toLowerCase()} qr-wall-owner-${owner.toLowerCase()}`
-                + (isLast ? ' qr-wall-pop' : '')
                 + (d.breakerMode && canAct ? ' qr-wall-breakable' : '');
             if (ori === 'H') {
                 wEl.style.gridRow = String(wr * 2 + 2);
@@ -642,6 +645,20 @@ export function renderQuoridor() {
     }
 
     wrap.appendChild(board);
+
+    if (d._anim3d) {
+        const a = d._anim3d;
+        d._anim3d = null;
+        if (a.type === 'move') {
+            const fromCell = board.querySelector(`[data-rc="${a.fr}-${a.fc}"]`);
+            const toCell = board.querySelector(`[data-rc="${a.tr}-${a.tc}"]`);
+            const pawnEl = toCell ? toCell.querySelector('.qr-pawn') : null;
+            if (pawnEl) flyPiece3D(fromCell, pawnEl, { isJump: a.isJump, hostCell: toCell });
+        } else if (a.type === 'wall') {
+            const wallEl = board.querySelector('[data-last-wall="1"]');
+            if (wallEl) dropPiece3D(wallEl, { dropY: -30, duration: 560, hostCell: wallEl });
+        }
+    }
 
     // 5. Barra controlli muri compatta (orientamento H/V + conferma rapida)
     if (ArcadeState.isActive) {

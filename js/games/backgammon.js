@@ -12,6 +12,7 @@ import {
     canArcadeHumanAct, showArcToast, startArcTimer,
     setArcTurnUI, finishArcadeGame, pickVariedBestMove
 } from '../core/arcade-engine.js';
+import { flyPiece3D, spawnCaptureBurst3D, tumbleDice3D } from '../core/anim3d.js';
 
 // Convenzione board[0..23]:
 // valore > 0 = pedine X (muove 24 -> 1, cioè indice 23 -> 0; Casa = 5..0; Bear-off < 0)
@@ -293,6 +294,8 @@ export function renderBackgammon() {
         oppBar.innerHTML = `<span class="text-[11px] font-bold text-fuchsia-400 opacity-60">${oppLbl} —</span>`;
     }
     wrap.appendChild(oppBar);
+    const shouldTumbleOpp = !!d.oppJustRolled;
+    const shouldTumbleSelf = !!d.justRolled && cp !== 'O';
     d.oppJustRolled = false;
 
     const board = document.createElement('div');
@@ -300,6 +303,7 @@ export function renderBackgammon() {
 
     const makePointEl = (ptIdx, isTop) => {
         const cell = document.createElement('div');
+        cell.dataset.pt = String(ptIdx);
         const val = d.points[ptIdx];
         const isSel = d.selected === ptIdx;
         const isTarget = targetPts.has(ptIdx);
@@ -319,8 +323,7 @@ export function renderBackgammon() {
         const shown = Math.min(absC, 5);
         for (let k = 0; k < shown; k++) {
             const disc = document.createElement('div');
-            const isNewest = d.lastDest === ptIdx && k === shown - 1;
-            disc.className = `bg-checker ${isX ? 'bg-checker-x' : 'bg-checker-o'}${isNewest ? ' bg-checker-pop' : ''}`;
+            disc.className = `bg-checker ${isX ? 'bg-checker-x' : 'bg-checker-o'}`;
             if (k === shown - 1 && absC > 5) disc.textContent = `${absC}`;
             cell.appendChild(disc);
         }
@@ -335,6 +338,7 @@ export function renderBackgammon() {
     for (let i = 12; i <= 17; i++) board.appendChild(makePointEl(i, true));
 
     const barTop = document.createElement('div');
+    barTop.dataset.pt = 'bar-O';
     const barOMovable = movableFrom.has('bar') && cp === 'O';
     barTop.className = `bg-bar${d.selected === 'bar' && cp === 'O' ? ' bg-selected' : ''}${barOMovable ? ' bg-movable' : ''}`;
     barTop.innerHTML = `<span class="bg-bar-lbl">BAR</span>${d.bar.O > 0 ? `<div class="bg-checker bg-checker-o">${d.bar.O}</div>` : ''}`;
@@ -347,6 +351,7 @@ export function renderBackgammon() {
     for (let i = 11; i >= 6; i--) board.appendChild(makePointEl(i, false));
 
     const barBot = document.createElement('div');
+    barBot.dataset.pt = 'bar-X';
     const barXMovable = movableFrom.has('bar') && cp === 'X';
     barBot.className = `bg-bar${d.selected === 'bar' && cp === 'X' ? ' bg-selected' : ''}${barXMovable ? ' bg-movable' : ''}`;
     barBot.innerHTML = `${d.bar.X > 0 ? `<div class="bg-checker bg-checker-x">${d.bar.X}</div>` : ''}<span class="bg-bar-lbl">BAR</span>`;
@@ -376,6 +381,27 @@ export function renderBackgammon() {
     }
     footer.appendChild(ctrl);
     d.justRolled = false;
+
+    if (shouldTumbleOpp) {
+        tumbleDice3D(oppBar.querySelectorAll('.bg-die-chip'));
+    }
+    if (shouldTumbleSelf) {
+        tumbleDice3D(ctrl.querySelectorAll('.bg-die-chip'));
+    }
+    if (d._anim3d) {
+        const a = d._anim3d;
+        d._anim3d = null;
+        const fromEl = board.querySelector(`[data-pt="${a.fromKey}"]`);
+        const toEl = a.toKey ? board.querySelector(`[data-pt="${a.toKey}"]`) : null;
+        if (toEl) {
+            const checkers = toEl.querySelectorAll('.bg-checker');
+            const destDisc = checkers.length > 0 ? checkers[checkers.length - 1] : null;
+            let flightMs = 0;
+            if (destDisc) flightMs = flyPiece3D(fromEl, destDisc, { isJump: true, hostCell: toEl }) || 0;
+            if (a.hitBlot) spawnCaptureBurst3D(toEl, '', a.accent, Math.round(flightMs * 0.56));
+        }
+    }
+
     if (AppCallbacks.refreshIcons) AppCallbacks.refreshIcons();
 }
 
@@ -531,6 +557,12 @@ function executeBackgammonSingleMove(move) {
     const d = ArcadeState.data;
     const cp = ArcadeState.currentPlayer;
     const res = applySingleMoveClone(d.points, d.bar, d.off, cp, move);
+    d._anim3d = {
+        fromKey: move.from === 'bar' ? `bar-${cp}` : String(move.from),
+        toKey: move.to === 'off' ? null : String(move.to),
+        hitBlot: !!res.hit,
+        accent: cp === 'X' ? '#22d3ee' : '#e879f9'
+    };
     d.points = res.points;
     d.bar = res.bar;
     d.off = res.off;
@@ -671,13 +703,13 @@ export function scheduleBackgammonAI(alreadyRolled = false) {
             idx++;
             if (ArcadeState.isActive && ArcadeState.currentPlayer === 'O' && d.rolled) {
                 if (idx < steps.length) {
-                    ArcadeState.aiTimeout = setTimeout(playNext, 650);
+                    ArcadeState.aiTimeout = setTimeout(playNext, 880);
                 } else {
-                    ArcadeState.aiTimeout = setTimeout(playNext, 500);
+                    ArcadeState.aiTimeout = setTimeout(playNext, 680);
                 }
             }
         };
-        ArcadeState.aiTimeout = setTimeout(playNext, 800);
+        ArcadeState.aiTimeout = setTimeout(playNext, 960);
     }, 650);
 }
 

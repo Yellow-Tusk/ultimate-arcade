@@ -1,13 +1,14 @@
-const CACHE_NAME = 'ultimate-arcade-v1.63';
+const CACHE_NAME = 'ultimate-arcade-v1.65';
 
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './style.css?v=v1.63',
-  './js/main.js?v=v1.63',
+  './style.css?v=1.65',
+  './js/main.js?v=1.65',
   './js/vendor/confetti.min.js',
   './js/vendor/lucide.min.js',
   './manifest.json?v=29',
+  './js/core/anim3d.js',
   './js/core/arcade-engine.js',
   './js/core/arcade-stories.js',
   './js/core/audio.js',

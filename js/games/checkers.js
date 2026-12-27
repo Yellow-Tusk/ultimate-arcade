@@ -8,6 +8,7 @@ import {
     canArcadeHumanAct, showArcToast, startArcTimer,
     setArcTurnUI, finishArcadeGame, pickVariedBestMove, getBotThinkDelayMs
 } from '../core/arcade-engine.js';
+import { flyPiece3D, spawnCaptureBurst3D } from '../core/anim3d.js';
 
 export function initCheckers() {
     const board = Array(8).fill(null).map(() => Array(8).fill(null));
@@ -217,6 +218,7 @@ export function renderCheckers() {
         for (let c = 0; c < 8; c++) {
             const isDark = (r + c) % 2 === 1;
             const cell = document.createElement('div');
+            cell.dataset.rc = `${r}-${c}`;
             let cls = 'chk-cell ' + (isDark ? 'chk-dark' : 'chk-light');
             if (d.selected && d.selected[0] === r && d.selected[1] === c) cls += ' chk-selected';
             else if (mustJumpPieces.has(`${r}-${c}`)) cls += ' chk-must-jump';
@@ -224,17 +226,32 @@ export function renderCheckers() {
             cell.className = cls;
 
             const p = d.board[r][c];
-            const isLanded = d.lastLanded && d.lastLanded[0] === r && d.lastLanded[1] === c;
             if (p === 'BH') {
                 cell.innerHTML = '<span class="black-hole" style="width:60%;height:60%;"></span>';
             } else if (p) {
-                cell.innerHTML = `<div class="chk-piece ${p.sym === 'X' ? 'chk-piece-x' : 'chk-piece-o'}${isLanded ? ' tile-merge' : ''}">${p.king ? '♛' : ''}</div>`;
+                cell.innerHTML = `<div class="chk-piece ${p.sym === 'X' ? 'chk-piece-x' : 'chk-piece-o'}">${p.king ? '♛' : ''}</div>`;
             }
             if (isDark) cell.addEventListener('click', () => handleCheckersClick(r, c));
             grid.appendChild(cell);
         }
     }
     wrap.appendChild(grid);
+
+    if (d._anim3d) {
+        const a = d._anim3d;
+        d._anim3d = null;
+        const fromCell = grid.querySelector(`[data-rc="${a.fr}-${a.fc}"]`);
+        const toCell = grid.querySelector(`[data-rc="${a.tr}-${a.tc}"]`);
+        const pieceEl = toCell ? toCell.querySelector('.chk-piece') : null;
+        let flightMs = 0;
+        if (pieceEl) {
+            flightMs = flyPiece3D(fromCell, pieceEl, { isJump: a.isJump, hostCell: toCell }) || 0;
+        }
+        if (a.capRc) {
+            const capCell = grid.querySelector(`[data-rc="${a.capRc[0]}-${a.capRc[1]}"]`);
+            if (capCell) spawnCaptureBurst3D(capCell, a.capGhost || '', a.capAccent || '#22d3ee', Math.round(flightMs * 0.48));
+        }
+    }
 }
 
 export function handleCheckersClick(r, c) {
@@ -272,6 +289,19 @@ export function executeCheckersMove(mv) {
     const d = ArcadeState.data;
     const mover = ArcadeState.currentPlayer;
     const piece = d.board[mv.from[0]][mv.from[1]];
+    const capP = mv.capture ? d.board[mv.capture[0]]?.[mv.capture[1]] : null;
+    d._anim3d = {
+        fr: mv.from[0],
+        fc: mv.from[1],
+        tr: mv.to[0],
+        tc: mv.to[1],
+        isJump: !!mv.capture,
+        capRc: mv.capture ? [mv.capture[0], mv.capture[1]] : null,
+        capGhost: capP && capP !== 'BH'
+            ? `<div class="chk-piece ${capP.sym === 'X' ? 'chk-piece-x' : 'chk-piece-o'}">${capP.king ? '♛' : ''}</div>`
+            : '',
+        capAccent: mover === 'X' ? '#22d3ee' : '#e879f9'
+    };
     d.board[mv.from[0]][mv.from[1]] = null;
     d.board[mv.to[0]][mv.to[1]] = piece;
     d.lastLanded = [mv.to[0], mv.to[1]];
@@ -312,7 +342,7 @@ export function executeCheckersMove(mv) {
                 ArcadeState.aiTimeout = setTimeout(() => {
                     ArcadeState.isThinking = false;
                     if (ArcadeState.isActive) executeCheckersMove(chainJumps[0]);
-                }, 600);
+                }, 860);
             }
             return;
         }

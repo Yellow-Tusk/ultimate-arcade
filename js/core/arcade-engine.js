@@ -134,7 +134,7 @@ export function rotateBotBookChoice(contextKey, options) {
     let fresh = options.filter(o => !recent.includes(serialize(o)));
     if (fresh.length === 0) fresh = options;
     const chosen = fresh[Math.floor(Math.random() * fresh.length)];
-    const maxHist = Math.max(1, Math.min(3, options.length - 1));
+    const maxHist = Math.max(1, options.length - 1);
     const nextHist = [serialize(chosen), ...recent.filter(k => k !== serialize(chosen))].slice(0, maxHist);
     _recentBookMemory.set(memKey, nextHist);
     return chosen;
@@ -464,17 +464,6 @@ export function finishArcadeGame(resultCode, headline, subtext, extraInfo = '') 
         }
     }
 
-    const summaryGrid = document.getElementById('match-summary-grid');
-    if (summaryGrid) {
-        summaryGrid.classList.remove('hidden');
-        const setT = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
-        const durStr = durationSec >= 60 ? `${Math.floor(durationSec / 60)}m ${durationSec % 60}s` : `${durationSec}s`;
-        setT('ms-dur', durStr);
-        setT('ms-moves', String(movesCount));
-        setT('ms-elo', preElo > 0 && postElo !== preElo ? `${postElo - preElo > 0 ? '+' : ''}${postElo - preElo}` : (postElo > 0 && preElo === 0 ? `${postElo}` : '—'));
-        setT('ms-trophies', `+${lastUnlockedTrophies.length}`);
-    }
-
     // Mostra subito il motivo sulla plancia e aspetta 1.45s prima di aprire il modale
     // così il giocatore vede chiaramente l'ultima mossa / combinazione vincente!
     const statusEl = document.getElementById('game-status-text');
@@ -485,13 +474,27 @@ export function finishArcadeGame(resultCode, headline, subtext, extraInfo = '') 
     const t = document.getElementById('winner-text');
     const colorClass = resultCode === 'D' ? 'draw-text' : ((resultCode === 'O' || resultCode === 'LOSE') ? 'player-o' : 'player-x');
     if (t) {
-        t.className = `text-4xl font-extrabold mb-2 ${colorClass}`;
+        t.className = `text-3xl font-black tracking-tight mb-1.5 ${colorClass}`;
         t.textContent = headline;
+    }
+    const badge = document.getElementById('gameover-icon-badge');
+    if (badge) {
+        const tone = resultCode === 'D' ? 'gameover-badge-draw' : (celebrate ? 'gameover-badge-win' : 'gameover-badge-lose');
+        const iconName = resultCode === 'D' ? 'minus' : (celebrate ? 'trophy' : 'shield-alert');
+        badge.className = `gameover-icon-badge ${tone} mx-auto mb-3`;
+        badge.innerHTML = `<i data-lucide="${iconName}" class="w-6 h-6"></i>`;
     }
     const sub = document.getElementById('winner-subtext');
     if (sub) sub.textContent = subtext;
     const eloEl = document.getElementById('elo-change-text');
-    if (eloEl) eloEl.textContent = String(customExtra || '').trim();
+    if (eloEl) {
+        const eloStr = preElo > 0 && postElo !== preElo
+            ? `${postElo - preElo > 0 ? '+' : ''}${postElo - preElo} ELO (${postElo})`
+            : (postElo > 0 && preElo === 0 ? `Classificato • ${postElo} ELO` : '');
+        const cleanExtra = eloStr || (/ELO|Record/i.test(String(customExtra || '')) ? String(customExtra).trim() : '');
+        eloEl.textContent = cleanExtra;
+        eloEl.classList.toggle('hidden', !cleanExtra);
+    }
     if (AppCallbacks.refreshIcons) AppCallbacks.refreshIcons();
 
     clearTimeout(ArcadeState.gameOverTimeout);

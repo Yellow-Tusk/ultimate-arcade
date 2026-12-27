@@ -8,6 +8,7 @@ import {
     setArcTurnUI, finishArcadeGame, showFloatingScoreBadge,
     pickVariedBestMove, rotateBotBookChoice, getBotThinkDelayMs
 } from '../core/arcade-engine.js';
+import { dropPiece3D, flipCoinDual3D } from '../core/anim3d.js';
 
 const OTH_DIRS = [[-1,-1], [-1,0], [-1,1], [0,-1], [0,1], [1,-1], [1,0], [1,1]];
 const OTH_WEIGHTS = [
@@ -114,13 +115,11 @@ export function renderOthello() {
     grid.className = 'othello-board';
     const showHints = canArcadeHumanAct();
     const validSet = new Set(showHints ? othGetValidMoves(d.board, ArcadeState.currentPlayer).map(m => `${m.r}-${m.c}`) : []);
-    const flipIdxMap = new Map();
-    (d.lastFlips || []).forEach(([fr, fc], idx) => flipIdxMap.set(`${fr}-${fc}`, idx));
-
     for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
             const cell = document.createElement('div');
             const key = `${r}-${c}`;
+            cell.dataset.rc = key;
             const v = d.board[r][c];
             const isPlaced = d.lastMove && d.lastMove[0] === r && d.lastMove[1] === c;
             let cls = 'oth-cell';
@@ -131,10 +130,7 @@ export function renderOthello() {
             if (v === 'BH') {
                 cell.innerHTML = '<span class="black-hole" style="width:60%;height:60%;"></span>';
             } else if (v === 'X' || v === 'O') {
-                const flipOrder = flipIdxMap.has(key) ? flipIdxMap.get(key) : -1;
-                const animCls = flipOrder >= 0 ? ' oth-flip-3d' : (isPlaced ? ' tile-spawn' : '');
-                const delayStyle = flipOrder >= 0 ? ` style="animation-delay:${Math.min(flipOrder * 55, 380)}ms"` : '';
-                cell.innerHTML = `<div class="oth-disc ${v === 'X' ? 'oth-disc-x' : 'oth-disc-o'}${animCls}"${delayStyle}></div>`;
+                cell.innerHTML = `<div class="oth-disc ${v === 'X' ? 'oth-disc-x' : 'oth-disc-o'}"></div>`;
             }
 
             cell.addEventListener('click', () => handleOthelloClick(r, c));
@@ -142,6 +138,27 @@ export function renderOthello() {
         }
     }
     wrap.appendChild(grid);
+
+    if (d._anim3d) {
+        const a = d._anim3d;
+        d._anim3d = null;
+        const placedCell = grid.querySelector(`[data-rc="${a.r}-${a.c}"]`);
+        const placedDisc = placedCell ? placedCell.querySelector('.oth-disc') : null;
+        if (placedDisc) dropPiece3D(placedDisc, { dropY: -26, duration: 480, hostCell: placedCell });
+
+        const oldCls = a.mover === 'X' ? 'oth-disc-o' : 'oth-disc-x';
+        const newCls = a.mover === 'X' ? 'oth-disc-x' : 'oth-disc-o';
+        const sortedFlips = (a.flips || []).slice().sort((p1, p2) => {
+            const d1 = Math.hypot(p1[0] - a.r, p1[1] - a.c);
+            const d2 = Math.hypot(p2[0] - a.r, p2[1] - a.c);
+            return d1 - d2;
+        });
+        sortedFlips.forEach(([fr, fc], idx) => {
+            const fCell = grid.querySelector(`[data-rc="${fr}-${fc}"]`);
+            const fDisc = fCell ? fCell.querySelector('.oth-disc') : null;
+            if (fDisc) flipCoinDual3D(fDisc, oldCls, newCls, 160 + idx * 115);
+        });
+    }
 }
 
 export function handleOthelloClick(r, c) {
@@ -164,6 +181,7 @@ export function executeOthelloMove(r, c, flips) {
     flips.forEach(([fr, fc]) => { d.board[fr][fc] = mover; });
     d.lastMove = [r, c];
     d.lastFlips = flips;
+    d._anim3d = { r, c, mover, flips: flips.slice() };
     playSound(flips.length >= 3 ? 'capture' : 'flip');
     triggerVibe(30);
     if (flips.length >= 4) showFloatingScoreBadge(`+${flips.length} DISCHI!`, 'cyan');

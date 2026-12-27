@@ -7,6 +7,7 @@ import {
     canArcadeHumanAct, showArcToast, startArcTimer, setArcTurnUI,
     finishArcadeGame, pickVariedBestMove, rotateBotBookChoice, getBotThinkDelayMs
 } from '../core/arcade-engine.js';
+import { dropPiece3D, spawnCaptureBurst3D } from '../core/anim3d.js';
 
 export function initGomoku() {
     const N = 10;
@@ -111,6 +112,7 @@ export function renderGomoku() {
         for (let c = 0; c < d.size; c++) {
             const cell = document.createElement('div');
             const key = `${r}-${c}`;
+            cell.dataset.rc = key;
             const v = d.board[r][c];
             const isLast = d.lastMove && d.lastMove[0] === r && d.lastMove[1] === c;
             let cls = 'gomoku-cell';
@@ -122,14 +124,25 @@ export function renderGomoku() {
             cell.className = cls;
 
             if (v === 'BH') cell.innerHTML = '<span class="black-hole" style="width:65%;height:65%;"></span>';
-            else if (v === 'X') cell.innerHTML = `<span class="player-x${isLast ? ' tile-spawn' : ''}">X</span>`;
-            else if (v === 'O') cell.innerHTML = `<span class="player-o${isLast ? ' tile-spawn' : ''}">O</span>`;
+            else if (v === 'X') cell.innerHTML = '<span class="gmk-stone gmk-stone-x">X</span>';
+            else if (v === 'O') cell.innerHTML = '<span class="gmk-stone gmk-stone-o">O</span>';
 
             cell.addEventListener('click', () => handleGomokuClick(r, c));
             grid.appendChild(cell);
         }
     }
     wrap.appendChild(grid);
+
+    if (d._anim3d) {
+        const a = d._anim3d;
+        d._anim3d = null;
+        const cEl = grid.querySelector(`[data-rc="${a.r}-${a.c}"]`);
+        const stEl = cEl ? cEl.querySelector('.gmk-stone') : null;
+        if (stEl) {
+            dropPiece3D(stEl, { dropY: -26, duration: 500, hostCell: cEl });
+            spawnCaptureBurst3D(cEl, '', a.mover === 'X' ? '#22d3ee' : '#e879f9', 310);
+        }
+    }
 }
 
 export function handleGomokuClick(r, c) {
@@ -153,6 +166,7 @@ export function processGomokuMove(r, c) {
     const mover = ArcadeState.currentPlayer;
     d.board[r][c] = mover;
     d.lastMove = [r, c];
+    d._anim3d = { r, c, mover };
     d.queues[mover].push([r, c]);
     const maxAllowed = mover === 'X' ? (8 + (d.decayBonusX || 0)) : 8;
     if (ArcadeState.variants.decay && d.queues[mover].length > maxAllowed) {

@@ -8,6 +8,7 @@ import {
     setArcTurnUI, finishArcadeGame, pickVariedBestMove,
     rotateBotBookChoice, getBotThinkDelayMs
 } from '../core/arcade-engine.js';
+import { dropDiscGravity3D, spawnCaptureBurst3D } from '../core/anim3d.js';
 
 export function initConnect4() {
     const ROWS = 6, COLS = 7;
@@ -130,13 +131,12 @@ export function renderConnect4() {
             const cell = document.createElement('div');
             cell.className = 'c4-cell' + (winSet.has(`${r}-${c}`) ? ' c4-win-cell' : '');
             cell.dataset.col = c;
+            cell.dataset.rc = `${r}-${c}`;
             const v = d.board[r][c];
             if (v === 'BH') {
                 cell.innerHTML = '<span class="black-hole"></span>';
             } else if (v === 'X' || v === 'O') {
-                const isLast = d.lastDrop && d.lastDrop[0] === r && d.lastDrop[1] === c;
-                const dropStyle = isLast ? ` style="--drop-y: -${(r + 1) * 118}%;"` : '';
-                cell.innerHTML = `<div class="c4-disc ${v === 'X' ? 'c4-disc-x' : 'c4-disc-o'}${isLast ? ' c4-disc-drop' : ''}"${dropStyle}></div>`;
+                cell.innerHTML = `<div class="c4-disc ${v === 'X' ? 'c4-disc-x' : 'c4-disc-o'}"></div>`;
             }
             cell.addEventListener('click', () => handleC4Click(c));
             cell.addEventListener('mouseenter', () => {
@@ -151,6 +151,18 @@ export function renderConnect4() {
         previewSlots.forEach(sl => sl.classList.remove('active'));
     });
     wrap.appendChild(grid);
+
+    if (d._anim3d) {
+        const a = d._anim3d;
+        d._anim3d = null;
+        const targetCell = grid.querySelector(`[data-rc="${a.r}-${a.c}"]`);
+        if (a.type === 'drop' && targetCell) {
+            const discEl = targetCell.querySelector('.c4-disc');
+            if (discEl) dropDiscGravity3D(discEl, a.r);
+        } else if (a.type === 'bomb' && targetCell) {
+            spawnCaptureBurst3D(targetCell, '', '#ef4444');
+        }
+    }
 }
 
 export function handleC4Click(col) {
@@ -162,6 +174,7 @@ export function handleC4Click(col) {
             if (d.board[r][col] === 'X' || d.board[r][col] === 'O') { targetRow = r; break; }
         }
         if (targetRow === -1) { playSound('error'); showArcToast('Nessun disco in questa colonna!'); return; }
+        d._anim3d = { type: 'bomb', r: targetRow, c: col };
         d.board[targetRow][col] = null;
         d.lastDrop = null;
         d.bombs[ArcadeState.currentPlayer]--;
@@ -188,6 +201,7 @@ export function processC4Move(col) {
     const mover = ArcadeState.currentPlayer;
     d.board[r][col] = mover;
     d.lastDrop = [r, col];
+    d._anim3d = { type: 'drop', r, c: col };
     playSound('drop');
     triggerVibe(30);
 

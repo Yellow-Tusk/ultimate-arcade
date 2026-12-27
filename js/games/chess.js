@@ -10,6 +10,7 @@ import {
     setArcTurnUI, finishArcadeGame, showFloatingScoreBadge,
     pickVariedBestMove, rotateBotBookChoice, getBotThinkDelayMs
 } from '../core/arcade-engine.js';
+import { flyPiece3D, spawnCaptureBurst3D } from '../core/anim3d.js';
 
 const FILES = 'abcdefgh';
 const PIECE_VAL = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
@@ -595,6 +596,7 @@ export function renderChess() {
 
             const sq = document.createElement('button');
             sq.type = 'button';
+            sq.dataset.rc = `${r}-${c}`;
             sq.className = 'chs-sq '
                 + (isLight ? 'chs-sq-light' : 'chs-sq-dark')
                 + (isLast ? ' chs-sq-last' : '')
@@ -680,6 +682,28 @@ export function renderChess() {
     }
 
     wrap.appendChild(shell);
+
+    if (d._anim3d) {
+        const a = d._anim3d;
+        d._anim3d = null;
+        const fromSq = boardEl.querySelector(`[data-rc="${a.fr}-${a.fc}"]`);
+        const toSq = boardEl.querySelector(`[data-rc="${a.tr}-${a.tc}"]`);
+        const pieceEl = toSq ? toSq.querySelector('.chs-piece-wrap') : null;
+        let flightMs = 0;
+        if (pieceEl) {
+            flightMs = flyPiece3D(fromSq, pieceEl, { isJump: a.isJump, hostCell: toSq }) || 0;
+        }
+        if (a.rookFlight) {
+            const rf = boardEl.querySelector(`[data-rc="${a.rookFlight.fr}-${a.rookFlight.fc}"]`);
+            const rt = boardEl.querySelector(`[data-rc="${a.rookFlight.tr}-${a.rookFlight.tc}"]`);
+            const rp = rt ? rt.querySelector('.chs-piece-wrap') : null;
+            if (rp) flyPiece3D(rf, rp, { isJump: true, hostCell: rt });
+        }
+        if (a.capRc) {
+            const capSq = boardEl.querySelector(`[data-rc="${a.capRc[0]}-${a.capRc[1]}"]`);
+            if (capSq) spawnCaptureBurst3D(capSq, a.capGhost || '', a.capAccent || '#22d3ee', Math.round(flightMs * 0.56));
+        }
+    }
 }
 
 export function chsPickPromotion(type) {
@@ -760,6 +784,28 @@ export function executeChessMove(mv) {
     const d = ArcadeState.data;
     const mover = ArcadeState.currentPlayer;
     const opp = mover === 'X' ? 'O' : 'X';
+
+    const movingPiece = d.board[mv.fr]?.[mv.fc];
+    const capRc = mv.ep ? [mv.fr, mv.tc] : (mv.isCap ? [mv.tr, mv.tc] : null);
+    const capPiece = capRc ? d.board[capRc[0]]?.[capRc[1]] : null;
+    d._anim3d = {
+        fr: mv.fr,
+        fc: mv.fc,
+        tr: mv.tr,
+        tc: mv.tc,
+        isJump: movingPiece?.type === 'N' || !!mv.castle,
+        capRc,
+        capGhost: capPiece ? renderChessPieceSVG(capPiece) : '',
+        capAccent: mover === 'X' ? '#22d3ee' : '#e879f9',
+        rookFlight: mv.castle
+            ? {
+                fr: mv.fr,
+                fc: mv.castle === 'K' ? (d.rookCols?.rRight ?? 7) : (d.rookCols?.rLeft ?? 0),
+                tr: mv.fr,
+                tc: mv.castle === 'K' ? 5 : 3
+            }
+            : null
+    };
 
     if (mv.promo && ArcadeState.mode !== 'online' && d.history.length === 0) {
         // Undo già salvato prima o per promozione
@@ -1068,6 +1114,7 @@ registerGame('chess', {
     applyState(json) {
         const s = JSON.parse(json);
         const d = ArcadeState.data;
+        const prevLast = d.lastMove;
         d.board = s.board;
         d.castling = s.castling || { X: { k: false, q: false }, O: { k: false, q: false } };
         d.enPassant = s.enPassant || null;
@@ -1075,6 +1122,16 @@ registerGame('chess', {
         d.halfMoveClock = s.halfMoveClock || 0;
         d.capturedBy = s.capturedBy || { X: [], O: [] };
         d.lastMove = s.lastMove || null;
+        if (d.lastMove && (!prevLast || prevLast.fr !== d.lastMove.fr || prevLast.fc !== d.lastMove.fc || prevLast.tr !== d.lastMove.tr || prevLast.tc !== d.lastMove.tc)) {
+            const pNow = d.board?.[d.lastMove.tr]?.[d.lastMove.tc];
+            d._anim3d = {
+                fr: d.lastMove.fr,
+                fc: d.lastMove.fc,
+                tr: d.lastMove.tr,
+                tc: d.lastMove.tc,
+                isJump: pNow?.type === 'N'
+            };
+        }
         d.moveLog = s.moveLog || [];
         d.coordLog = s.coordLog || [];
         d.posCounts = s.posCounts || {};
