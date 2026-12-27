@@ -4,7 +4,8 @@
 import { ArcadeState, appStats, registerGame, AppCallbacks } from '../core/state.js';
 import { playSound, triggerVibe } from '../core/audio.js';
 import {
-    canArcadeHumanAct, showArcToast, startArcTimer, setArcTurnUI, finishArcadeGame, pickVariedBestMove
+    canArcadeHumanAct, showArcToast, startArcTimer, setArcTurnUI,
+    finishArcadeGame, pickVariedBestMove, rotateBotBookChoice, getBotThinkDelayMs
 } from '../core/arcade-engine.js';
 
 export function initGomoku() {
@@ -189,11 +190,14 @@ export function processGomokuMove(r, c) {
 
     if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O' && ArcadeState.isActive) {
         ArcadeState.isThinking = true;
+        let stones = 0;
+        for (let rr = 0; rr < 10; rr++) for (let cc = 0; cc < 10; cc++) if (d.board[rr][cc] === 'X' || d.board[rr][cc] === 'O') stones++;
+        const delay = getBotThinkDelayMs(stones <= 3 ? 'fast' : (stones >= 14 ? 'deep' : 'normal'));
         ArcadeState.aiTimeout = setTimeout(() => {
             const mv = computeGomokuAIMove();
             ArcadeState.isThinking = false;
             if (mv && ArcadeState.isActive) processGomokuMove(mv[0], mv[1]);
-        }, 620);
+        }, delay);
     }
 }
 
@@ -232,17 +236,44 @@ export function computeGomokuAIMove() {
         return empties[Math.floor(Math.random() * empties.length)];
     }
 
-    const cx = ArcadeState.botStyle?.flipX ? 4.35 : 4.65;
-    const cy = ArcadeState.botStyle?.flipY ? 4.35 : 4.65;
-    const atkMult = 1.15 + (ArcadeState.botStyle?.aggr || 0) * 0.12;
+    // Libro d'apertura Renju/Gomoku (prime 2 pietre): alterna Contatto Diretto, Diagonale Kagetsu e Salto di Cavallo Keima!
+    let stones = 0;
+    let lastX = null;
+    for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+            if (b[r][c] === 'X' || b[r][c] === 'O') stones++;
+            if (b[r][c] === 'X') lastX = [r, c];
+        }
+    }
+    if (!inv && ArcadeState.diff !== 'easy' && stones === 0) {
+        const starts = [[4, 4], [4, 5], [5, 4], [5, 5]].filter(([r, c]) => b[r][c] === null);
+        if (starts.length) return rotateBotBookChoice('gmk-first', starts);
+    }
+    if (!inv && ArcadeState.diff !== 'easy' && stones === 1 && lastX) {
+        const [xr, xc] = lastX;
+        const patterns = [
+            [xr - 1, xc - 1], [xr - 1, xc + 1], [xr + 1, xc - 1], [xr + 1, xc + 1], // Diagonale Kagetsu
+            [xr - 1, xc], [xr + 1, xc], [xr, xc - 1], [xr, xc + 1],                 // Contatto Diretto
+            [xr - 1, xc + 2], [xr + 1, xc - 2], [xr + 2, xc - 1], [xr - 2, xc + 1]  // Salto Cavallo Keima
+        ].filter(([r, c]) => r >= 2 && r <= 7 && c >= 2 && c <= 7 && b[r][c] === null);
+        if (patterns.length >= 3) {
+            return rotateBotBookChoice(`gmk-reply:${xr},${xc}`, patterns);
+        }
+    }
+
+    const cx = ArcadeState.botStyle?.flipX ? 4.2 : 4.8;
+    const cy = ArcadeState.botStyle?.flipY ? 4.2 : 4.8;
+    const aggr = ArcadeState.botStyle?.aggr || 0;
+    const atkMult = aggr > 0.2 ? 1.34 : (aggr < -0.2 ? 0.96 : 1.15);
+    const defMult = aggr < -0.2 ? 1.28 : (aggr > 0.2 ? 0.96 : 1.05);
     const scored = empties.map(([r, c]) => {
         const atk = lineScore(r, c, 'O');
         const def = lineScore(r, c, 'X');
-        const centerBonus = 10 - (Math.abs(r - cy) + Math.abs(c - cx)) + (Math.random() - 0.5) * 6;
-        const sc = inv ? (-atk * 1.4 - def * 0.2 + centerBonus) : (atk * atkMult + def * 1.0 + centerBonus);
+        const centerBonus = 10 - (Math.abs(r - cy) + Math.abs(c - cx)) + (Math.random() - 0.5) * 8;
+        const sc = inv ? (-atk * 1.4 - def * 0.2 + centerBonus) : (atk * atkMult + def * defMult + centerBonus);
         return { move: [r, c], score: sc };
     });
-    return pickVariedBestMove(scored, ArcadeState.diff, 45, 12000);
+    return pickVariedBestMove(scored, ArcadeState.diff, 55, 12000);
 }
 
 registerGame('gomoku', {

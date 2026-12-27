@@ -95,13 +95,70 @@ export function handleGlobalHint() {
     // Hints disabled across all games
 }
 
+const BOT_ARCHETYPES = [
+    { id: 'aggressive', label: 'Assaltatore', aggr: 1.0, pos: -0.2 },
+    { id: 'tactical', label: 'Tattico', aggr: 0.45, pos: 0.6 },
+    { id: 'positional', label: 'Stratega', aggr: -0.35, pos: 1.0 },
+    { id: 'creative', label: 'Imprevedibile', aggr: 0.2, pos: -0.55 }
+];
+const _lastArchetypeByGame = new Map();
+const _recentBotMoveMemory = new Map();
+const _recentBookMemory = new Map();
+
+function pickFreshArchetype(gameId) {
+    const prev = _lastArchetypeByGame.get(gameId);
+    const pool = BOT_ARCHETYPES.filter(a => a.id !== prev);
+    const picked = pool[Math.floor(Math.random() * pool.length)] || BOT_ARCHETYPES[0];
+    _lastArchetypeByGame.set(gameId, picked.id);
+    return {
+        ...picked,
+        aggr: picked.aggr + (Math.random() - 0.5) * 0.35,
+        pos: picked.pos + (Math.random() - 0.5) * 0.35,
+        flipX: Math.random() < 0.5,
+        flipY: Math.random() < 0.5,
+        parity: Math.random() < 0.5 ? 0 : 1
+    };
+}
+
+/**
+ * Ruota garantendo scelte diverse tra partite consecutive nello stesso contesto/apertura.
+ */
+export function rotateBotBookChoice(contextKey, options) {
+    if (!options || options.length === 0) return null;
+    if (options.length === 1) return options[0];
+    const memKey = `${ArcadeState.currentGame || 'arc'}:${contextKey}`;
+    const recent = _recentBookMemory.get(memKey) || [];
+    const serialize = (x) => {
+        try { return typeof x === 'string' ? x : JSON.stringify(x); } catch (e) { return String(x); }
+    };
+    let fresh = options.filter(o => !recent.includes(serialize(o)));
+    if (fresh.length === 0) fresh = options;
+    const chosen = fresh[Math.floor(Math.random() * fresh.length)];
+    const maxHist = Math.max(1, Math.min(3, options.length - 1));
+    const nextHist = [serialize(chosen), ...recent.filter(k => k !== serialize(chosen))].slice(0, maxHist);
+    _recentBookMemory.set(memKey, nextHist);
+    return chosen;
+}
+
+/**
+ * Restituisce un tempo di risposta naturale e umano per il Bot (rapido su mosse ovvie/da libro,
+ * riflessivo su scelte complesse), ispirato a Chess.com e 51 Worldwide Classics.
+ */
+export function getBotThinkDelayMs(pace = 'normal') {
+    if (pace === 'fast') return 260 + Math.floor(Math.random() * 150);
+    if (pace === 'deep') return 860 + Math.floor(Math.random() * 420);
+    return 480 + Math.floor(Math.random() * 280);
+}
+
 /**
  * Sceglie una mossa tra le migliori valutate dall'IA in base alla difficoltà,
- * garantendo varietà tra una partita e l'altra senza sacrificare mosse forzate.
+ * con memoria anti-ripetizione tra partite consecutive senza mai sacrificare mosse forzate.
  */
 export function pickVariedBestMove(scoredMoves, diff = 'medium', baseSpread = 12, forcedThreshold = 5000) {
     if (!scoredMoves || scoredMoves.length === 0) return null;
     if (scoredMoves.length === 1) return scoredMoves[0].move;
+
+    const turnSlot = (ArcadeState._botTurnIndex = (ArcadeState._botTurnIndex || 0) + 1);
 
     // Pre-shuffle per eliminare qualsiasi bias deterministico dovuto all'ordine di scansione (r=0..N, c=0..N)
     const shuffled = scoredMoves.slice();
@@ -121,9 +178,10 @@ export function pickVariedBestMove(scoredMoves, diff = 'medium', baseSpread = 12
         return tied[Math.floor(Math.random() * tied.length)].move;
     }
 
-    const mult = diff === 'easy' ? 2.6 : (diff === 'medium' ? 1.35 : (diff === 'hard' ? 0.95 : 0.65));
-    const relShare = diff === 'easy' ? 0.22 : (diff === 'medium' ? 0.14 : (diff === 'hard' ? 0.08 : 0.05));
-    const relBand = Math.min(baseSpread * 1.8, Math.abs(best) * relShare);
+    const isCreative = ArcadeState.botStyle?.id === 'creative';
+    const mult = diff === 'easy' ? 2.8 : (diff === 'medium' ? 1.55 : (diff === 'hard' ? (isCreative ? 1.35 : 1.15) : 0.85));
+    const relShare = diff === 'easy' ? 0.25 : (diff === 'medium' ? 0.16 : (diff === 'hard' ? 0.11 : 0.07));
+    const relBand = Math.min(baseSpread * 2.2, Math.abs(best) * relShare);
     const margin = Math.max(baseSpread * mult, relBand);
 
     let pool = sorted.filter(x => (best - x.score) <= margin && x.score > -forcedThreshold);
@@ -132,18 +190,36 @@ export function pickVariedBestMove(scoredMoves, diff = 'medium', baseSpread = 12
     const maxK = diff === 'easy' ? 5 : (diff === 'medium' ? 4 : (diff === 'hard' ? 4 : 3));
     if (pool.length > maxK) pool = pool.slice(0, maxK);
 
-    const decay = diff === 'easy' ? 0.82 : (diff === 'medium' ? 0.76 : (diff === 'hard' ? 0.72 : 0.64));
+    const memKey = `${ArcadeState.currentGame || 'arc'}:slot${turnSlot}`;
+    const recentKeys = turnSlot <= 10 ? (_recentBotMoveMemory.get(memKey) || []) : [];
+    const serMove = (m) => {
+        try { return JSON.stringify(m); } catch (e) { return String(m); }
+    };
+
+    const decay = diff === 'easy' ? 0.85 : (diff === 'medium' ? 0.78 : (diff === 'hard' ? 0.75 : 0.68));
     const weights = pool.map((item, idx) => {
         const gapRatio = margin > 0 ? Math.max(0, Math.min(1, (best - item.score) / margin)) : 0;
-        return Math.pow(decay, idx) * (1 - gapRatio * 0.38);
+        let w = Math.pow(decay, idx) * (1 - gapRatio * 0.32);
+        if (pool.length >= 2 && recentKeys.includes(serMove(item.move))) {
+            w *= 0.04; // Evita di ripetere la stessa identica mossa della partita precedente!
+        }
+        return w;
     });
+
     const totalW = weights.reduce((a, b) => a + b, 0);
+    let chosen = pool[0].move;
     let r = Math.random() * totalW;
     for (let i = 0; i < pool.length; i++) {
         r -= weights[i];
-        if (r <= 0) return pool[i].move;
+        if (r <= 0) { chosen = pool[i].move; break; }
     }
-    return pool[0].move;
+
+    if (turnSlot <= 10 && pool.length >= 2) {
+        const ck = serMove(chosen);
+        const nextMem = [ck, ...recentKeys.filter(k => k !== ck)].slice(0, Math.min(3, pool.length - 1));
+        _recentBotMoveMemory.set(memKey, nextMem);
+    }
+    return chosen;
 }
 
 export function setArcTurnUI(text, colorClass) {
@@ -204,13 +280,8 @@ export function startArcadeGame(gameId, skipStop = false) {
     ArcadeState._fromRemoteFinish = false;
     ArcadeState.currentPlayer = 'X';
     ArcadeState.variants = { ...(ArcadeState.variants || {}), blitz: false };
-    ArcadeState.botStyle = {
-        aggr: (Math.random() - 0.5) * 2,
-        pos: (Math.random() - 0.5) * 2,
-        flipX: Math.random() < 0.5,
-        flipY: Math.random() < 0.5,
-        parity: Math.random() < 0.5 ? 0 : 1
-    };
+    ArcadeState._botTurnIndex = 0;
+    ArcadeState.botStyle = pickFreshArchetype(gameId);
     ArcadeState.matchStartTime = Date.now();
     ArcadeState.matchMoves = 0;
     ArcadeState.hintsLeft = 2;

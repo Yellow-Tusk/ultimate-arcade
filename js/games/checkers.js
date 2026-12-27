@@ -6,7 +6,7 @@ import { ArcadeState, appStats, registerGame, AppCallbacks } from '../core/state
 import { playSound, triggerVibe } from '../core/audio.js';
 import {
     canArcadeHumanAct, showArcToast, startArcTimer,
-    setArcTurnUI, finishArcadeGame, pickVariedBestMove
+    setArcTurnUI, finishArcadeGame, pickVariedBestMove, getBotThinkDelayMs
 } from '../core/arcade-engine.js';
 
 export function initCheckers() {
@@ -356,11 +356,14 @@ export function executeCheckersMove(mv) {
 
     if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O' && ArcadeState.isActive) {
         ArcadeState.isThinking = true;
+        const nextLegal = chkGetAllLegalMoves(d.board, 'O', d.lockedPiece);
+        const isForcedJump = nextLegal.length <= 1 || !!(nextLegal[0] && nextLegal[0].capture);
+        const delay = getBotThinkDelayMs(isForcedJump ? 'fast' : 'normal');
         ArcadeState.aiTimeout = setTimeout(() => {
             const aiMv = computeCheckersAIMove();
             ArcadeState.isThinking = false;
             if (aiMv && ArcadeState.isActive) executeCheckersMove(aiMv);
-        }, 650);
+        }, delay);
     }
 }
 
@@ -372,15 +375,22 @@ export function computeCheckersAIMove() {
     if (ArcadeState.diff === 'easy' && Math.random() < 0.6) return legal[Math.floor(Math.random() * legal.length)];
 
     const cloneB = b => b.map(row => row.map(c => (c && c !== 'BH') ? { sym: c.sym, king: c.king } : c));
+    const styleId = ArcadeState.botStyle?.id || 'balanced';
+    const flankSign = ArcadeState.botStyle?.flipX ? -1 : 1;
     function evalChk(b) {
         let sc = 0;
         for (let r = 0; r < 8; r++) {
             for (let c = 0; c < 8; c++) {
                 const p = b[r][c];
                 if (!p || p === 'BH') continue;
-                const val = p.king ? 25 : (10 + (p.sym === 'O' ? r : (7 - r)));
-                const center = (c >= 2 && c <= 5) ? 2 : 0;
-                sc += p.sym === 'O' ? (val + center) : -(val + center);
+                const adv = p.sym === 'O' ? r : (7 - r);
+                const val = p.king ? 240 : (100 + adv * 6);
+                const backGuard = (!p.king && adv === 0) ? 16 : 0;
+                const isCenter = c >= 2 && c <= 5;
+                const posBonus = styleId === 'positional'
+                    ? ((c === 0 || c === 7) ? 14 : 6) // Guardia sui bordi imprendibili
+                    : (isCenter ? 14 : 4);            // Cuneo centrale attivo
+                sc += p.sym === 'O' ? (val + backGuard + posBonus) : -(val + backGuard + posBonus);
             }
         }
         return sc;
@@ -425,13 +435,12 @@ export function computeCheckersAIMove() {
         const j = Math.floor(Math.random() * (i + 1));
         [shuffledLegal[i], shuffledLegal[j]] = [shuffledLegal[j], shuffledLegal[i]];
     }
-    const flankSign = ArcadeState.botStyle?.flipX ? -1 : 1;
     const scored = shuffledLegal.map(m => {
         const base = mm(applySim(origBoard, m), depth - 1, -Infinity, Infinity, false);
-        const flankJitter = Math.abs(base) < 4500 ? ((m.to[1] - 3.5) * flankSign * 1.2 + (Math.random() - 0.5) * 9) : 0;
+        const flankJitter = Math.abs(base) < 4500 ? ((m.to[1] - 3.5) * flankSign * 2.5 + (Math.random() - 0.5) * 12) : 0;
         return { move: m, score: base + flankJitter };
     });
-    return pickVariedBestMove(scored, ArcadeState.diff, 26, 5000);
+    return pickVariedBestMove(scored, ArcadeState.diff, 28, 5000);
 }
 
 registerGame('checkers', {

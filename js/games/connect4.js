@@ -5,7 +5,8 @@ import { ArcadeState, appStats, registerGame, AppCallbacks } from '../core/state
 import { playSound, triggerVibe } from '../core/audio.js';
 import {
     canArcadeHumanAct, showArcToast, startArcTimer,
-    setArcTurnUI, finishArcadeGame, pickVariedBestMove
+    setArcTurnUI, finishArcadeGame, pickVariedBestMove,
+    rotateBotBookChoice, getBotThinkDelayMs
 } from '../core/arcade-engine.js';
 
 export function initConnect4() {
@@ -217,11 +218,14 @@ export function processC4Move(col) {
 
     if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O' && ArcadeState.isActive) {
         ArcadeState.isThinking = true;
+        let cnt = 0;
+        for (let rr = 0; rr < 6; rr++) for (let cc = 0; cc < 7; cc++) if (d.board[rr][cc] === 'X' || d.board[rr][cc] === 'O') cnt++;
+        const delay = getBotThinkDelayMs(cnt <= 3 ? 'fast' : (cnt >= 16 ? 'deep' : 'normal'));
         ArcadeState.aiTimeout = setTimeout(() => {
             const aiCol = computeC4AIMove();
             ArcadeState.isThinking = false;
             if (aiCol !== -1 && ArcadeState.isActive) processC4Move(aiCol);
-        }, 620);
+        }, delay);
     }
 }
 
@@ -241,14 +245,25 @@ export function computeC4AIMove() {
         if (sC === 4) return inv ? -10000 : 10000;
         if (oC === 4) return inv ? 10000 : -10000;
         let sc = 0;
-        if (sC === 3 && eC === 1) sc += inv ? -40 : 12;
-        else if (sC === 2 && eC === 2) sc += inv ? -6 : 3;
-        if (oC === 3 && eC === 1) sc += inv ? 35 : -14;
+        if (sC === 3 && eC === 1) sc += inv ? -90 : 42;
+        else if (sC === 2 && eC === 2) sc += inv ? -14 : 10;
+        if (oC === 3 && eC === 1) sc += inv ? 85 : -48;
+        else if (oC === 2 && eC === 2) sc += inv ? 10 : -8;
         return sc;
     }
+    const styleId = ArcadeState.botStyle?.id || 'balanced';
+    const flankDir = ArcadeState.botStyle?.flipX ? -1 : 1;
     function evalBoard(board) {
         let score = 0;
-        for (let r = 0; r < 6; r++) if (board[r][3] === 'O') score += inv ? -2 : 4;
+        for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 7; c++) {
+                if (board[r][c] !== 'O') continue;
+                if (inv) { score -= (c === 3 ? 3 : 1); continue; }
+                if (styleId === 'tactical') score += (c === 2 || c === 4) ? 6 : (c === 3 ? 4 : 1);
+                else if (styleId === 'creative') score += (c === 3 + flankDir || c === 3 + flankDir * 2) ? 6 : (c === 3 ? 4 : 1);
+                else score += c === 3 ? 6 : ((c === 2 || c === 4) ? 4 : 1);
+            }
+        }
         for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) score += scoreWindow([board[r][c], board[r][c+1], board[r][c+2], board[r][c+3]], 'O', 'X');
         for (let c = 0; c < 7; c++) for (let r = 0; r < 3; r++) score += scoreWindow([board[r][c], board[r+1][c], board[r+2][c], board[r+3][c]], 'O', 'X');
         for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) score += scoreWindow([board[r][c], board[r+1][c+1], board[r+2][c+2], board[r+3][c+3]], 'O', 'X');
@@ -296,18 +311,33 @@ export function computeC4AIMove() {
     const pair3 = Math.random() < 0.5 ? [0, 6] : [6, 0];
     const ordered = [3, ...pair1, ...pair2, ...pair3].filter(c => validCols.includes(c));
     let totalDiscs = 0;
-    for (let rr = 0; rr < 6; rr++) for (let cc = 0; cc < 7; cc++) if (b[rr][cc] === 'X' || b[rr][cc] === 'O') totalDiscs++;
+    let xFirstCol = -1;
+    for (let rr = 0; rr < 6; rr++) {
+        for (let cc = 0; cc < 7; cc++) {
+            if (b[rr][cc] === 'X' || b[rr][cc] === 'O') {
+                totalDiscs++;
+                if (b[rr][cc] === 'X') xFirstCol = cc;
+            }
+        }
+    }
+    // Libro d'apertura pro Forza 4 (prime 2 mosse senza minacce immediate): ruota tra Centro (3) e Fianchetti (2, 4)!
+    if (!inv && totalDiscs <= 2 && ArcadeState.diff !== 'easy') {
+        const bookCols = [3, 2, 4].filter(c => validCols.includes(c));
+        if (bookCols.length >= 2) {
+            return rotateBotBookChoice(`open:${totalDiscs}:${xFirstCol}`, bookCols);
+        }
+    }
     const scored = ordered.map(c => {
         const r = c4GetDropRow(b, c);
         b[r][c] = 'O';
         let val = mm(b, depth - 1, -Infinity, Infinity, false);
         b[r][c] = null;
         if (Math.abs(val) < 4000) {
-            val += (Math.random() - 0.5) * (totalDiscs <= 3 ? 16 : 8);
+            val += (Math.random() - 0.5) * 8;
         }
         return { move: c, score: val };
     });
-    return pickVariedBestMove(scored, ArcadeState.diff, 24, 5000);
+    return pickVariedBestMove(scored, ArcadeState.diff, 18, 5000);
 }
 
 registerGame('connect4', {

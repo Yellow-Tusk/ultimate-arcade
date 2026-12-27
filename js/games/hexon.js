@@ -5,7 +5,8 @@ import { ArcadeState, appStats, registerGame } from '../core/state.js';
 import { playSound } from '../core/audio.js';
 import {
     canArcadeHumanAct, startArcTimer, setArcTurnUI,
-    finishArcadeGame, showFloatingScoreBadge, pickVariedBestMove
+    finishArcadeGame, showFloatingScoreBadge,
+    pickVariedBestMove, rotateBotBookChoice, getBotThinkDelayMs
 } from '../core/arcade-engine.js';
 
 const N = 9;
@@ -314,8 +315,24 @@ export function computeHexonAIMove() {
         return empties[Math.floor(Math.random() * empties.length)];
     }
 
-    const prefR = 4 + (ArcadeState.botStyle?.pos || 0) * 1.2;
-    const prefC = 4 + (ArcadeState.botStyle?.aggr || 0) * 1.2;
+    const stones = N * N - empties.length;
+    if (ArcadeState.diff !== 'easy' && stones <= 1) {
+        const openHex = [[4, 4], [3, 5], [5, 3], [4, 3], [4, 5], [3, 4], [5, 4]].filter(([r, c]) => b[r][c] === null);
+        if (openHex.length >= 2) return rotateBotBookChoice(`hex-open:${stones}`, openHex);
+    }
+
+    // Two-Bridge (Ponti Virtuali a 2 caselle di scarto): mossa firma dei giocatori esperti di Hex!
+    const TWO_BRIDGES = [
+        { dr: -1, dc: 2, s1: [0, 1], s2: [-1, 1] },
+        { dr: 1, dc: -2, s1: [0, -1], s2: [1, -1] },
+        { dr: -2, dc: 1, s1: [-1, 0], s2: [-1, 1] },
+        { dr: 2, dc: -1, s1: [1, 0], s2: [1, -1] },
+        { dr: 1, dc: 1, s1: [1, 0], s2: [0, 1] },
+        { dr: -1, dc: -1, s1: [-1, 0], s2: [0, -1] }
+    ];
+    const isBridgeStyle = ArcadeState.botStyle?.id === 'tactical' || ArcadeState.botStyle?.id === 'positional';
+    const prefR = 4 + (ArcadeState.botStyle?.pos || 0) * 1.4;
+    const prefC = 4 + (ArcadeState.botStyle?.aggr || 0) * 1.4;
     const scored = [];
     for (const [r, c] of empties) {
         b[r][c] = 'O';
@@ -330,24 +347,33 @@ export function computeHexonAIMove() {
             const nr = r + dr, nc = c + dc;
             if (nr >= 0 && nr < N && nc >= 0 && nc < N && b[nr][nc] === 'O') adjO++;
         }
-        const centerBonus = 4 - (Math.abs(r - prefR) + Math.abs(c - prefC)) * 0.4 + (Math.random() - 0.5) * 4.5;
-        const score = (dX - dO) * 20 + adjO * 2.5 + centerBonus;
+        let bridgeO = 0;
+        for (const tb of TWO_BRIDGES) {
+            const nr = r + tb.dr, nc = c + tb.dc;
+            if (nr < 0 || nr >= N || nc < 0 || nc >= N || b[nr][nc] !== 'O') continue;
+            const m1 = b[r + tb.s1[0]]?.[c + tb.s1[1]];
+            const m2 = b[r + tb.s2[0]]?.[c + tb.s2[1]];
+            if (m1 === null && m2 === null) bridgeO++;
+        }
+        const centerBonus = 4 - (Math.abs(r - prefR) + Math.abs(c - prefC)) * 0.45 + (Math.random() - 0.5) * 5;
+        const score = (dX - dO) * 20 + adjO * 2.2 + bridgeO * (isBridgeStyle ? 9.5 : 5.5) + centerBonus;
         scored.push({ move: [r, c], score });
         b[r][c] = null;
     }
 
-    return pickVariedBestMove(scored, ArcadeState.diff, 18, 5000);
+    return pickVariedBestMove(scored, ArcadeState.diff, 20, 5000);
 }
 
 export function scheduleHexonAI() {
     clearTimeout(ArcadeState.aiTimeout);
     ArcadeState.isThinking = true;
+    const delay = getBotThinkDelayMs('normal');
     ArcadeState.aiTimeout = setTimeout(() => {
         ArcadeState.isThinking = false;
         if (!ArcadeState.isActive || ArcadeState.currentGame !== 'hexon' || ArcadeState.currentPlayer !== 'O') return;
         const mv = computeHexonAIMove();
         if (mv) executeHexonMove(mv[0], mv[1], false);
-    }, 520);
+    }, delay);
 }
 
 registerGame('hexon', {

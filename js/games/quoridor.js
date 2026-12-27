@@ -6,7 +6,8 @@ import { ArcadeState, appStats, registerGame, AppCallbacks } from '../core/state
 import { playSound, triggerVibe } from '../core/audio.js';
 import {
     canArcadeHumanAct, showArcToast, startArcTimer, setArcTurnUI,
-    finishArcadeGame, triggerScreenShake, showFloatingScoreBadge, pickVariedBestMove
+    finishArcadeGame, triggerScreenShake, showFloatingScoreBadge,
+    pickVariedBestMove, getBotThinkDelayMs
 } from '../core/arcade-engine.js';
 
 const N = 9;     // Caselle 0..8
@@ -720,14 +721,21 @@ export function computeQuoridorAIMove(forSym = 'O', forceHard = false) {
 
     const candidates = [];
 
-    const prefCol = 4 + (ArcadeState.botStyle?.pos || 0) * 1.8;
-    const styleWallBias = (ArcadeState.botStyle?.aggr || 0) * 2.4;
+    // 3 personalità Quoridor visibilmente distinte:
+    // - aggressive (Labirintista): piazza muri già dai primi turni per deviare l'utente sui corridoi laterali
+    // - positional (Velocista): corre rapido e risparmia i muri per il finale
+    // - tactical / creative (Ombra): segue la colonna dell'avversario per forzare salti faccia-a-faccia
+    const styleId = ArcadeState.botStyle?.id || 'tactical';
+    const prefCol = (styleId === 'tactical' || styleId === 'creative')
+        ? d.pos[opp][1]
+        : (4 + (ArcadeState.botStyle?.pos || 0) * 2.2);
+    const styleWallBias = styleId === 'aggressive' ? 4.2 : (styleId === 'positional' ? -3.0 : 1.0);
 
     // 1. Valuta tutte le mosse del pedone (inclusi i salti frontali/diagonali!)
     for (const mv of pawnMoves) {
         const myD = bfsQuoridorShortest(d.wallMap, bhSet, mv.r, mv.c, myGoal).dist;
         const oppD = baseOpp;
-        const sc = (oppD - myD) * 14 + (mv.isJump ? 2.5 : 0) - Math.abs(mv.c - prefCol) * 0.35 + (Math.random() - 0.5) * 3.5;
+        const sc = (oppD - myD) * 14 + (mv.isJump ? 3.5 : 0) - Math.abs(mv.c - prefCol) * 0.65 + (Math.random() - 0.5) * 3.5;
         candidates.push({ move: { type: 'move', r: mv.r, c: mv.c, isJump: mv.isJump }, score: sc });
     }
 
@@ -787,12 +795,14 @@ export function computeQuoridorAIMove(forSym = 'O', forceHard = false) {
 export function scheduleQuoridorAI() {
     clearTimeout(ArcadeState.aiTimeout);
     ArcadeState.isThinking = true;
+    const wallsUsed = 10 - (ArcadeState.data?.wallsLeft?.O ?? 10);
+    const delay = getBotThinkDelayMs(wallsUsed === 0 ? 'normal' : 'deep');
     ArcadeState.aiTimeout = setTimeout(() => {
         ArcadeState.isThinking = false;
         if (!ArcadeState.isActive || ArcadeState.currentGame !== 'quoridor' || ArcadeState.currentPlayer !== 'O') return;
         const act = computeQuoridorAIMove('O', false);
         if (act) executeQuoridorAction(act);
-    }, 650);
+    }, delay);
 }
 
 registerGame('quoridor', {

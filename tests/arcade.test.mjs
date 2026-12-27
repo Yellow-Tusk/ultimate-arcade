@@ -20,10 +20,42 @@ if (typeof globalThis.localStorage === 'undefined') {
 if (typeof globalThis.window === 'undefined') {
     globalThis.window = globalThis;
 }
+if (typeof globalThis.document === 'undefined') {
+    const mkDummyEl = () => ({
+        style: {},
+        dataset: {},
+        classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+        appendChild() {},
+        removeChild() {},
+        setAttribute() {},
+        addEventListener() {},
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        innerHTML: '',
+        textContent: ''
+    });
+    globalThis.document = {
+        getElementById: () => mkDummyEl(),
+        createElement: () => mkDummyEl(),
+        createElementNS: () => mkDummyEl(),
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        addEventListener() {}
+    };
+}
 
-const { ALL_GAME_IDS, ARCADE_META, ACHIEVEMENTS, calculateEloChange, getEloRank } = await import('../js/core/state.js');
-const { pickVariedBestMove } = await import('../js/core/arcade-engine.js');
+const { ALL_GAME_IDS, ARCADE_META, ACHIEVEMENTS, ArcadeState, calculateEloChange, getEloRank } = await import('../js/core/state.js');
+const { pickVariedBestMove, startArcadeGame } = await import('../js/core/arcade-engine.js');
+const { initChess, executeChessMove, computeChessAIMove } = await import('../js/games/chess.js');
+const { initConnect4, computeC4AIMove } = await import('../js/games/connect4.js');
+const { initGomoku, computeGomokuAIMove } = await import('../js/games/gomoku.js');
+const { initCheckers, computeCheckersAIMove } = await import('../js/games/checkers.js');
+const { initOthello, computeOthelloAIMove } = await import('../js/games/othello.js');
+const { initHexon, computeHexonAIMove } = await import('../js/games/hexon.js');
+const { initMastermind, computeMastermindAIGuess } = await import('../js/games/mastermind.js');
 const {
+    initQuoridor,
+    computeQuoridorAIMove,
     bfsQuoridorShortest,
     isQuoridorWallLegal,
     getQuoridorPawnMoves
@@ -128,4 +160,93 @@ test('Alignment: ALL_GAME_IDS matches js/games/*.js, sw.js, and firestore.rules'
         assert.ok(swSrc.includes(`./js/games/${id}.js`), `Missing ./js/games/${id}.js in sw.js`);
         assert.ok(rulesSrc.includes(`'${id}'`), `Missing '${id}' in firestore.rules`);
     }
+});
+
+test('Chess Bot & Expert Bots: execute cleanly and play varied replies across consecutive matches', () => {
+    ArcadeState.mode = 'pc';
+    ArcadeState.diff = 'hard';
+    ArcadeState.variants = {};
+
+    // 1. Scacchi: 5 partite consecutive con 1.e4 devono produrre 5 difese diverse + test alpha-beta fuori libro
+    const chessReplies = new Set();
+    for (let g = 0; g < 5; g++) {
+        startArcadeGame('chess', true);
+        initChess();
+        // Umano gioca 1.e4 (6,4 -> 4,4)
+        executeChessMove({ fr: 6, fc: 4, tr: 4, tc: 4, isCap: false });
+        const botMv = computeChessAIMove('O', false);
+        assert.ok(botMv, 'Chess Bot must return a legal reply to 1.e4');
+        chessReplies.add(`${botMv.fr}${botMv.fc}->${botMv.tr}${botMv.tc}`);
+    }
+    assert.equal(chessReplies.size, 5, 'Chess Bot should rotate through all 5 grandmaster defenses against 1.e4');
+
+    // Verifica anche il motore Alpha-Beta fuori dal libro d'apertura (senza crash su pieceObj.type!)
+    ArcadeState.data.coordLog = ['6444', '1232', '7655', '1323', '6343', '3243', '5543', '0625'];
+    const midMv = computeChessAIMove('O', false);
+    assert.ok(midMv && typeof midMv.fr === 'number', 'Chess Alpha-Beta midgame move must succeed');
+
+    // 2. Forza 4: 3 partite consecutive con disco umano in colonna 3 -> risposte diverse!
+    const c4Replies = new Set();
+    for (let g = 0; g < 3; g++) {
+        startArcadeGame('connect4', true);
+        initConnect4();
+        ArcadeState.data.board[5][3] = 'X';
+        const col = computeC4AIMove();
+        assert.ok(col >= 0 && col <= 6);
+        c4Replies.add(col);
+    }
+    assert.equal(c4Replies.size, 3, 'Connect 4 Bot should rotate opening columns');
+
+    // 3. Gomoku, Dama, Othello, Hexon, Quoridor, Mastermind: esecuzione pulita e varietà
+    const gmkReplies = new Set();
+    for (let g = 0; g < 3; g++) {
+        startArcadeGame('gomoku', true);
+        initGomoku();
+        ArcadeState.data.board[4][4] = 'X';
+        const mv = computeGomokuAIMove();
+        assert.ok(Array.isArray(mv) && mv.length === 2);
+        gmkReplies.add(`${mv[0]},${mv[1]}`);
+    }
+    assert.ok(gmkReplies.size >= 2, 'Gomoku Bot should vary opening replies');
+
+    const othReplies = new Set();
+    for (let g = 0; g < 4; g++) {
+        startArcadeGame('othello', true);
+        initOthello();
+        const mv = computeOthelloAIMove();
+        assert.ok(mv && typeof mv.r === 'number');
+        othReplies.add(`${mv.r},${mv.c}`);
+    }
+    assert.ok(othReplies.size >= 3, 'Othello Bot should rotate across symmetric openings');
+
+    const hexReplies = new Set();
+    for (let g = 0; g < 3; g++) {
+        startArcadeGame('hexon', true);
+        initHexon();
+        ArcadeState.data.board[4][4] = 'X';
+        const mv = computeHexonAIMove();
+        assert.ok(Array.isArray(mv));
+        hexReplies.add(`${mv[0]},${mv[1]}`);
+    }
+    assert.ok(hexReplies.size >= 2, 'Hexon Bot should vary opening hexes');
+
+    startArcadeGame('checkers', true);
+    initCheckers();
+    const chkMv = computeCheckersAIMove();
+    assert.ok(chkMv && Array.isArray(chkMv.to), 'Checkers Bot must return valid move');
+
+    startArcadeGame('quoridor', true);
+    initQuoridor();
+    const qrMv = computeQuoridorAIMove('O', false);
+    assert.ok(qrMv && qrMv.type, 'Quoridor Bot must return valid action');
+
+    const mmOpenings = new Set();
+    for (let g = 0; g < 4; g++) {
+        startArcadeGame('mastermind', true);
+        initMastermind();
+        const guess = computeMastermindAIGuess('O', false);
+        assert.equal(guess.length, 4);
+        mmOpenings.add(guess.join(','));
+    }
+    assert.ok(mmOpenings.size >= 2, 'Mastermind Bot should permute Knuth opening colors');
 });

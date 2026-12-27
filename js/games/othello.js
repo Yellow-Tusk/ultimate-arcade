@@ -5,7 +5,8 @@ import { ArcadeState, appStats, registerGame, AppCallbacks } from '../core/state
 import { playSound, triggerVibe } from '../core/audio.js';
 import {
     canArcadeHumanAct, showArcToast, startArcTimer,
-    setArcTurnUI, finishArcadeGame, showFloatingScoreBadge, pickVariedBestMove
+    setArcTurnUI, finishArcadeGame, showFloatingScoreBadge,
+    pickVariedBestMove, rotateBotBookChoice, getBotThinkDelayMs
 } from '../core/arcade-engine.js';
 
 const OTH_DIRS = [[-1,-1], [-1,0], [-1,1], [0,-1], [0,1], [1,-1], [1,0], [1,1]];
@@ -207,11 +208,12 @@ export function executeOthelloMove(r, c, flips) {
 
     if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O' && ArcadeState.isActive) {
         ArcadeState.isThinking = true;
+        const delay = getBotThinkDelayMs('normal');
         ArcadeState.aiTimeout = setTimeout(() => {
             const mv = computeOthelloAIMove();
             ArcadeState.isThinking = false;
             if (mv && ArcadeState.isActive) executeOthelloMove(mv.r, mv.c, mv.flips);
-        }, 650);
+        }, delay);
     }
 }
 
@@ -223,21 +225,32 @@ export function computeOthelloAIMove() {
         return moves[Math.floor(Math.random() * moves.length)];
     }
     const inv = !!ArcadeState.variants.inversa;
-    const flipWeight = 3 + (ArcadeState.botStyle?.aggr || 0) * 1.4;
+    let totalDiscs = 0;
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] === 'X' || b[r][c] === 'O') totalDiscs++;
+
+    // Aperture classiche WOF (Diagonale, Perpendicolare, Parallela): ruotano tra una partita e l'altra!
+    if (!inv && totalDiscs <= 6 && ArcadeState.diff !== 'easy' && moves.length >= 2) {
+        return rotateBotBookChoice(`oth-open:${totalDiscs}`, moves);
+    }
+
+    // Strategia WOF: "Stratega/Tattico" usa l'Evaporazione (pochi dischi all'inizio per soffocare la mobilità avversaria),
+    // mentre "Assaltatore" punta all'espansione territoriale immediata!
+    const isEvaporation = (ArcadeState.botStyle?.id === 'positional' || ArcadeState.botStyle?.id === 'tactical') && totalDiscs < 32;
+    const flipWeight = isEvaporation ? -2.2 : (3.4 + (ArcadeState.botStyle?.aggr || 0) * 1.2);
     const scored = moves.map(m => {
         const nb = b.map(row => [...row]);
         nb[m.r][m.c] = 'O';
         m.flips.forEach(([fr, fc]) => { nb[fr][fc] = 'O'; });
-        let sc = OTH_WEIGHTS[m.r][m.c] + m.flips.length * flipWeight + (Math.random() - 0.5) * 7;
+        let sc = OTH_WEIGHTS[m.r][m.c] + m.flips.length * flipWeight + (Math.random() - 0.5) * 9;
         if (ArcadeState.diff === 'hard') {
             const oppM = othGetValidMoves(nb, 'X');
-            sc -= oppM.length * 6;
-            if (oppM.some(om => (om.r === 0 || om.r === 7) && (om.c === 0 || om.c === 7))) sc -= 90;
+            sc -= oppM.length * (isEvaporation ? 8 : 5.5);
+            if (oppM.some(om => (om.r === 0 || om.r === 7) && (om.c === 0 || om.c === 7))) sc -= 95;
         }
         if (inv) sc = -sc;
         return { move: m, score: sc };
     });
-    return pickVariedBestMove(scored, ArcadeState.diff, 22, 5000);
+    return pickVariedBestMove(scored, ArcadeState.diff, 24, 5000);
 }
 
 registerGame('othello', {

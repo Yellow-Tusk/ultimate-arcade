@@ -180,8 +180,12 @@ function initTrisWorker() {
                 if(validMoves.length === 1) { bestMove = validMoves[0]; }
                 else {
                     const isBoss = diff === 'boss';
-                    const styleCenter = 2.2 + Math.random() * 2.2;
-                    const styleSub = 8.5 + Math.random() * 3.5;
+                    const arch = e.data.archetype || 0;
+                    const recentFirst = e.data.recentFirst || [];
+                    // 4 stili distinti di Tris²: 0=Centro, 1=Angoli/Diagonali, 2=Cacciatore di Quadranti, 3=Trappola Esterna
+                    const styleCenter = arch === 0 ? 6.5 : (arch === 1 ? 1.5 : 3.2);
+                    const styleCorner = arch === 1 ? 4.5 : 1.0;
+                    const styleSub = arch === 2 ? 15.0 : 9.5;
                     const totalFilled = board.reduce((acc, g) => acc + g.filter(v => v === 'X' || v === 'O').length, 0);
                     let depth = validMoves.length > 20 ? (isBoss ? 4 : 3) : (validMoves.length > 9 ? (isBoss ? 5 : 4) : (isBoss ? 6 : 5));
                     let nodesEvaluated = 0; const MAX_NODES = isBoss ? 45000 : 25000;
@@ -200,7 +204,10 @@ function initTrisWorker() {
                                 let pC = 0, hC = 0, bhC = 0, empty = 0; for (let j of p) { if (b[i][j] === pcSym) pC++; else if (b[i][j] === humSym) hC++; else if (b[i][j] === 'BH') bhC++; else empty++; }
                                 if (bhC > 0) continue; if (pC === 2 && empty === 1) subScore += styleSub; if (hC === 2 && empty === 1) subScore -= styleSub;
                             }
-                            if(b[i][4] === pcSym) subScore += styleCenter; else if (b[i][4] === humSym) subScore -= styleCenter;
+                            if (b[i][4] === pcSym) subScore += styleCenter; else if (b[i][4] === humSym) subScore -= styleCenter;
+                            for (let ck of [0, 2, 6, 8]) {
+                                if (b[i][ck] === pcSym) subScore += styleCorner * 0.45;
+                            }
                         }
                         return mainScore + (ruleInversa ? -subScore : subScore);
                     }
@@ -238,8 +245,12 @@ function initTrisWorker() {
                         if (nodesEvaluated > MAX_NODES) break;
                     }
                     if (!bestMove && scoredRoot.length > 0) {
-                        const tol = Math.abs(bestScore) >= 5000 ? 1 : (totalFilled < 6 ? 38 : 26);
-                        const hCandidates = scoredRoot.filter(x => (bestScore - x.score) <= tol).sort((a, b) => b.score - a.score).slice(0, 4);
+                        const tol = Math.abs(bestScore) >= 5000 ? 1 : (totalFilled < 6 ? 48 : 30);
+                        let hCandidates = scoredRoot.filter(x => (bestScore - x.score) <= tol).sort((a, b) => b.score - a.score).slice(0, 5);
+                        if (totalFilled <= 3 && hCandidates.length >= 2 && recentFirst.length > 0) {
+                            const nonRep = hCandidates.filter(x => !recentFirst.includes(x.move.m + ':' + x.move.s));
+                            if (nonRep.length > 0) hCandidates = nonRep;
+                        }
                         bestMove = hCandidates[Math.floor(Math.random() * hCandidates.length)].move;
                     }
                 }
@@ -253,6 +264,10 @@ function initTrisWorker() {
         aiWorker.onmessage = function(e) {
             const bestMove = e.data;
             if (!bestMove || !GameState.isActive || !GameState.isThinking) return;
+            if (GameState.totalMoves <= 3) {
+                const mk = `${bestMove.m}:${bestMove.s}`;
+                _trisRecentOpenings = [mk, ..._trisRecentOpenings.filter(k => k !== mk)].slice(0, 3);
+            }
             document.getElementById('game-status-text').textContent = getModeStatusText();
             GameState.isThinking = false;
             processMove(bestMove.m, bestMove.s);
@@ -1347,7 +1362,10 @@ export function processMove(m, s) {
     if (GameState.isActive) {
         startTimer();
         if ((GameState.mode === 'pc' || GameState.mode === 'campaign' || GameState.mode === 'survival' || GameState.mode === 'puzzle') && grantExtraTurn && GameState.currentPlayer !== GameState.mySymbol) {
-            GameState.isThinking = true; clearTimeout(pcMoveTimeout); pcMoveTimeout = setTimeout(makePcMove, 700);
+            const trisDelay = GameState.activeMainGrid === -1
+                ? (760 + Math.floor(Math.random() * 380))
+                : (GameState.totalMoves <= 2 ? (300 + Math.floor(Math.random() * 140)) : (480 + Math.floor(Math.random() * 280)));
+            GameState.isThinking = true; clearTimeout(pcMoveTimeout); pcMoveTimeout = setTimeout(makePcMove, trisDelay);
         }
     }
 }
@@ -1365,14 +1383,21 @@ export function undoTrisMove() {
     document.getElementById('game-status-text').textContent = getModeStatusText(); startTimer();
 }
 
+let _trisArchetypeCursor = Math.floor(Math.random() * 4);
+let _trisRecentOpenings = [];
+
 function makePcMove() {
     if (!GameState.isActive) return;
+    if (GameState.totalMoves <= 1) {
+        _trisArchetypeCursor = (_trisArchetypeCursor + 1 + Math.floor(Math.random() * 3)) % 4;
+    }
     GameState.isThinking = true;
     document.getElementById('game-status-text').innerHTML = 'Il PC pensa<span class="dots"></span>';
     initTrisWorker().postMessage({
         board: GameState.board, mainBoard: GameState.mainBoard, activeMainGrid: GameState.activeMainGrid,
         diff: GameState.diff, pcSym: GameState.currentPlayer, humSym: GameState.currentPlayer === 'X' ? 'O' : 'X',
-        ruleInversa: GameState.ruleInversa, ruleDominio: GameState.ruleDominio
+        ruleInversa: GameState.ruleInversa, ruleDominio: GameState.ruleDominio,
+        archetype: _trisArchetypeCursor, recentFirst: _trisRecentOpenings
     });
 }
 

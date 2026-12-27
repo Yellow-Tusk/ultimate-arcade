@@ -7,7 +7,8 @@ import { ArcadeState, appStats, registerGame, AppCallbacks } from '../core/state
 import { playSound, triggerVibe } from '../core/audio.js';
 import {
     canArcadeHumanAct, showArcToast, startArcTimer,
-    setArcTurnUI, finishArcadeGame, showFloatingScoreBadge, pickVariedBestMove
+    setArcTurnUI, finishArcadeGame, showFloatingScoreBadge,
+    pickVariedBestMove, rotateBotBookChoice, getBotThinkDelayMs
 } from '../core/arcade-engine.js';
 
 const FILES = 'abcdefgh';
@@ -462,6 +463,7 @@ export function initChess() {
         pendingPromo: null, // { fr, fc, tr, tc, isCap }
         lastMove: null,
         moveLog: [],
+        coordLog: [],
         posCounts: {},
         hintMove: null,
         history: []
@@ -747,6 +749,7 @@ function saveChessUndoSnap() {
         capturedBy: { X: [...d.capturedBy.X], O: [...d.capturedBy.O] },
         lastMove: d.lastMove ? { ...d.lastMove } : null,
         moveLog: [...d.moveLog],
+        coordLog: [...(d.coordLog || [])],
         posCounts: { ...d.posCounts },
         cp: ArcadeState.currentPlayer
     });
@@ -774,6 +777,8 @@ export function executeChessMove(mv) {
     }
     d.lastMove = { fr: mv.fr, fc: mv.fc, tr: mv.tr, tc: mv.tc };
     d.moveLog.push(san);
+    if (!Array.isArray(d.coordLog)) d.coordLog = [];
+    d.coordLog.push(`${mv.fr}${mv.fc}${mv.tr}${mv.tc}`);
 
     const key = positionKey(d, opp);
     d.posCounts[key] = (d.posCounts[key] || 0) + 1;
@@ -908,6 +913,42 @@ function alphabeta(st, depth, alpha, beta, maximizingO) {
     }
 }
 
+// Repertorio reale di aperture FIDE (coordinate 'fr fc tr tc') per varietà immediata stile Chess.com
+const CHESS_OPENING_BOOK = {
+    '': ['6444', '6343', '7655', '6242'], // Bianco: 1.e4, 1.d4, 1.Nf3, 1.c4
+    '6444': ['1232', '1434', '1424', '1222', '1333'], // vs 1.e4: Siciliana c5, Aperta e5, Francese e6, Caro-Kann c6, Scandinava d5
+    '6343': ['0625', '1333', '1222', '1424', '1626'], // vs 1.d4: Indiana Nf6, d5, Slava c6, e6, Moderna g6
+    '7655': ['1333', '0625', '1232', '1424'], // vs 1.Nf3
+    '6242': ['1434', '0625', '1232', '1424'], // vs 1.c4 (Inglese)
+    '6444,1232,7655': ['1323', '0122', '1424'], // Siciliana 2.Nf3 -> d6 (Najdorf/Dragone), Nc6, e6 (Taimanov)
+    '6444,1232,7152': ['0122', '1424', '1323'], // Siciliana Chiusa 2.Nc3
+    '6444,1434,7655': ['0122', '0625', '1323'], // 1.e4 e5 2.Nf3 -> Nc6, Petrov Nf6, Philidor d6
+    '6444,1434,7655,0122,7542': ['0532', '0625'], // Italiana -> Bc5 (Giuoco Piano) o Nf6 (Due Cavalli)
+    '6444,1434,7655,0122,7531': ['1020', '0625', '0532'], // Spagnola -> a6 (Morphy), Nf6 (Berlinese), Bc5
+    '6444,1424,6343': ['1333'], // Francese 2.d4 d5
+    '6444,1222,6343': ['1333'], // Caro-Kann 2.d4 d5
+    '6343,1333,6242': ['1424', '1222', '1342'], // Gambetto di Donna -> e6, Slava c6, Accettato dxc4
+    '6343,0625,6242': ['1424', '1626', '1222'] // 1.d4 Nf6 2.c4 -> Nimzo/Ovest-Ind e6, Est-Ind g6, Slava c6
+};
+
+function pickChessBookMove(d, moves, forSym) {
+    if (ArcadeState.variants?.chess960 || ArcadeState.variants?.noqueen) return null;
+    if (isChessInCheck(d.board, forSym)) return null;
+    const log = d.coordLog || [];
+    if (log.length > 5) return null;
+    const key = log.join(',');
+    const codes = CHESS_OPENING_BOOK[key];
+    if (!codes) return null;
+    const matching = [];
+    for (const code of codes) {
+        const fr = Number(code[0]), fc = Number(code[1]), tr = Number(code[2]), tc = Number(code[3]);
+        const found = moves.find(m => m.fr === fr && m.fc === fc && m.tr === tr && m.tc === tc && !m.promo);
+        if (found) matching.push(found);
+    }
+    if (matching.length === 0) return null;
+    return rotateBotBookChoice(`book:${key}`, matching);
+}
+
 export function computeChessAIMove(forSym = 'O', forceHard = false) {
     const d = ArcadeState.data;
     const moves = getLegalChessMoves(d, forSym);
@@ -918,6 +959,16 @@ export function computeChessAIMove(forSym = 'O', forceHard = false) {
         return moves[Math.floor(Math.random() * moves.length)];
     }
 
+    // Libro d'apertura FIDE per Media ed Esperto: aperture reali sempre diverse tra una partita e l'altra!
+    if (diff !== 'easy' && !forceHard) {
+        const bookMv = pickChessBookMove(d, moves, forSym);
+        if (bookMv) {
+            d._lastBotWasBook = true;
+            return bookMv;
+        }
+    }
+    d._lastBotWasBook = false;
+
     const depth = diff === 'easy' ? 1 : (diff === 'medium' ? 2 : 3);
     const maxO = forSym === 'O';
     for (let i = moves.length - 1; i > 0; i--) {
@@ -926,7 +977,7 @@ export function computeChessAIMove(forSym = 'O', forceHard = false) {
     }
     orderMoves(d, moves);
 
-    const ply = (d.history || []).length;
+    const ply = (d.coordLog || d.moveLog || []).length;
     const styleAggr = ArcadeState.botStyle?.aggr || 0;
     const stylePos = ArcadeState.botStyle?.pos || 0;
     const scored = moves.map(mv => {
@@ -934,30 +985,38 @@ export function computeChessAIMove(forSym = 'O', forceHard = false) {
         const val = alphabeta(nst, depth - 1, -Infinity, Infinity, !maxO);
         let s = maxO ? val : -val;
         if (Math.abs(s) < 8500) {
-            const moverPiece = d.board[mv.fr]?.[mv.fc]?.toUpperCase() || '';
-            if (ply < 10) {
-                if (moverPiece === 'N' || moverPiece === 'B') s += stylePos * 14;
-                if (moverPiece === 'P' && (mv.tc >= 2 && mv.tc <= 5)) s += styleAggr * 12;
-                s += (Math.random() - 0.5) * 26;
+            const pieceObj = d.board[mv.fr]?.[mv.fc];
+            const moverPiece = (pieceObj && typeof pieceObj.type === 'string') ? pieceObj.type : '';
+            if (mv.castle) s += 26 + stylePos * 14;
+            if (ply < 12) {
+                if (moverPiece === 'N' || moverPiece === 'B') s += 12 + stylePos * 16;
+                if (moverPiece === 'P' && mv.tc >= 2 && mv.tc <= 5) s += styleAggr * 15;
+                if (moverPiece === 'Q' && ply < 8 && !mv.isCap) s -= 18; // Evita uscite premature della Regina
+                s += (Math.random() - 0.5) * 32;
             } else {
-                if (mv.capture) s += styleAggr * 10;
-                s += (Math.random() - 0.5) * 14;
+                if (mv.isCap) s += styleAggr * 16;
+                if (moverPiece === 'R' && (mv.tc === 3 || mv.tc === 4)) s += stylePos * 12;
+                s += (Math.random() - 0.5) * 20;
             }
         }
         return { move: mv, score: s };
     });
-    return pickVariedBestMove(scored, diff, 42, 9000);
+    return pickVariedBestMove(scored, diff, 58, 9000);
 }
 
 export function scheduleChessAI() {
     clearTimeout(ArcadeState.aiTimeout);
     ArcadeState.isThinking = true;
+    const d = ArcadeState.data || {};
+    const ply = (d.coordLog || d.moveLog || []).length;
+    const inChk = d.board ? isChessInCheck(d.board, 'O') : false;
+    const delay = ply < 5 ? getBotThinkDelayMs('fast') : getBotThinkDelayMs(inChk || ply > 14 ? 'deep' : 'normal');
     ArcadeState.aiTimeout = setTimeout(() => {
         ArcadeState.isThinking = false;
         if (!ArcadeState.isActive || ArcadeState.currentGame !== 'chess' || ArcadeState.currentPlayer !== 'O') return;
         const mv = computeChessAIMove('O', false);
         if (mv) executeChessMove(mv);
-    }, 680);
+    }, delay);
 }
 
 registerGame('chess', {
@@ -981,6 +1040,7 @@ registerGame('chess', {
         d.capturedBy = snap.capturedBy;
         d.lastMove = snap.lastMove;
         d.moveLog = snap.moveLog;
+        d.coordLog = snap.coordLog || [];
         d.posCounts = snap.posCounts;
         d.selected = null;
         d.pendingPromo = null;
@@ -1001,6 +1061,7 @@ registerGame('chess', {
             capturedBy: d.capturedBy,
             lastMove: d.lastMove,
             moveLog: d.moveLog || [],
+            coordLog: d.coordLog || [],
             posCounts: d.posCounts || {}
         });
     },
@@ -1015,6 +1076,7 @@ registerGame('chess', {
         d.capturedBy = s.capturedBy || { X: [], O: [] };
         d.lastMove = s.lastMove || null;
         d.moveLog = s.moveLog || [];
+        d.coordLog = s.coordLog || [];
         d.posCounts = s.posCounts || {};
         d.selected = null;
         d.pendingPromo = null;
