@@ -8,6 +8,9 @@ import {
     canArcadeHumanAct, showArcToast, startArcTimer,
     setArcTurnUI, finishArcadeGame
 } from '../core/arcade-engine.js';
+import {
+    canAnimate3D, dropPiece3D, celebrateMemoryMatch3D, shakeMemoryMismatch3D
+} from '../core/anim3d.js';
 
 const MEM_SYMBOLS = ['⚡', '💎', '🔥', '🚀', '🛡️', '🎯', '🌟', '🌀', '🔮', '👑', '🧬', '☄️'];
 
@@ -68,6 +71,27 @@ export function updateMemoryHUD() {
     }
 }
 
+function pulseMemoryCardLift3D(idx) {
+    if (!canAnimate3D() || typeof document === 'undefined') return;
+    const grid = document.querySelector('#arc-board-wrapper .mem-grid-3d');
+    const el = grid && grid.children ? grid.children[idx] : null;
+    if (!el || typeof el.animate !== 'function') return;
+    const prevZ = el.style.zIndex;
+    el.style.zIndex = '25';
+    const anim = el.animate([
+        { transform: 'translateY(0px) scale(1)', offset: 0 },
+        { transform: 'translateY(-8px) scale(1.07)', offset: 0.48 },
+        { transform: 'translateY(1px) scale(0.98)', offset: 0.88 },
+        { transform: 'translateY(0px) scale(1)', offset: 1 }
+    ], {
+        duration: 580,
+        easing: 'cubic-bezier(0.24, 0.88, 0.32, 1)'
+    });
+    const done = () => { el.style.zIndex = prevZ; };
+    anim.onfinish = done;
+    anim.oncancel = done;
+}
+
 export function renderMemory(forceRebuild = false) {
     const d = ArcadeState.data;
     const wrap = document.getElementById('arc-board-wrapper');
@@ -114,6 +138,22 @@ export function renderMemory(forceRebuild = false) {
         grid.appendChild(el);
     });
     wrap.appendChild(grid);
+
+    if (forceRebuild && canAnimate3D()) {
+        Array.from(grid.children).forEach((el, idx) => {
+            if (typeof el.animate === 'function') {
+                el.animate([
+                    { transform: 'translateY(-14px) scale(0.88)', opacity: 0 },
+                    { transform: 'translateY(0px) scale(1)', opacity: 1 }
+                ], {
+                    duration: 420,
+                    delay: idx * 20,
+                    fill: 'backwards',
+                    easing: 'cubic-bezier(0.22, 0.88, 0.32, 1)'
+                });
+            }
+        });
+    }
 }
 
 export async function handleMemoryClick(idx) {
@@ -157,6 +197,7 @@ function flipMemoryCard(idx) {
     playSound('flip');
     triggerVibe(18);
     renderMemory(false);
+    pulseMemoryCardLift3D(idx);
 
     // Online live: mostra subito all'avversario ogni singola carta girata (sia la 1ª che la 2ª)!
     if (ArcadeState.mode === 'online' && AppCallbacks.syncArcadeOnlineMove) {
@@ -195,6 +236,12 @@ function flipMemoryCard(idx) {
             }
 
             renderMemory(false);
+            if (typeof document !== 'undefined') {
+                const grid = document.querySelector('#arc-board-wrapper .mem-grid-3d');
+                if (grid && grid.children) {
+                    celebrateMemoryMatch3D(grid.children[i1], grid.children[i2], mover === 'O' ? '#e879f9' : '#22d3ee');
+                }
+            }
             updateMemoryHUD();
 
             if (d.scores.X + d.scores.O >= d.pairCount) {
@@ -211,10 +258,21 @@ function flipMemoryCard(idx) {
             memStartTimer();
             if (ArcadeState.mode === 'pc' && mover === 'O') {
                 ArcadeState.isThinking = true;
-                ArcadeState.aiTimeout = setTimeout(runMemoryAITurn, 650);
+                ArcadeState.aiTimeout = setTimeout(runMemoryAITurn, 840);
             }
-        }, 420);
+        }, 580);
     } else {
+        const mismatchHoldMs = ArcadeState.mode === 'online' ? 1180 : 1020;
+        setTimeout(() => {
+            if (!ArcadeState.isActive || ArcadeState.currentGame !== 'memory' || !d.locked) return;
+            if (typeof document !== 'undefined') {
+                const grid = document.querySelector('#arc-board-wrapper .mem-grid-3d');
+                if (grid && grid.children) {
+                    shakeMemoryMismatch3D(grid.children[i1], grid.children[i2]);
+                }
+            }
+        }, mismatchHoldMs - 340);
+
         ArcadeState.flipTimeout = setTimeout(() => {
             if (!ArcadeState.isActive) return;
             c1.flipped = false;
@@ -226,14 +284,16 @@ function flipMemoryCard(idx) {
                 ArcadeState.currentPlayer = mover === 'X' ? 'O' : 'X';
             }
             renderMemory(false);
+            pulseMemoryCardLift3D(i1);
+            pulseMemoryCardLift3D(i2);
             updateMemoryHUD();
             if (AppCallbacks.onArcadeAfterMove && AppCallbacks.onArcadeAfterMove(mover) === true) return;
             memStartTimer();
             if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O') {
                 ArcadeState.isThinking = true;
-                ArcadeState.aiTimeout = setTimeout(runMemoryAITurn, 650);
+                ArcadeState.aiTimeout = setTimeout(runMemoryAITurn, 860);
             }
-        }, ArcadeState.mode === 'online' ? 1050 : 760);
+        }, mismatchHoldMs);
     }
 }
 
@@ -275,7 +335,7 @@ export function runMemoryAITurn() {
     ArcadeState.aiTimeout = setTimeout(() => {
         if (!ArcadeState.isActive || ArcadeState.currentPlayer !== 'O') return;
         flipMemoryCard(pick2);
-    }, 620);
+    }, 780);
 }
 
 registerGame('memory', {

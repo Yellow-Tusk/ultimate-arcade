@@ -8,6 +8,7 @@ import {
     canArcadeHumanAct, showArcToast, startArcTimer, setArcTurnUI,
     finishArcadeGame, showPassDeviceScreen, triggerScreenShake, showFloatingScoreBadge
 } from '../core/arcade-engine.js';
+import { launchBattleshipShot3D } from '../core/anim3d.js';
 
 // Flotta Ufficiale Hasbro Battleship (5 navi: 5-4-3-3-2 = 17 celle)
 const BS_FLEET_SPEC = [
@@ -462,6 +463,7 @@ export function renderBattleship() {
         for (let c = 0; c < 8; c++) {
             const cell = document.createElement('div');
             const key = `${r}-${c}`;
+            cell.dataset.bsRc = key;
             const shot = enemyData.shots[r][c];
             const isV = d.vortices.has(key);
             const fx = effectMap.get(key);
@@ -489,6 +491,15 @@ export function renderBattleship() {
         }
     }
     wrap.appendChild(radar);
+
+    if (d._pendingShotAnim && d._pendingShotAnim.length > 0) {
+        const anims = d._pendingShotAnim;
+        d._pendingShotAnim = null;
+        anims.forEach(fx => {
+            const targetCell = radar.querySelector(`[data-bs-rc="${fx.r}-${fx.c}"]`);
+            if (targetCell) launchBattleshipShot3D(targetCell, fx.kind);
+        });
+    }
 
     const statusRow = document.createElement('div');
     statusRow.className = 'w-full flex items-center justify-between gap-3 p-3 rounded-xl border';
@@ -603,6 +614,7 @@ export async function handleBsRadarClick(r, c) {
                 }
             }
         }
+        d._pendingShotAnim = [{ r, c, kind: 'radar' }];
         playSound('win-small');
         showArcToast(detected > 0 ? `📡 Scan Radar: rilevati ${detected} segnali navali nell'area!` : '📡 Scan Radar: nessun bersaglio nell\'area 2×2.');
         renderBattleship();
@@ -630,6 +642,7 @@ export async function handleBsRadarClick(r, c) {
             else d.lastShotEffects.push({ r: sr, c: sc, kind: 'miss' });
         }
     });
+    d._pendingShotAnim = d.lastShotEffects.slice();
 
     if (sunkNames.length > 0) {
         playSound('explode');

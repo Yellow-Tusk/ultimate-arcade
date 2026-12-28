@@ -1332,6 +1332,7 @@ async function handleOnlineAction(request) {
                 }
                 const drawn = sec.boneyard.pop();
                 myHand.push(drawn);
+                delete pub.lastRoundSummary;
                 pub.handCounts = { X: sec.hands.X.length, O: sec.hands.O.length };
                 pub.boneyardCount = sec.boneyard.length;
                 pub.boneyard = new Array(sec.boneyard.length).fill([0, 0]);
@@ -1342,20 +1343,49 @@ async function handleOnlineAction(request) {
             }
 
             if (action === 'dominoPass') {
+                delete pub.lastRoundSummary;
                 pub.passesInRow = (pub.passesInRow || 0) + 1;
                 if (pub.passesInRow >= 2 && sec.boneyard.length === 0) {
+                    const prevRound = pub.round || 1;
+                    const handsSnap = {
+                        X: (sec.hands.X || []).map(t => [t[0], t[1]]),
+                        O: (sec.hands.O || []).map(t => [t[0], t[1]])
+                    };
                     const sx = domHandPipSum(sec.hands.X);
                     const so = domHandPipSum(sec.hands.O);
+                    let rw = null;
+                    let bonusPts = 0;
                     if (sx !== so) {
-                        const rw = sx < so ? 'X' : 'O';
-                        pub.scores[rw] += (rw === 'X' ? so : sx);
+                        rw = sx < so ? 'X' : 'O';
+                        bonusPts = rw === 'X' ? so : sx;
+                        pub.scores[rw] += bonusPts;
                         if (pub.scores[rw] >= DOM_TARGET) {
                             const winner = data.rules?.inversa ? (rw === 'X' ? 'O' : 'X') : rw;
+                            pub.lastRoundSummary = {
+                                id: `r${prevRound}-${now}`,
+                                round: prevRound,
+                                reason: 'blocked',
+                                winner: rw,
+                                bonusPts,
+                                handsLeft: handsSnap,
+                                scoresAfter: { ...pub.scores },
+                                matchOver: true
+                            };
                             tx.update(roomRef(code), { stateJson: JSON.stringify(pub), status: 'finished', winner, lastMoveAt: now });
                             return { ok: true, winner };
                         }
                     }
-                    const next = dealDominoServerRound(pub.scores, (pub.round || 1) + 1);
+                    const next = dealDominoServerRound(pub.scores, prevRound + 1);
+                    next.pub.lastRoundSummary = {
+                        id: `r${prevRound}-${now}`,
+                        round: prevRound,
+                        reason: 'blocked',
+                        winner: rw,
+                        bonusPts,
+                        handsLeft: handsSnap,
+                        scoresAfter: { ...pub.scores },
+                        matchOver: false
+                    };
                     tx.set(secretRef(code), { gameType: 'domino', ...next.secret });
                     if (data.players.X?.uid) tx.set(privateHandRef(code, data.players.X.uid), { gameType: 'domino', hand: next.secret.hands.X });
                     if (data.players.O?.uid) tx.set(privateHandRef(code, data.players.O.uid), { gameType: 'domino', hand: next.secret.hands.O });
@@ -1418,34 +1448,63 @@ async function handleOnlineAction(request) {
                 throw new HttpsError('invalid-argument', 'Lato non valido.');
             }
 
+            delete pub.lastRoundSummary;
             myHand.splice(tileIdx, 1);
             pub.passesInRow = 0;
             pub.mustPlayIdx = -1;
             pub.handCounts = { X: sec.hands.X.length, O: sec.hands.O.length };
 
             const openSum = domOpenEndsSum(pub);
-            if (openSum > 0 && openSum % 5 === 0) {
-                pub.scores[mySym] += openSum;
-                if (pub.scores[mySym] >= DOM_TARGET) {
+            const scoredFive = (openSum > 0 && openSum % 5 === 0) ? openSum : 0;
+            if (scoredFive > 0) {
+                pub.scores[mySym] += scoredFive;
+                if (myHand.length > 0 && pub.scores[mySym] >= DOM_TARGET) {
                     const winner = data.rules?.inversa ? oppSym : mySym;
                     tx.set(secretRef(code), sec);
                     tx.set(privateHandRef(code, uid), { gameType: 'domino', hand: myHand });
                     tx.update(roomRef(code), { stateJson: JSON.stringify(pub), status: 'finished', winner, lastMoveAt: now });
-                    return { ok: true, scored: openSum, winner };
+                    return { ok: true, scored: scoredFive, winner };
                 }
             }
 
             if (myHand.length === 0) {
+                const prevRound = pub.round || 1;
+                const handsSnap = {
+                    X: (sec.hands.X || []).map(t => [t[0], t[1]]),
+                    O: (sec.hands.O || []).map(t => [t[0], t[1]])
+                };
                 const remPts = domHandPipSum(sec.hands[oppSym]);
                 pub.scores[mySym] += remPts;
                 if (pub.scores[mySym] >= DOM_TARGET) {
                     const winner = data.rules?.inversa ? oppSym : mySym;
+                    pub.lastRoundSummary = {
+                        id: `r${prevRound}-${now}`,
+                        round: prevRound,
+                        reason: 'domino',
+                        winner: mySym,
+                        bonusPts: remPts,
+                        playFivePts: scoredFive,
+                        handsLeft: handsSnap,
+                        scoresAfter: { ...pub.scores },
+                        matchOver: true
+                    };
                     tx.set(secretRef(code), sec);
                     tx.set(privateHandRef(code, uid), { gameType: 'domino', hand: myHand });
                     tx.update(roomRef(code), { stateJson: JSON.stringify(pub), status: 'finished', winner, lastMoveAt: now });
                     return { ok: true, roundPts: remPts, winner };
                 }
-                const next = dealDominoServerRound(pub.scores, (pub.round || 1) + 1);
+                const next = dealDominoServerRound(pub.scores, prevRound + 1);
+                next.pub.lastRoundSummary = {
+                    id: `r${prevRound}-${now}`,
+                    round: prevRound,
+                    reason: 'domino',
+                    winner: mySym,
+                    bonusPts: remPts,
+                    playFivePts: scoredFive,
+                    handsLeft: handsSnap,
+                    scoresAfter: { ...pub.scores },
+                    matchOver: false
+                };
                 tx.set(secretRef(code), { gameType: 'domino', ...next.secret });
                 if (data.players.X?.uid) tx.set(privateHandRef(code, data.players.X.uid), { gameType: 'domino', hand: next.secret.hands.X });
                 if (data.players.O?.uid) tx.set(privateHandRef(code, data.players.O.uid), { gameType: 'domino', hand: next.secret.hands.O });
@@ -1456,7 +1515,7 @@ async function handleOnlineAction(request) {
             tx.set(secretRef(code), sec);
             tx.set(privateHandRef(code, uid), { gameType: 'domino', hand: myHand });
             tx.update(roomRef(code), { stateJson: JSON.stringify(pub), currentPlayer: oppSym, [`heartbeats.${mySym}`]: now, lastMoveAt: now });
-            return { ok: true, scored: (openSum > 0 && openSum % 5 === 0) ? openSum : 0 };
+            return { ok: true, scored: scoredFive };
         });
     }
 

@@ -327,6 +327,10 @@ export function renderLexis() {
             if (g) {
                 ch = g.word[c];
                 st = `lexis-${g.states[c]}`;
+                if (d._flipRowIdx === r) {
+                    st += ' lexis-flip-3d';
+                    cell.style.animationDelay = `${c * 110}ms`;
+                }
             } else if (isCurrent) {
                 ch = d.current[c] || '';
                 st = ch ? 'lexis-filled' : (d.bonusIdx === c ? 'lexis-hint-slot' : '');
@@ -339,6 +343,7 @@ export function renderLexis() {
         grid.appendChild(rowEl);
     }
     d.shakeRow = false;
+    d._flipRowIdx = -1;
     wrap.appendChild(grid);
 
     const canSend = !d.finished && !d.transitioning && d.current.length === 5 && VALID_WORDS_5.has(d.current);
@@ -409,6 +414,7 @@ function lexisKey(k) {
         const guess = d.current;
         const states = evalGuess(guess, d.target);
         d.guesses.push({ word: guess, states });
+        d._flipRowIdx = d.guesses.length - 1;
         d.current = '';
 
         const prio = { absent: 1, present: 2, correct: 3 };

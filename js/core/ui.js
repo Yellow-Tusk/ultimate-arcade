@@ -512,13 +512,56 @@ export function clearHubSearch() {
     filterHubGames();
 }
 
+const CLASSIC_GAME_ALIASES = {
+    tris: 'tris nel tris ultimate tic tac toe super tris macro tris griglia',
+    connect4: 'forza 4 forza quattro connect 4 connect four drop 4 gettoni',
+    gomoku: 'gomoku cinque in fila 5 in fila filetta vectra tris 10x10',
+    checkers: 'dama dama italiana dama inglese checkers draughts pulse pedine',
+    othello: 'othello reversi flip dischi bianco nero angoli',
+    battleship: 'battaglia navale battleship navi flotta affonda sonar radar',
+    game2048: '2048 core fusione numeri swipe',
+    memory: 'memory memoria coppie carte uguali synapse',
+    chess: 'scacchi chess re regina torre alfiere cavallo scacco matto',
+    quoridor: 'quoridor muri labirinto corridor barriere',
+    backgammon: 'backgammon tavola reale triktrak tric trac dadi',
+    mancala: 'mancala kalah awale oware semi buche',
+    briscola: 'briscola carte italiane napoletane 40 carte',
+    scopa: 'scopa scopone carte italiane settebello primiera',
+    uno: 'uno carte colorate +4 +2 jolly',
+    blackjack: 'blackjack black jack 21 ventuno banco carte',
+    yahtzee: 'yahtzee yatzy yam dadi poker di dadi generico',
+    domino: 'domino tessere all fives doppio sei',
+    dots: 'punti e linee dots and boxes dots & boxes scatole quadrati',
+    mastermind: 'mastermind codice segreto pioli colori deduzione',
+    quarto: 'quarto pezzi legno 4 caratteristiche',
+    sudoku: 'sudoku numeri 9x9 griglia logica',
+    matrixkiller: 'matrix killer killer sudoku sum sudoku gabbie kenken',
+    crown: 'crown crowns queens regine star battle n regine',
+    hexon: 'hex hexon esagoni connessione',
+    lexis: 'lexis wordle parola del giorno parole 5 lettere impiccato',
+    tetrix: 'tetris tetrix blocchi mattoncini caduta arcade',
+    viper: 'snake viper serpente mela verme arcade',
+    spark: 'flappy bird flappy spark uccello vola tubi arcade',
+    breaker: 'breakout arkanoid brick breaker mattoni pallina racchetta arcade'
+};
+
+function normalizeSearchText(str) {
+    return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+}
+
 export function filterHubGames() {
     const grid = document.getElementById('hub-launcher-grid');
     if (!grid) return;
     const qEl = document.getElementById('hub-search-input');
-    const q = (qEl ? qEl.value : '').trim().toLowerCase();
+    const rawQ = (qEl ? qEl.value : '').trim();
+    const q = normalizeSearchText(rawQ);
     const clrBtn = document.getElementById('hub-search-clear');
-    if (clrBtn) clrBtn.classList.toggle('hidden', q.length === 0);
+    if (clrBtn) clrBtn.classList.toggle('hidden', rawQ.length === 0);
 
     const tiles = Array.from(grid.querySelectorAll('.hub-app-tile'));
     let visible = 0;
@@ -526,8 +569,10 @@ export function filterHubGames() {
     tiles.forEach(tile => {
         const gId = tile.dataset.gameId || '';
         const meta = GAME_CATALOG[gId];
-        const label = ((meta ? `${meta.title} ${meta.short}` : tile.textContent) || '').toLowerCase();
-        const show = !q || label.includes(q);
+        const aliasStr = CLASSIC_GAME_ALIASES[gId] || '';
+        const haystack = normalizeSearchText(`${gId} ${meta ? `${meta.title} ${meta.short} ${meta.desc || ''}` : tile.textContent} ${aliasStr}`);
+        const tokens = q ? q.split(' ').filter(Boolean) : [];
+        const show = !q || tokens.every(tok => haystack.includes(tok));
         tile.style.display = show ? '' : 'none';
         if (show) {
             visible++;

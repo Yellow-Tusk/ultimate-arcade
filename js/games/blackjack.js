@@ -13,6 +13,9 @@ import {
     canArcadeHumanAct, showArcToast, startArcTimer,
     setArcTurnUI, finishArcadeGame, showFloatingScoreBadge
 } from '../core/arcade-engine.js';
+import {
+    flyCard3D, dealCards3D, flipRevealCard3D
+} from '../core/anim3d.js';
 
 const FR_SUITS = [
     { id: 'S', icon: '♠', color: '#e2e8f0' },
@@ -148,8 +151,7 @@ export function renderBlackjack() {
     const dScoreText = dEval ? (d.dealerRevealed ? `${dEval.total}${dEval.isNatural ? ' BLACKJACK!' : (dEval.isBust ? ' SBALLATO' : '')}` : `${dEval.total} + ?`) : 'In attesa';
     const dCardsHTML = d.dealer.length > 0
         ? d.dealer.map((c, idx) => {
-            const anim = d.justRevealed && idx === 1 ? 'card-flip-rev' : ((d.justDealtRound || (d.justRevealed && idx > 1)) ? 'card-deal-in' : '');
-            return `<div class="${anim}">${renderFrenchCardHTML(c, !d.dealerRevealed && idx === 1)}</div>`;
+            return `<div class="bj-dealer-card-wrap" data-d-idx="${idx}">${renderFrenchCardHTML(c, !d.dealerRevealed && idx === 1)}</div>`;
         }).join('')
         : `<span class="text-xs opacity-50 italic">Banco pronto (sta su tutti i 17)</span>`;
     dealerBox.innerHTML = `
@@ -181,10 +183,9 @@ export function renderBlackjack() {
                 const shakeCls = ev.isBust && d.justHitKey === `${sym}-${hIdx}` ? 'card-bust-shake' : '';
                 const badge = h.result ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-black/40 ${h.result.includes('+') ? 'text-emerald-400' : (h.result.includes('Push') ? 'text-amber-300' : 'text-red-400')}">${h.result}</span>` : '';
                 return `
-                    <div class="flex flex-col items-center gap-1 p-1.5 rounded-lg border ${activeMark} ${shakeCls}">
+                    <div class="flex flex-col items-center gap-1 p-1.5 rounded-lg border ${activeMark} ${shakeCls}" data-bj-hand="${sym}-${hIdx}">
                         <div class="flex -space-x-2">${h.cards.map((c, cIdx) => {
-                            const isNew = d.justDealtRound || (d.justHitKey === `${sym}-${hIdx}` && cIdx === h.cards.length - 1);
-                            return `<div class="${isNew ? 'card-deal-in' : ''}">${renderFrenchCardHTML(c)}</div>`;
+                            return `<div class="bj-player-card-item" data-c-idx="${cIdx}">${renderFrenchCardHTML(c)}</div>`;
                         }).join('')}</div>
                         <div class="flex items-center gap-1.5 text-[11px] font-mono font-bold">
                             <span class="${ev.isBust ? 'text-red-400' : (ev.total === 21 ? 'text-emerald-400' : 'text-cyan-300')}">${ev.total}${ev.isSoft && ev.total <= 21 ? ' (Soft)' : ''}</span>
@@ -205,16 +206,19 @@ export function renderBlackjack() {
         `;
         playersZone.appendChild(pBox);
     });
+    const wasDealtRound = !!d.justDealtRound;
+    const wasRevealed = !!d.justRevealed;
+    const wasDealerHit = !!d.justDealerHit;
+    const hitKeyNow = d.justHitKey;
+    const hitSlamNow = !!d.justHitSlam;
+    const splitSymNow = d.justSplitSym;
     d.justDealtRound = false;
     d.justRevealed = false;
+    d.justDealerHit = false;
     d.justHitKey = null;
+    d.justHitSlam = false;
+    d.justSplitSym = null;
     board.appendChild(playersZone);
-
-    // Messaggio stato fisso su 1 riga
-    const msg = document.createElement('div');
-    msg.className = 'card-slot-status';
-    msg.textContent = d.lastMsg || '';
-    board.appendChild(msg);
 
     // 3. Controlli dinamici in slot di altezza FISSA (zero spostamento!)
     const ctrl = document.createElement('div');
@@ -274,6 +278,65 @@ export function renderBlackjack() {
 
     board.appendChild(ctrl);
     wrap.appendChild(board);
+
+    // Origine virtuale della scarpa del croupier (angolo superiore destro del tavolo)
+    const tblR = board.getBoundingClientRect ? board.getBoundingClientRect() : null;
+    const shoeRect = tblR && tblR.width > 0
+        ? { left: tblR.right - 56, top: tblR.top + 8, width: 48, height: 68 }
+        : null;
+
+    if (wasDealtRound) {
+        const playerCards = playersZone.querySelectorAll('.bj-player-card-item');
+        const dealerCards = dealerBox.querySelectorAll('.bj-dealer-card-wrap');
+        const dealOrder = [...Array.from(playerCards), ...Array.from(dealerCards)];
+        dealOrder.forEach((el, idx) => {
+            const isHole = el.classList.contains('bj-dealer-card-wrap') && el.dataset.dIdx === '1' && !d.dealerRevealed;
+            flyCard3D(shoeRect, el, {
+                flipFromBack: !isHole,
+                duration: 560,
+                delay: idx * 105,
+                fallbackDx: 65,
+                fallbackDy: -55
+            });
+        });
+    } else {
+        if (hitKeyNow) {
+            const handWrap = playersZone.querySelector(`[data-bj-hand="${hitKeyNow}"]`);
+            const cards = handWrap ? handWrap.querySelectorAll('.bj-player-card-item') : [];
+            const lastCard = cards[cards.length - 1];
+            if (lastCard) {
+                flyCard3D(shoeRect, lastCard, {
+                    flipFromBack: true,
+                    slam: hitSlamNow,
+                    burstColor: hitSlamNow ? '#e879f9' : undefined,
+                    duration: 580,
+                    fallbackDx: 65,
+                    fallbackDy: -75
+                });
+            }
+        }
+        if (splitSymNow) {
+            const splitCards = playersZone.querySelectorAll(`[data-bj-hand^="${splitSymNow}-"] .bj-player-card-item[data-c-idx="1"]`);
+            dealCards3D(shoeRect, splitCards, { stagger: 120, duration: 560, fallbackDx: 65, fallbackDy: -75 });
+        }
+        if (wasRevealed) {
+            const holeEl = dealerBox.querySelector('.bj-dealer-card-wrap[data-d-idx="1"]');
+            if (holeEl) flipRevealCard3D(holeEl, { duration: 640 });
+        }
+        if (wasDealerHit) {
+            const dCards = dealerBox.querySelectorAll('.bj-dealer-card-wrap');
+            const newestD = dCards[dCards.length - 1];
+            if (newestD) {
+                flyCard3D(shoeRect, newestD, {
+                    flipFromBack: true,
+                    duration: 560,
+                    fallbackDx: 65,
+                    fallbackDy: -25
+                });
+            }
+        }
+    }
+
     if (AppCallbacks.refreshIcons) AppCallbacks.refreshIcons();
 }
 
@@ -434,6 +497,8 @@ export function bjAction(type) {
         h.bet *= 2;
         h.doubled = true;
         h.cards.push(drawShoeCard(d));
+        d.justHitKey = `${cp}-${d.activeHandIdx[cp]}`;
+        d.justHitSlam = true;
         h.done = true;
         playSound('win-small');
         triggerVibe(20);
@@ -454,6 +519,7 @@ export function bjAction(type) {
             doubled: false,
             result: ''
         });
+        d.justSplitSym = cp;
         playSound('win-small');
         d.lastMsg = `✂️ ${cp} divide la coppia in 2 mani!`;
     }
@@ -559,17 +625,18 @@ function resolveDealerAndPayouts() {
             }
             if (evalBlackjackHand(d.dealer).total < 17) {
                 d.dealer.push(drawShoeCard(d));
-                playSound('pop');
+                d.justDealerHit = true;
+                playSound('flip');
                 renderBlackjack();
                 clearTimeout(ArcadeState.aiTimeout);
-                ArcadeState.aiTimeout = setTimeout(stepDealerDraw, 600);
+                ArcadeState.aiTimeout = setTimeout(stepDealerDraw, 780);
             } else {
                 clearTimeout(ArcadeState.aiTimeout);
-                ArcadeState.aiTimeout = setTimeout(finishPayouts, 480);
+                ArcadeState.aiTimeout = setTimeout(finishPayouts, 620);
             }
         };
         clearTimeout(ArcadeState.aiTimeout);
-        ArcadeState.aiTimeout = setTimeout(stepDealerDraw, 600);
+        ArcadeState.aiTimeout = setTimeout(stepDealerDraw, 760);
         return;
     }
 

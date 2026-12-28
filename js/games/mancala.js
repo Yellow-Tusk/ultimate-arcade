@@ -7,6 +7,9 @@ import {
     canArcadeHumanAct, showArcToast, startArcTimer,
     setArcTurnUI, finishArcadeGame, showFloatingScoreBadge, pickVariedBestMove
 } from '../core/arcade-engine.js';
+import {
+    flyMancalaSeed3D, popMancalaCapture3D
+} from '../core/anim3d.js';
 
 // Indici board[0..13] (Giro antiorario su tavolo verticale: X a destra verso l'alto, O a sinistra verso il basso):
 // Top (span 2 col): Mancala X = 6
@@ -89,6 +92,7 @@ export function renderMancala() {
 
     // Store X in alto (span 2 colonne)
     const storeX = document.createElement('div');
+    storeX.dataset.pit = String(X_STORE);
     storeX.className = `mancala-store-v mancala-store-x${d.lastPit === X_STORE ? ' mancala-last' : ''}${d.hopPit === X_STORE ? ' mancala-hop' : ''}`;
     storeX.innerHTML = `<span class="mancala-store-lbl player-x">MANCALA X</span>${renderSeedsVisual(d.pits[X_STORE], true)}`;
     board.appendChild(storeX);
@@ -101,6 +105,7 @@ export function renderMancala() {
         const oClickable = canAct && cp === 'O' && d.pits[oIdx] > 0;
         const oPit = document.createElement('button');
         oPit.type = 'button';
+        oPit.dataset.pit = String(oIdx);
         oPit.className = `mancala-pit-v mancala-pit-o${oClickable ? ' mancala-playable' : ''}${d.lastPit === oIdx ? ' mancala-last' : ''}${d.hopPit === oIdx ? ' mancala-hop' : ''}`;
         oPit.innerHTML = renderSeedsVisual(d.pits[oIdx]);
         if (oClickable) oPit.onclick = () => handleMancalaClick(oIdx);
@@ -109,6 +114,7 @@ export function renderMancala() {
         const xClickable = canAct && cp === 'X' && d.pits[xIdx] > 0;
         const xPit = document.createElement('button');
         xPit.type = 'button';
+        xPit.dataset.pit = String(xIdx);
         xPit.className = `mancala-pit-v mancala-pit-x${xClickable ? ' mancala-playable' : ''}${d.lastPit === xIdx ? ' mancala-last' : ''}${d.hopPit === xIdx ? ' mancala-hop' : ''}`;
         xPit.innerHTML = renderSeedsVisual(d.pits[xIdx]);
         if (xClickable) xPit.onclick = () => handleMancalaClick(xIdx);
@@ -117,11 +123,31 @@ export function renderMancala() {
 
     // Store O in basso (span 2 colonne)
     const storeO = document.createElement('div');
+    storeO.dataset.pit = String(O_STORE);
     storeO.className = `mancala-store-v mancala-store-o${d.lastPit === O_STORE ? ' mancala-last' : ''}${d.hopPit === O_STORE ? ' mancala-hop' : ''}`;
     storeO.innerHTML = `<span class="mancala-store-lbl player-o">MANCALA O</span>${renderSeedsVisual(d.pits[O_STORE], true)}`;
     board.appendChild(storeO);
 
     wrap.appendChild(board);
+
+    if (d._pendingSeedHop) {
+        const { fromPit, toPit, color } = d._pendingSeedHop;
+        d._pendingSeedHop = null;
+        const fromEl = board.querySelector(`[data-pit="${fromPit}"]`);
+        const toEl = board.querySelector(`[data-pit="${toPit}"]`);
+        if (fromEl && toEl) {
+            flyMancalaSeed3D(fromEl, toEl, { color });
+        }
+    }
+    if (d._pendingCaptureFx) {
+        const { pitsFrom, storeIdx, color } = d._pendingCaptureFx;
+        d._pendingCaptureFx = null;
+        const fromEls = pitsFrom.map(idx => board.querySelector(`[data-pit="${idx}"]`)).filter(Boolean);
+        const storeEl = board.querySelector(`[data-pit="${storeIdx}"]`);
+        if (fromEls.length && storeEl) {
+            popMancalaCapture3D(fromEls, storeEl, color);
+        }
+    }
 }
 
 function simulateMancalaMove(pitsIn, pitIdx, sym) {
@@ -202,7 +228,9 @@ function executeMancalaMove(pitIdx) {
     renderMancala();
 
     let step = 0;
-    const stepDelay = res.path.length > 8 ? 65 : 95;
+    let prevPit = pitIdx;
+    const seedColor = mover === 'X' ? '#22d3ee' : '#e879f9';
+    const stepDelay = res.path.length > 8 ? 115 : 145;
     const runHop = () => {
         if (!ArcadeState.isActive || ArcadeState.currentGame !== 'mancala') {
             d.animating = false;
@@ -212,6 +240,8 @@ function executeMancalaMove(pitIdx) {
             const target = res.path[step];
             d.pits[target]++;
             d.hopPit = target;
+            d._pendingSeedHop = { fromPit: prevPit, toPit: target, color: seedColor };
+            prevPit = target;
             playSound('move-x');
             updateMancalaHUD();
             renderMancala();
@@ -227,6 +257,12 @@ function executeMancalaMove(pitIdx) {
         d.animating = false;
 
         if (res.captured > 0) {
+            const storeIdx = mover === 'X' ? X_STORE : O_STORE;
+            d._pendingCaptureFx = {
+                pitsFrom: [res.lastPit, 12 - res.lastPit],
+                storeIdx,
+                color: '#fbbf24'
+            };
             playSound('win-small');
             triggerVibe([18, 25, 25]);
             showFloatingScoreBadge(`💥 CATTURA +${res.captured}!`, 'amber');

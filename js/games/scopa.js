@@ -13,6 +13,9 @@ import {
     canArcadeHumanAct, showArcToast, startArcTimer,
     setArcTurnUI, finishArcadeGame, showFloatingScoreBadge, pickVariedBestMove
 } from '../core/arcade-engine.js';
+import {
+    captureElementRect, flyCard3D, dealCards3D, sweepCardsToWinner3D
+} from '../core/anim3d.js';
 import { IT_SUITS, IT_RANK_LABEL, IT_RANK_NAME, renderItalianCardHTML } from './briscola.js';
 
 const SCOPA_TARGET = 11;
@@ -134,6 +137,8 @@ function dealScopaRound(scores = { X: 0, O: 0 }, round = 1, starter = 'X') {
         handRevealed: false,
         pendingChoice: null, // { cardIdx, combos }
         roundTransition: false,
+        justDealt: true,
+        justDealtTable: true,
         lastMsg: `Smazzata ${round} • Obiettivo ${SCOPA_TARGET} pt`
     };
     ArcadeState.currentPlayer = starter;
@@ -161,13 +166,15 @@ function scheduleScopaTimer() {
 export function updateScopaHUD() {
     const d = ArcadeState.data;
     const cp = ArcadeState.currentPlayer;
+    const viewSym = ArcadeState.mode === 'pc' ? 'X' : (ArcadeState.mode === 'online' ? (ArcadeState.mySymbol || 'X') : cp);
     setArcTurnUI(cp, cp === 'X' ? 'player-x' : 'player-o');
     const pills = document.getElementById('arc-info-pills');
     if (!pills) return;
     pills.innerHTML = `
         <span class="px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/40 text-cyan-400">X: ${d.scores.X}/${SCOPA_TARGET}</span>
         <span class="px-2 py-0.5 rounded bg-fuchsia-500/10 border border-fuchsia-500/30 text-fuchsia-400">O: ${d.scores.O}/${SCOPA_TARGET}</span>
-        <span class="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px]">Mazzo ${d.deck.length}</span>
+        <span class="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px]">Prese ${d.captured?.[viewSym]?.length || 0}${d.scope?.[viewSym] ? ` • ★${d.scope[viewSym]}` : ''}</span>
+        <span class="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px]">M.${d.deck.length}</span>
     `;
 }
 
@@ -208,15 +215,16 @@ export function renderScopa() {
         tableBox.innerHTML = `<span class="text-xs opacity-50 italic">Tavolo vuoto!</span>`;
     } else {
         const previewIdxSet = new Set(preview ? preview.indices : []);
+        const useJsFly = !!d._pendingPlayAnim;
         let html = d.table.map((c, idx) => {
             const isDropped = d.justDroppedIdx === idx;
             const isTarget = previewIdxSet.has(idx);
-            const animCls = isDropped ? (d.lastMover === viewSym ? 'card-fly-bottom' : 'card-fly-top') : '';
-            return `<div class="${animCls} ${isTarget ? 'scopa-target-glow' : ''}">${renderItalianCardHTML(c, { small: true, winGlow: isTarget })}</div>`;
+            const animCls = (isDropped && !useJsFly) ? (d.lastMover === viewSym ? 'card-fly-bottom' : 'card-fly-top') : '';
+            return `<div class="scopa-table-card ${animCls} ${isTarget ? 'scopa-target-glow' : ''}">${renderItalianCardHTML(c, { small: true, winGlow: isTarget })}</div>`;
         }).join('');
         if (preview) {
             const actorLbl = preview.mover === 'O' && ArcadeState.mode === 'pc' ? 'IA' : preview.mover;
-            const flyCls = preview.mover === viewSym ? 'card-fly-bottom' : 'card-fly-top';
+            const flyCls = useJsFly ? '' : (preview.mover === viewSym ? 'card-fly-bottom' : 'card-fly-top');
             html += `
                 <div class="scopa-attacker-box ${flyCls}">
                     <span class="text-[9px] font-black uppercase tracking-wider text-cyan-300">${actorLbl} prende</span>
@@ -226,8 +234,11 @@ export function renderScopa() {
         }
         tableBox.innerHTML = html;
     }
+    const droppedIdxNow = d.justDroppedIdx;
+    const wasTableDeal = !!d.justDealtTable;
     d.scopaFlash = false;
     d.justDroppedIdx = -1;
+    d.justDealtTable = false;
 
     // Selettore prese multiple come OVERLAY sopra il tavolo (ZERO spostamento!)
     if (d.pendingChoice && canAct) {
@@ -257,24 +268,6 @@ export function renderScopa() {
     }
     board.appendChild(tableBox);
 
-    // Striscia visiva ultima presa (mostra sempre con cosa ha preso l'avversario)
-    if (d.lastCapture && d.lastCapture.card) {
-        const lc = d.lastCapture;
-        const actorLbl = lc.mover === 'O' && ArcadeState.mode === 'pc' ? 'IA' : (lc.mover === viewSym ? 'Tu' : lc.mover);
-        const cardChip = `<span class="scopa-mini-chip" style="border-color:#22d3ee;">${IT_RANK_LABEL[lc.card.r]}${SUIT_BY_ID[lc.card.s].icon}</span>`;
-        const takenChips = (lc.taken || []).map(tc => `<span class="scopa-mini-chip">${IT_RANK_LABEL[tc.r]}${SUIT_BY_ID[tc.s].icon}</span>`).join('');
-        const lcBar = document.createElement('div');
-        lcBar.className = 'scopa-last-cap-bar';
-        lcBar.innerHTML = `<span class="opacity-80 shrink-0">Presa ${actorLbl}:</span>${cardChip}<span class="text-amber-400 shrink-0">➔</span><div class="flex items-center gap-1 overflow-hidden">${takenChips}</div>`;
-        board.appendChild(lcBar);
-    }
-
-    // Messaggio stato fisso su 1 riga
-    const info = document.createElement('div');
-    info.className = 'card-slot-status';
-    info.textContent = `${d.lastMsg || ''} • Tue prese: ${d.captured[viewSym].length} (Scope: ${d.scope[viewSym]})`;
-    board.appendChild(info);
-
     // Mano del giocatore (altezza fissa)
     const handRow = document.createElement('div');
     handRow.className = 'card-slot-hand relative';
@@ -290,8 +283,7 @@ export function renderScopa() {
         const captures = canAct ? getLegalScopaCaptures(card, d.table) : [];
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `card-btn-wrap relative${d.justDealt ? ' card-deal-in' : ''}`;
-        if (d.justDealt) btn.style.animationDelay = `${idx * 65}ms`;
+        btn.className = 'card-btn-wrap relative';
         btn.disabled = !canAct;
         const isSel = d.pendingChoice && d.pendingChoice.cardIdx === idx;
         btn.innerHTML = renderItalianCardHTML(card, { playable: canAct, selected: isSel }) +
@@ -308,16 +300,62 @@ export function renderScopa() {
         revBtn.textContent = `👁️ Mostra Carte (${viewSym})`;
         revBtn.onclick = () => {
             d.handRevealed = true;
+            d.justDealt = true;
             playSound('flip');
             renderScopa();
         };
         ov.appendChild(revBtn);
         handRow.appendChild(ov);
     }
+    const wasHandDeal = !!d.justDealt;
     d.justDealt = false;
     board.appendChild(handRow);
 
     wrap.appendChild(board);
+
+    // Animazioni 3D post-render (distribuzione carte, calata sul panno o attacco presa)
+    if (d._pendingPlayAnim) {
+        const pa = d._pendingPlayAnim;
+        d._pendingPlayAnim = null;
+        if (preview) {
+            const attEl = tableBox.querySelector('.scopa-attacker-box');
+            if (attEl) {
+                flyCard3D(pa.fromRect, attEl, {
+                    flipFromBack: pa.flipFromBack,
+                    slam: true,
+                    burstColor: '#22d3ee'
+                });
+            }
+        } else if (droppedIdxNow >= 0) {
+            const tableCards = tableBox.querySelectorAll('.scopa-table-card');
+            const droppedEl = tableCards[droppedIdxNow];
+            if (droppedEl) {
+                flyCard3D(pa.fromRect, droppedEl, {
+                    flipFromBack: pa.flipFromBack
+                });
+            }
+        }
+    }
+
+    if (wasTableDeal) {
+        const tableCards = tableBox.querySelectorAll('.scopa-table-card');
+        if (tableCards.length > 0) {
+            dealCards3D(null, tableCards, { stagger: 85, duration: 540, fallbackDx: -45, fallbackDy: -30 });
+        }
+    }
+    if (wasHandDeal && !isLocalHidden) {
+        const handBtns = handRow.querySelectorAll('.card-btn-wrap');
+        if (handBtns.length > 0) {
+            dealCards3D(null, handBtns, {
+                stagger: 95,
+                baseDelay: wasTableDeal ? 220 : 0,
+                duration: 560,
+                fallbackDx: -45,
+                fallbackDy: -65
+            });
+        }
+    }
+
     if (AppCallbacks.refreshIcons) AppCallbacks.refreshIcons();
 }
 
@@ -377,6 +415,22 @@ function executeScopaMove(mover, cardIdx, captureIndices) {
         });
         return;
     }
+
+    const viewSymBefore = ArcadeState.mode === 'pc' ? 'X' : (ArcadeState.mode === 'online' ? ArcadeState.mySymbol : mover);
+    let fromRect = null;
+    if (typeof document !== 'undefined') {
+        if (mover === viewSymBefore) {
+            const handBtns = document.querySelectorAll('#arc-board-wrapper .card-slot-hand .card-btn-wrap');
+            fromRect = captureElementRect(handBtns[cardIdx] || document.querySelector('#arc-board-wrapper .card-slot-hand'));
+        } else {
+            const oppBacks = document.querySelectorAll('#arc-board-wrapper .card-slot-opp .card-opp-back');
+            fromRect = captureElementRect(oppBacks[Math.min(cardIdx, Math.max(0, oppBacks.length - 1))] || document.querySelector('#arc-board-wrapper .card-slot-opp'));
+        }
+    }
+    d._pendingPlayAnim = {
+        fromRect,
+        flipFromBack: mover !== viewSymBefore
+    };
 
     const card = d.hands[mover].splice(cardIdx, 1)[0];
     const isLastCardOfRound = d.deck.length === 0 && d.hands.X.length === 0 && d.hands.O.length === 0;
@@ -447,6 +501,17 @@ function executeScopaMove(mover, cardIdx, captureIndices) {
         renderScopa();
 
         clearTimeout(ArcadeState.flipTimeout);
+        setTimeout(() => {
+            if (!ArcadeState.isActive || ArcadeState.currentGame !== 'scopa' || !d.resolving) return;
+            if (typeof document !== 'undefined') {
+                const toSweep = document.querySelectorAll('#arc-board-wrapper .scopa-attacker-box, #arc-board-wrapper .scopa-target-glow');
+                const targetRow = document.querySelector(mover === viewSymBefore ? '#arc-board-wrapper .card-slot-hand' : '#arc-board-wrapper .card-slot-opp');
+                if (toSweep.length > 0) {
+                    sweepCardsToWinner3D(toSweep, targetRow || (mover === viewSymBefore ? 'down' : 'up'), { duration: 520 });
+                }
+            }
+        }, 760);
+
         ArcadeState.flipTimeout = setTimeout(() => {
             if (!ArcadeState.isActive || ArcadeState.currentGame !== 'scopa') return;
             const sortedDesc = captureIndices.slice().sort((a, b) => b - a);
@@ -476,7 +541,7 @@ function executeScopaMove(mover, cardIdx, captureIndices) {
                 d.lastMsg = `${actorLbl} prende ${taken.length} carte con ${IT_RANK_NAME[card.r]} ${SUIT_BY_ID[card.s].icon}`;
             }
             finalizeTurnAfterMove();
-        }, 900);
+        }, 1300);
         return;
     }
 
@@ -532,7 +597,7 @@ function scheduleScopaAI() {
         const d = ArcadeState.data;
         const mv = chooseScopaBestMove(d.hands.O, d.table, ArcadeState.diff);
         executeScopaMove('O', mv.cardIdx, mv.combo);
-    }, 720);
+    }, 880);
 }
 
 registerGame('scopa', {

@@ -12,6 +12,9 @@ import {
     canArcadeHumanAct, showArcToast, startArcTimer,
     setArcTurnUI, finishArcadeGame, showFloatingScoreBadge, pickVariedBestMove
 } from '../core/arcade-engine.js';
+import {
+    captureElementRect, flyCard3D, dealCards3D, sweepCardsToWinner3D
+} from '../core/anim3d.js';
 
 export const IT_SUITS = [
     { id: 'D', name: 'Denari',  icon: '🪙', color: '#fbbf24', bg: 'rgba(251,191,36,0.14)' },
@@ -175,6 +178,7 @@ export function initBriscola() {
         takenCount: { X: 0, O: 0 },
         resolving: false,
         handRevealed: false,
+        justDealtInitial: true,
         lastMsg: `Briscola: ${SUIT_BY_ID[briscolaCard.s].icon} ${SUIT_BY_ID[briscolaCard.s].name} (${IT_RANK_NAME[briscolaCard.r]})`
     };
     ArcadeState.currentPlayer = 'X';
@@ -264,13 +268,14 @@ export function renderBriscola() {
     if (d.table.length === 0) {
         trickArea.innerHTML = `<span class="text-xs opacity-50 italic">Tavolo libero — gioca una carta</span>`;
     } else {
+        const useJsPlayAnim = !!d._pendingPlayAnim && !d.sweepDir;
         trickArea.innerHTML = d.table.map((item, tIdx) => {
             const isNewest = tIdx === d.table.length - 1 && !d.sweepDir;
-            const flyCls = isNewest ? (item.sym === viewSym ? 'card-fly-bottom' : 'card-fly-top') : '';
+            const flyCls = (isNewest && !useJsPlayAnim) ? (item.sym === viewSym ? 'card-fly-bottom' : 'card-fly-top') : '';
             const sweepCls = d.sweepDir === 'down' ? 'card-sweep-down' : (d.sweepDir === 'up' ? 'card-sweep-up' : '');
             const isWinCard = d.trickWinner && item.sym === d.trickWinner;
             return `
-                <div class="flex flex-col items-center gap-1 ${flyCls} ${sweepCls}">
+                <div class="flex flex-col items-center gap-1 briscola-trick-card ${flyCls} ${sweepCls}">
                     ${renderItalianCardHTML(item.card, { showPts: true, briscola: item.card.s === d.briscolaSuit, winGlow: isWinCard })}
                     <span class="text-[10px] font-extrabold ${item.sym === 'X' ? 'text-cyan-400' : 'text-fuchsia-400'}">${item.sym}</span>
                 </div>
@@ -279,12 +284,6 @@ export function renderBriscola() {
     }
     mid.appendChild(trickArea);
     board.appendChild(mid);
-
-    // Messaggio stato fisso su 1 riga
-    const info = document.createElement('div');
-    info.className = 'card-slot-status';
-    info.textContent = d.lastMsg || '';
-    board.appendChild(info);
 
     // Mano del giocatore (altezza fissa)
     const handRow = document.createElement('div');
@@ -300,8 +299,7 @@ export function renderBriscola() {
         }
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `card-btn-wrap${d.justDealt ? ' card-deal-in' : ''}`;
-        if (d.justDealt) btn.style.animationDelay = `${idx * 65}ms`;
+        btn.className = 'card-btn-wrap';
         btn.disabled = !canAct;
         btn.innerHTML = renderItalianCardHTML(card, {
             playable: canAct,
@@ -320,16 +318,54 @@ export function renderBriscola() {
         revBtn.textContent = `👁️ Mostra Carte (${viewSym})`;
         revBtn.onclick = () => {
             d.handRevealed = true;
+            d.justDealtInitial = true;
             playSound('flip');
             renderBriscola();
         };
         ov.appendChild(revBtn);
         handRow.appendChild(ov);
     }
+    const wasInitialDeal = !!d.justDealtInitial;
+    const wasSingleDraw = !!d.justDealt;
+    d.justDealtInitial = false;
     d.justDealt = false;
     board.appendChild(handRow);
 
     wrap.appendChild(board);
+
+    // Animazioni 3D post-render (volo carta giocata o distribuzione dal mazzo)
+    if (d._pendingPlayAnim && !d.sweepDir) {
+        const pa = d._pendingPlayAnim;
+        d._pendingPlayAnim = null;
+        const trickCards = trickArea.querySelectorAll('.briscola-trick-card');
+        const newestEl = trickCards[trickCards.length - 1];
+        if (newestEl) {
+            flyCard3D(pa.fromRect, newestEl, {
+                flipFromBack: pa.flipFromBack,
+                slam: pa.slam,
+                burstColor: pa.color,
+                restAngle: pa.restAngle
+            });
+        }
+    } else {
+        d._pendingPlayAnim = null;
+    }
+
+    if (!isLocalHidden) {
+        const handBtns = handRow.querySelectorAll('.card-btn-wrap');
+        if (wasInitialDeal && handBtns.length > 0) {
+            dealCards3D(deckArea, handBtns, { stagger: 105, duration: 560 });
+        } else if (wasSingleDraw && handBtns.length > 0) {
+            flyCard3D(deckArea, handBtns[handBtns.length - 1], { flipFromBack: true, duration: 580 });
+        }
+    }
+    if (wasSingleDraw) {
+        const oppBacksEls = oppRow.querySelectorAll('.card-opp-back');
+        if (oppBacksEls.length > 0) {
+            flyCard3D(deckArea, oppBacksEls[oppBacksEls.length - 1], { flipFromBack: false, duration: 560, delay: 90 });
+        }
+    }
+
     if (AppCallbacks.refreshIcons) AppCallbacks.refreshIcons();
 }
 
@@ -363,7 +399,26 @@ export function playBriscolaCard(idx, isAuto = false) {
         return;
     }
 
+    const viewSymBefore = ArcadeState.mode === 'pc' ? 'X' : (ArcadeState.mode === 'online' ? ArcadeState.mySymbol : mover);
+    let fromRect = null;
+    if (typeof document !== 'undefined') {
+        if (mover === viewSymBefore) {
+            const handBtns = document.querySelectorAll('#arc-board-wrapper .card-slot-hand .card-btn-wrap');
+            fromRect = captureElementRect(handBtns[idx] || document.querySelector('#arc-board-wrapper .card-slot-hand'));
+        } else {
+            const oppBacks = document.querySelectorAll('#arc-board-wrapper .card-slot-opp .card-opp-back');
+            fromRect = captureElementRect(oppBacks[Math.min(idx, Math.max(0, oppBacks.length - 1))] || document.querySelector('#arc-board-wrapper .card-slot-opp'));
+        }
+    }
+
     const card = hand.splice(idx, 1)[0];
+    d._pendingPlayAnim = {
+        fromRect,
+        flipFromBack: mover !== viewSymBefore,
+        slam: card.s === d.briscolaSuit || BRISCOLA_PTS[card.r] >= 10,
+        color: SUIT_BY_ID[card.s]?.color || '#fbbf24',
+        restAngle: d.table.length === 0 ? -3.5 : 4
+    };
     d.table.push({ sym: mover, card });
     playSound('flip');
     triggerVibe(14);
@@ -410,12 +465,20 @@ export function playBriscolaCard(idx, isAuto = false) {
 
     const viewSymNow = ArcadeState.mode === 'pc' ? 'X' : (ArcadeState.mode === 'online' ? ArcadeState.mySymbol : mover);
     clearTimeout(ArcadeState.flipTimeout);
-    // Dopo 620ms fa scivolare le 2 carte verso il vincitore, poi completa la raccolta a 1040ms
+    // Dopo 820ms raccoglie in 3D le 2 carte verso il vincitore, poi pesca dal mazzo a 1380ms
     setTimeout(() => {
         if (!ArcadeState.isActive || ArcadeState.currentGame !== 'briscola' || !d.resolving) return;
-        d.sweepDir = winner === viewSymNow ? 'down' : 'up';
-        renderBriscola();
-    }, 620);
+        const trickEls = typeof document !== 'undefined' ? document.querySelectorAll('#arc-board-wrapper .briscola-trick-card') : [];
+        const targetEl = typeof document !== 'undefined'
+            ? document.querySelector(winner === viewSymNow ? '#arc-board-wrapper .card-slot-hand' : '#arc-board-wrapper .card-slot-opp')
+            : null;
+        if (trickEls && trickEls.length > 0) {
+            sweepCardsToWinner3D(trickEls, targetEl || (winner === viewSymNow ? 'down' : 'up'), { duration: 540 });
+        } else {
+            d.sweepDir = winner === viewSymNow ? 'down' : 'up';
+            renderBriscola();
+        }
+    }, 820);
 
     ArcadeState.flipTimeout = setTimeout(() => {
         if (!ArcadeState.isActive || ArcadeState.currentGame !== 'briscola') return;
@@ -458,7 +521,7 @@ export function playBriscolaCard(idx, isAuto = false) {
 
         scheduleBriscolaTimer();
         if (ArcadeState.mode === 'pc' && winner === 'O') scheduleBriscolaAI();
-    }, 950);
+    }, 1380);
 }
 
 function chooseBriscolaBestIdx(hand, table, briscolaSuit, diff) {
@@ -509,7 +572,7 @@ function scheduleBriscolaAI() {
         const d = ArcadeState.data;
         const idx = chooseBriscolaBestIdx(d.hands.O, d.table, d.briscolaSuit, ArcadeState.diff);
         playBriscolaCard(idx, true);
-    }, 720);
+    }, 880);
 }
 
 registerGame('briscola', {

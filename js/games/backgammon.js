@@ -376,10 +376,8 @@ export function renderBackgammon() {
             </div>
             ${canBearBtn ? `<button type="button" onclick="handleBackgammonPointClick('off')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold text-xs active:scale-95 transition-transform">Porta Fuori ✓</button>` : ''}
         `;
-    } else {
-        ctrl.innerHTML = `<span class="text-xs opacity-70 font-semibold">${ArcadeState.mode === 'pc' && cp === 'O' ? 'L\'IA sta muovendo...' : `In attesa di ${cp}...`}</span>`;
     }
-    footer.appendChild(ctrl);
+    if (ctrl.innerHTML.trim()) footer.appendChild(ctrl);
     d.justRolled = false;
 
     if (shouldTumbleOpp) {

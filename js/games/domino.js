@@ -8,11 +8,16 @@ import {
     canArcadeHumanAct, showArcToast, startArcTimer,
     setArcTurnUI, finishArcadeGame, showPassDeviceScreen, showFloatingScoreBadge, pickVariedBestMove
 } from '../core/arcade-engine.js';
+import {
+    captureElementRect, flyDominoTileToSVG3D, rackDominoTiles3D
+} from '../core/anim3d.js';
 
 const TARGET_SCORE = 250;
-const TILE_LONG = 60;
-const TILE_SHORT = 30;
-const TILE_GAP = 3;
+const TILE_LONG = 52;
+const TILE_SHORT = 26;
+const TILE_GAP = 2.5;
+const FIXED_CAM_W = 286;
+const FIXED_CAM_H = 262;
 
 function createDominoDeck() {
     const deck = [];
@@ -198,8 +203,10 @@ function rectsOverlap(n1, n2, pad = 2) {
 }
 
 function chooseSnakeDir(prev, a, b, curDir, primaryDir, placed, isSpinnerBranch = false) {
-    const LIMIT_X = 155;
-    const LIMIT_Y = 120;
+    // Limiti compatti calibrati sul tavolo fisso portrait così la catena serpente si ripiega
+    // ordinatamente dentro il tavolo senza mai rimpicciolire le tessere!
+    const LIMIT_X = 86;
+    const LIMIT_Y = 82;
     const candidates = [];
 
     if (curDir === 'E') {
@@ -209,7 +216,7 @@ function chooseSnakeDir(prev, a, b, curDir, primaryDir, placed, isSpinnerBranch 
         if (prev.x > -LIMIT_X) candidates.push('W', 'N', 'S');
         else candidates.push('N', 'S', 'E', 'W');
     } else if (curDir === 'S') {
-        if (prev.y < LIMIT_Y && Math.abs(prev.x) < LIMIT_X + 40) {
+        if (prev.y < LIMIT_Y && Math.abs(prev.x) < LIMIT_X + 26) {
             const turn = primaryDir === 'E' ? 'W' : 'E';
             candidates.push('S', turn, primaryDir);
         } else {
@@ -217,7 +224,7 @@ function chooseSnakeDir(prev, a, b, curDir, primaryDir, placed, isSpinnerBranch 
             candidates.push(turn, 'S', turn === 'W' ? 'E' : 'W');
         }
     } else if (curDir === 'N') {
-        if (prev.y > -LIMIT_Y && Math.abs(prev.x) < LIMIT_X + 40) {
+        if (prev.y > -LIMIT_Y && Math.abs(prev.x) < LIMIT_X + 26) {
             const turn = primaryDir === 'W' ? 'E' : 'W';
             candidates.push('N', turn, primaryDir);
         } else {
@@ -322,54 +329,174 @@ function buildTableGeometry(d) {
     return items;
 }
 
-function renderDominoTableSVG(d) {
+function computeGhostSlotNodes(d, items, selTile) {
+    if (!d.root || !selTile || !items.length) return [];
+    const fits = tileFitsAll(selTile, d);
+    const validSides = ['left', 'right', 'up', 'down'].filter(s => fits[s]);
+    if (validSides.length < 2) return [];
+
+    const rootNode = items[0];
+    const rightEndNode = items.slice().reverse().find(it => it.edgeSide === 'right') || rootNode;
+    const leftEndNode = items.slice().reverse().find(it => it.edgeSide === 'left') || rootNode;
+    const spinnerNode = items.find(it => it.isSpinner) || null;
+    const upEndNode = items.slice().reverse().find(it => it.edgeSide === 'up') || spinnerNode;
+    const downEndNode = items.slice().reverse().find(it => it.edgeSide === 'down') || spinnerNode;
+
+    const ghosts = [];
+    validSides.forEach(side => {
+        const [a, b] = selTile;
+        let prev = null;
+        let curDir = 'E';
+        let primaryDir = 'E';
+        let conn = 0;
+        let isSpBranch = false;
+
+        if (side === 'left') {
+            prev = leftEndNode;
+            curDir = prev === rootNode ? 'W' : prev.dir;
+            primaryDir = 'W';
+            conn = d.leftEnd;
+        } else if (side === 'right') {
+            prev = rightEndNode;
+            curDir = prev === rootNode ? 'E' : prev.dir;
+            primaryDir = 'E';
+            conn = d.rightEnd;
+        } else if (side === 'up' && upEndNode) {
+            prev = upEndNode;
+            isSpBranch = (!d.upArm || d.upArm.length === 0);
+            curDir = isSpBranch ? 'N' : prev.dir;
+            primaryDir = 'N';
+            conn = (!isSpBranch) ? d.upEnd : d.spinner.val;
+        } else if (side === 'down' && downEndNode) {
+            prev = downEndNode;
+            isSpBranch = (!d.downArm || d.downArm.length === 0);
+            curDir = isSpBranch ? 'S' : prev.dir;
+            primaryDir = 'S';
+            conn = (!isSpBranch) ? d.downEnd : d.spinner.val;
+        }
+        if (!prev) return;
+        const free = (a === conn) ? b : a;
+        const picked = chooseSnakeDir(prev, conn, free, curDir, primaryDir, items, isSpBranch);
+        const pts = previewAllFivesGain(d, selTile, side);
+        ghosts.push({ side, node: picked.node, pts });
+    });
+    return ghosts;
+}
+
+function renderDominoTableSVG(d, activeSelTile = null) {
     const items = buildTableGeometry(d);
     if (!items.length) {
-        return `<div class="text-xs opacity-60 font-semibold text-center px-4">Round ${d.round || 1} • Inizia chi ha il doppio più alto!</div>`;
+        return `<div class="dom-empty-felt-hint">
+            <span class="text-sm font-extrabold text-emerald-100">Round ${d.round || 1}</span>
+            <span class="text-[11px] text-emerald-200/75">Tocca ${d.startLabel || 'il doppio più alto'} nella tua rastrelliera per aprire la mano</span>
+        </div>`;
     }
+
+    const ghosts = activeSelTile ? computeGhostSlotNodes(d, items, activeSelTile) : [];
+    const allBounds = [...items, ...ghosts.map(g => g.node)];
+
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    items.forEach(it => {
+    allBounds.forEach(it => {
         minX = Math.min(minX, it.x - it.w / 2);
         maxX = Math.max(maxX, it.x + it.w / 2);
         minY = Math.min(minY, it.y - it.h / 2);
         maxY = Math.max(maxY, it.y + it.h / 2);
     });
-    const pad = 24;
-    const zoom = Math.max(0.7, Math.min(2.4, d.zoom || 1));
-    const rawW = Math.max(260, (maxX - minX) + pad * 2) / zoom;
-    const rawH = Math.max(165, (maxY - minY) + pad * 2) / zoom;
-    const cx = (minX + maxX) / 2 - (d.panX || 0);
-    const cy = (minY + maxY) / 2 - (d.panY || 0);
-    const vbX = cx - rawW / 2;
-    const vbY = cy - rawH / 2;
+
+    // SCALA FISSA COSTANTE: il viewBox ha dimensione fissa (non si allarga mai quando si aggiungono tessere),
+    // così ogni tessera mantiene SEMPRE la stessa dimensione medio-grande sul panno da gioco!
+    const zoom = Math.max(0.65, Math.min(1.65, d.zoom || 1));
+    let gMinX = Infinity, gMaxX = -Infinity, gMinY = Infinity, gMaxY = -Infinity;
+    ghosts.forEach(g => {
+        gMinX = Math.min(gMinX, g.node.x - g.node.w / 2);
+        gMaxX = Math.max(gMaxX, g.node.x + g.node.w / 2);
+        gMinY = Math.min(gMinY, g.node.y - g.node.h / 2);
+        gMaxY = Math.max(gMaxY, g.node.y + g.node.h / 2);
+    });
+    const ghostSpanW = ghosts.length >= 2 ? (gMaxX - gMinX + 36) : 0;
+    const ghostSpanH = ghosts.length >= 2 ? (gMaxY - gMinY + 36) : 0;
+    const rawW = Math.max(FIXED_CAM_W / zoom, ghostSpanW);
+    const rawH = Math.max(FIXED_CAM_H / zoom, ghostSpanH);
+
+    let baseCx = ghosts.length >= 2 && (ghostSpanW > FIXED_CAM_W / zoom || ghostSpanH > FIXED_CAM_H / zoom)
+        ? (gMinX + gMaxX) / 2
+        : (minX + maxX) / 2;
+    let baseCy = ghosts.length >= 2 && (ghostSpanW > FIXED_CAM_W / zoom || ghostSpanH > FIXED_CAM_H / zoom)
+        ? (gMinY + gMaxY) / 2
+        : (minY + maxY) / 2;
+    const newest = items.find(it => it.isNewest);
+    const spanW = maxX - minX + 20;
+    const spanH = maxY - minY + 20;
+    // Se una catena molto lunga supera il riquadro fisso, segue dolcemente l'ultima tessera giocata
+    if (newest && spanW > rawW) {
+        const maxShiftX = (spanW - rawW) / 2;
+        baseCx += Math.max(-maxShiftX, Math.min(maxShiftX, (newest.x - baseCx) * 0.72));
+    }
+    if (newest && spanH > rawH) {
+        const maxShiftY = (spanH - rawH) / 2;
+        baseCy += Math.max(-maxShiftY, Math.min(maxShiftY, (newest.y - baseCy) * 0.72));
+    }
+
+    const cx = baseCx - (d.panX || 0);
+    const cy = baseCy - (d.panY || 0);
+    const vbX = (cx - rawW / 2).toFixed(1);
+    const vbY = (cy - rawH / 2).toFixed(1);
+
+    const defs = `
+        <defs>
+            <linearGradient id="domIvoryFace" x1="0" y1="0" x2="0.3" y2="1">
+                <stop offset="0%" stop-color="#fefcf6"/>
+                <stop offset="100%" stop-color="#e7dec6"/>
+            </linearGradient>
+        </defs>
+    `;
 
     const tilesSVG = items.map(it => {
         const x0 = it.x - it.w / 2;
         const y0 = it.y - it.h / 2;
-        const stroke = it.isNewest ? '#fbbf24' : (it.isSpinner ? '#f59e0b' : (it.isEdge ? (it.edgeSide === 'left' ? '#22d3ee' : (it.edgeSide === 'right' ? '#e879f9' : '#34d399')) : '#475569'));
-        const sw = it.isNewest ? 2.6 : (it.isEdge ? 2.1 : 1.5);
+        const rimColor = it.isNewest ? '#f59e0b' : (it.isSpinner ? '#d97706' : '#b5a78c');
+        const sw = it.isNewest ? 1.9 : 1.1;
         const cls = it.isNewest ? ' class="dom-svg-pop"' : '';
         let inner = '';
         if (it.horizontal) {
             inner = `
-                <line x1="${it.x}" y1="${y0 + 4}" x2="${it.x}" y2="${y0 + it.h - 4}" stroke="#475569" stroke-width="1.4"/>
+                <line x1="${it.x}" y1="${y0 + 3.5}" x2="${it.x}" y2="${y0 + it.h - 3.5}" stroke="#8c7e65" stroke-width="1.3"/>
+                <circle cx="${it.x}" cy="${it.y}" r="1.7" fill="#d97706"/>
                 ${pipDotsSVG(it.v1, x0, y0, TILE_SHORT)}
                 ${pipDotsSVG(it.v2, x0 + TILE_SHORT, y0, TILE_SHORT)}
             `;
         } else {
             inner = `
-                <line x1="${x0 + 4}" y1="${it.y}" x2="${x0 + it.w - 4}" y2="${it.y}" stroke="#475569" stroke-width="1.4"/>
+                <line x1="${x0 + 3.5}" y1="${it.y}" x2="${x0 + it.w - 3.5}" y2="${it.y}" stroke="#8c7e65" stroke-width="1.3"/>
+                <circle cx="${it.x}" cy="${it.y}" r="1.7" fill="#d97706"/>
                 ${pipDotsSVG(it.v1, x0, y0, TILE_SHORT)}
                 ${pipDotsSVG(it.v2, x0, y0 + TILE_SHORT, TILE_SHORT)}
             `;
         }
-        return `<g${cls} style="color:var(--text-main)">
-            <rect x="${x0}" y="${y0}" width="${it.w}" height="${it.h}" rx="6" fill="var(--bg-cell)" stroke="${stroke}" stroke-width="${sw}"/>
+        return `<g${cls} style="color:#1e293b">
+            <rect x="${x0}" y="${y0 + 2.6}" width="${it.w}" height="${it.h}" rx="4.8" fill="rgba(0,0,0,0.42)"/>
+            <rect x="${x0}" y="${y0 + 1.8}" width="${it.w}" height="${it.h}" rx="4.8" fill="#8f826a"/>
+            <rect x="${x0}" y="${y0}" width="${it.w}" height="${it.h}" rx="4.8" fill="url(#domIvoryFace)" stroke="${rimColor}" stroke-width="${sw}"/>
             ${inner}
         </g>`;
     }).join('');
 
-    return `<svg viewBox="${vbX} ${vbY} ${rawW} ${rawH}" class="dom-table-svg" preserveAspectRatio="xMidYMid meet">${tilesSVG}</svg>`;
+    // Slot fantasma interattivi direttamente sulle estremità della catena sul panno!
+    const ghostsSVG = ghosts.map(g => {
+        const n = g.node;
+        const x0 = n.x - n.w / 2;
+        const y0 = n.y - n.h / 2;
+        const stroke = g.pts > 0 ? '#fbbf24' : '#38bdf8';
+        const fill = g.pts > 0 ? 'rgba(251, 191, 36, 0.28)' : 'rgba(56, 189, 248, 0.25)';
+        const lbl = g.pts > 0 ? `+${g.pts}` : '+';
+        return `<g class="dom-ghost-target" data-dom-side="${g.side}" style="cursor:pointer;">
+            <rect x="${x0 - 8}" y="${y0 - 8}" width="${n.w + 16}" height="${n.h + 16}" rx="8" fill="transparent"/>
+            <rect x="${x0}" y="${y0}" width="${n.w}" height="${n.h}" rx="4.8" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-dasharray="3.5 2.5"/>
+            <text x="${n.x}" y="${n.y + 3.5}" text-anchor="middle" font-size="10" font-weight="900" fill="${stroke}" style="pointer-events:none;">${lbl}</text>
+        </g>`;
+    }).join('');
+
+    return `<svg viewBox="${vbX} ${vbY} ${rawW.toFixed(1)} ${rawH.toFixed(1)}" class="dom-table-svg" preserveAspectRatio="xMidYMid meet">${defs}${tilesSVG}${ghostsSVG}</svg>`;
 }
 
 function dealDominoRound(scores, roundNum) {
@@ -403,6 +530,8 @@ function dealDominoRound(scores, roundNum) {
         mustPlayIdx: startInfo.tileIdx,
         startLabel: startInfo.label,
         roundTransition: false,
+        roundSummary: null,
+        justDealt: true,
         zoom: 1,
         panX: 0,
         panY: 0
@@ -443,6 +572,126 @@ export function updateDominoHUD() {
     if (undoBtn) undoBtn.classList.add('hidden');
 }
 
+function domPlayerLabel(sym) {
+    if (!sym) return '';
+    if (ArcadeState.mode === 'pc') return sym === 'X' ? 'TU' : 'IA';
+    if (ArcadeState.mode === 'online') return sym === ArcadeState.mySymbol ? `TU (${sym})` : `AVV (${sym})`;
+    return `Gioc. ${sym}`;
+}
+
+function renderDominoRemTileHTML(tile, idx, awardToWinner = true) {
+    const a = Number(tile?.[0] ?? 0);
+    const b = Number(tile?.[1] ?? 0);
+    const pts = a + b;
+    const chipCls = awardToWinner ? 'dom-rem-pts dom-rem-pts-gold' : 'dom-rem-pts dom-rem-pts-muted';
+    return `<div class="dom-rem-item" style="animation-delay:${idx * 65}ms">
+        <div class="dom-rem-tile">
+            <div class="dom-half">${halfPipSVG(a)}</div>
+            <div class="dom-div-h"></div>
+            <div class="dom-half">${halfPipSVG(b)}</div>
+        </div>
+        <span class="${chipCls}">${awardToWinner ? '+' : ''}${pts} pt</span>
+    </div>`;
+}
+
+function renderDominoRoundSummaryHTML(d) {
+    const rs = d.roundSummary;
+    if (!rs) return '';
+    const xTiles = rs.handsLeft?.X || [];
+    const oTiles = rs.handsLeft?.O || [];
+    const sx = handPipSum(xTiles);
+    const so = handPipSum(oTiles);
+    const isBlocked = rs.reason === 'blocked';
+
+    let kicker = isBlocked ? `🔒 TAVOLO BLOCCATO • MANO ${rs.round}` : `🏆 DOMINO! • MANO ${rs.round}`;
+    let headline = '';
+    let bonusBadge = '';
+    let bodyRowsHTML = '';
+
+    if (!isBlocked) {
+        const winSym = rs.winner || 'X';
+        const loseSym = winSym === 'X' ? 'O' : 'X';
+        const loseTiles = winSym === 'X' ? oTiles : xTiles;
+        headline = `${domPlayerLabel(winSym)} svuota la mano!`;
+        bonusBadge = `<span class="dom-round-bonus-pill">+${rs.bonusPts} pt${rs.playFivePts > 0 ? ` <small>(+${rs.playFivePts} ×5)</small>` : ''}</span>`;
+        const tilesHTML = loseTiles.length > 0
+            ? loseTiles.map((t, i) => renderDominoRemTileHTML(t, i, true)).join('')
+            : `<span class="text-[11px] opacity-70">Nessuna tessera rimasta</span>`;
+        bodyRowsHTML = `
+            <div class="dom-rem-section">
+                <div class="dom-rem-sec-hdr">
+                    <span>Tessere rimaste a <strong>${domPlayerLabel(loseSym)}</strong></span>
+                    <span class="text-amber-300 font-extrabold">→ +${rs.bonusPts} pt a ${domPlayerLabel(winSym)}</span>
+                </div>
+                <div class="dom-rem-tiles-row">${tilesHTML}</div>
+            </div>
+        `;
+    } else if (rs.winner) {
+        const winSym = rs.winner;
+        const loseSym = winSym === 'X' ? 'O' : 'X';
+        const winTiles = winSym === 'X' ? xTiles : oTiles;
+        const loseTiles = winSym === 'X' ? oTiles : xTiles;
+        const winSum = winSym === 'X' ? sx : so;
+        const loseSum = winSym === 'X' ? so : sx;
+        headline = `${domPlayerLabel(winSym)} vince (${winSum} pt vs ${loseSum} pt)`;
+        bonusBadge = `<span class="dom-round-bonus-pill">+${rs.bonusPts} pt</span>`;
+        bodyRowsHTML = `
+            <div class="dom-rem-section">
+                <div class="dom-rem-sec-hdr">
+                    <span>Tessere di <strong>${domPlayerLabel(loseSym)}</strong> (${loseSum} pt)</span>
+                    <span class="text-amber-300 font-extrabold">→ +${rs.bonusPts} pt a ${domPlayerLabel(winSym)}</span>
+                </div>
+                <div class="dom-rem-tiles-row">${loseTiles.map((t, i) => renderDominoRemTileHTML(t, i, true)).join('')}</div>
+            </div>
+            <div class="dom-rem-section dom-rem-section-sub">
+                <div class="dom-rem-sec-hdr">
+                    <span>Tessere di <strong>${domPlayerLabel(winSym)}</strong> (mano più bassa: ${winSum} pt)</span>
+                </div>
+                <div class="dom-rem-tiles-row">${winTiles.map((t, i) => renderDominoRemTileHTML(t, i, false)).join('')}</div>
+            </div>
+        `;
+    } else {
+        headline = `Mano bloccata in parità (${sx} pt a testa)`;
+        bonusBadge = `<span class="dom-round-bonus-pill dom-round-bonus-tie">+0 pt</span>`;
+        bodyRowsHTML = `
+            <div class="dom-rem-section dom-rem-section-sub">
+                <div class="dom-rem-sec-hdr"><span>Tessere di <strong>${domPlayerLabel('X')}</strong> (${sx} pt)</span></div>
+                <div class="dom-rem-tiles-row">${xTiles.map((t, i) => renderDominoRemTileHTML(t, i, false)).join('')}</div>
+            </div>
+            <div class="dom-rem-section dom-rem-section-sub">
+                <div class="dom-rem-sec-hdr"><span>Tessere di <strong>${domPlayerLabel('O')}</strong> (${so} pt)</span></div>
+                <div class="dom-rem-tiles-row">${oTiles.map((t, i) => renderDominoRemTileHTML(t, i, false)).join('')}</div>
+            </div>
+        `;
+    }
+
+    const nextBtnLbl = rs.onlineOverlay
+        ? `Continua Mano ${d.round} →`
+        : rs.matchOver
+            ? `🏆 Risultato Finale →`
+            : `Mano ${rs.round + 1} →`;
+
+    return `<div class="dom-round-overlay">
+        <div class="dom-round-card">
+            <div class="dom-round-hdr">
+                <div class="min-w-0">
+                    <div class="dom-round-kicker">${kicker}</div>
+                    <div class="dom-round-title">${headline}</div>
+                </div>
+                ${bonusBadge}
+            </div>
+            <div class="dom-round-body">${bodyRowsHTML}</div>
+            <div class="dom-round-ftr">
+                <div class="dom-round-scores">
+                    <span class="dom-round-sc-x">${domPlayerLabel('X')}: <strong>${rs.scoresAfter.X}</strong>/${TARGET_SCORE}</span>
+                    <span class="dom-round-sc-o">${domPlayerLabel('O')}: <strong>${rs.scoresAfter.O}</strong>/${TARGET_SCORE}</span>
+                </div>
+                <button type="button" onclick="dominoNextRound()" class="dom-round-next-btn">${nextBtnLbl}</button>
+            </div>
+        </div>
+    </div>`;
+}
+
 export function renderDomino() {
     const d = ArcadeState.data;
     const wrap = document.getElementById('arc-board-wrapper');
@@ -461,62 +710,10 @@ export function renderDomino() {
     const shell = document.createElement('div');
     shell.className = 'dom-shell';
 
-    // 1. Intestazione estremità aperte + Pozzo sempre visibile senza scorrere!
-    const endsBar = document.createElement('div');
-    endsBar.className = 'dom-ends-bar';
-    const pozzoPill = `<span class="dom-end-pill border-amber-500/40 text-amber-400">Pozzo: <strong class="font-mono">${d.boneyard.length}</strong></span>`;
-    if (isEmpty) {
-        endsBar.innerHTML = `<span class="text-[11px] font-bold text-cyan-400">Round ${d.round} • Gioca ${d.startLabel || 'il doppio più alto'}</span>${pozzoPill}`;
-    } else {
-        const isMult5 = openSum > 0 && openSum % 5 === 0;
-        const spOpen = isSpinnerOpen(d);
-        const upVal = d.upArm && d.upArm.length > 0 ? d.upEnd : (d.spinner ? d.spinner.val : null);
-        const downVal = d.downArm && d.downArm.length > 0 ? d.downEnd : (d.spinner ? d.spinner.val : null);
-        endsBar.innerHTML = `
-            <span class="dom-end-pill">T: <strong class="text-cyan-400 font-mono">${d.leftEnd}</strong></span>
-            ${spOpen ? `<span class="dom-end-pill">N: <strong class="text-emerald-400 font-mono">${upVal}</strong></span>` : ''}
-            <span class="dom-end-pill ${isMult5 ? 'border-amber-400 text-amber-300 bg-amber-500/15' : ''}">Σ: <strong class="font-mono">${openSum}</strong>${isMult5 ? ' (×5)' : ''}</span>
-            ${spOpen ? `<span class="dom-end-pill">S: <strong class="text-emerald-400 font-mono">${downVal}</strong></span>` : ''}
-            <span class="dom-end-pill">C: <strong class="text-fuchsia-400 font-mono">${d.rightEnd}</strong></span>
-            ${pozzoPill}
-        `;
-    }
-    shell.appendChild(endsBar);
-
-    // 2. Grande Tavolo 2D con Zoom & Pan
-    const table = document.createElement('div');
-    table.className = 'dom-table-2d';
-    table.innerHTML = renderDominoTableSVG(d) + (d.root ? `
-        <div class="dom-zoom-bar">
-            <button type="button" onclick="dominoZoom(-0.25)" class="dom-zoom-btn" title="Riduci">−</button>
-            <button type="button" onclick="dominoResetView()" class="dom-zoom-btn" title="Centra">◎</button>
-            <button type="button" onclick="dominoZoom(0.25)" class="dom-zoom-btn" title="Ingrandisci">+</button>
-        </div>
-    ` : '');
-    let dragStart = null;
-    table.addEventListener('pointerdown', (ev) => {
-        if (ev.target.closest && ev.target.closest('.dom-zoom-bar')) return;
-        dragStart = { x: ev.clientX, y: ev.clientY, px: d.panX || 0, py: d.panY || 0 };
-    });
-    table.addEventListener('pointermove', (ev) => {
-        if (!dragStart) return;
-        const dx = ev.clientX - dragStart.x;
-        const dy = ev.clientY - dragStart.y;
-        const z = d.zoom || 1;
-        d.panX = dragStart.px + dx / z;
-        d.panY = dragStart.py + dy / z;
-        const svg = table.querySelector('svg');
-        if (svg) {
-            const tmp = document.createElement('div');
-            tmp.innerHTML = renderDominoTableSVG(d);
-            const nextSvg = tmp.querySelector('svg');
-            if (nextSvg) svg.setAttribute('viewBox', nextSvg.getAttribute('viewBox'));
-        }
-    });
-    const endDrag = () => { dragStart = null; };
-    table.addEventListener('pointerup', endDrag);
-    table.addEventListener('pointercancel', endDrag);
-    shell.appendChild(table);
+    const oppSym = viewer === 'X' ? 'O' : 'X';
+    const oppHandArr = d.roundSummary?.handsLeft?.[oppSym] || d.hands[oppSym] || [];
+    const oppCount = oppHandArr.length;
+    const oppLbl = ArcadeState.mode === 'pc' && oppSym === 'O' ? 'IA' : oppSym;
 
     // Calcola in anticipo il miglior punteggio All-Fives per ogni tessera giocabile in mano
     let maxHandPts = 0;
@@ -538,80 +735,146 @@ export function renderDomino() {
         }
         return { fits, playable, bestPts };
     });
-
-    // 3. Barra Azioni con Suggerimenti Automatici Punti per ogni posizione!
     const anyPlayable = handHints.some(h => h.playable);
-    const fmtPts = (pts) => pts > 0
-        ? `<span class="ml-1 px-1 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black">+${pts}</span>`
-        : `<span class="ml-1 opacity-70 text-[10px]">0pt</span>`;
+    const mustDrawNow = canAct && viewer === cp && !anyPlayable && d.boneyard.length > 0;
+    const mustPassNow = canAct && viewer === cp && !anyPlayable && d.boneyard.length === 0;
 
-    const actBar = document.createElement('div');
-    actBar.className = 'dom-action-bar';
-    if (d.roundTransition) {
-        actBar.innerHTML = `<span class="text-xs font-bold text-amber-400">Preparazione Round ${d.round + 1}...</span>`;
-    } else if (canAct && viewer === cp && d.selectedIdx >= 0 && hand[d.selectedIdx] && !isEmpty) {
-        const selTile = hand[d.selectedIdx];
-        const fits = tileFitsAll(selTile, d);
-        const upVal = d.upArm && d.upArm.length > 0 ? d.upEnd : (d.spinner ? d.spinner.val : null);
-        const downVal = d.downArm && d.downArm.length > 0 ? d.downEnd : (d.spinner ? d.spinner.val : null);
-        const btns = [];
-        if (fits.left) {
-            const pL = previewAllFivesGain(d, selTile, 'left');
-            btns.push(`<button type="button" onclick="playDominoSide('left','inline')" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-bold active:scale-95 ${pL > 0 ? 'ring-1 ring-amber-400' : ''}">← Sinistra (${d.leftEnd})${fmtPts(pL)}</button>`);
-        }
-        if (fits.right) {
-            const pR = previewAllFivesGain(d, selTile, 'right');
-            btns.push(`<button type="button" onclick="playDominoSide('right','inline')" class="px-3 py-1.5 bg-fuchsia-600 hover:bg-fuchsia-500 text-white rounded-lg text-xs font-bold active:scale-95 ${pR > 0 ? 'ring-1 ring-amber-400' : ''}">Destra (${d.rightEnd}) →${fmtPts(pR)}</button>`);
-        }
-        if (fits.up) {
-            const pU = previewAllFivesGain(d, selTile, 'up');
-            btns.push(`<button type="button" onclick="playDominoSide('up','inline')" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-bold active:scale-95 ${pU > 0 ? 'ring-1 ring-amber-400' : ''}">↑ Nord (${upVal})${fmtPts(pU)}</button>`);
-        }
-        if (fits.down) {
-            const pD = previewAllFivesGain(d, selTile, 'down');
-            btns.push(`<button type="button" onclick="playDominoSide('down','inline')" class="px-2 py-1 bg-emerald-600/20 border border-emerald-500/40 text-emerald-400 rounded-lg text-[11px] font-bold active:scale-95 ${pD > 0 ? 'ring-1 ring-amber-400' : ''}">↓ Sud (${downVal})${fmtPts(pD)}</button>`);
-        }
-        actBar.innerHTML = btns.join('');
-    } else if (canAct && viewer === cp && !anyPlayable) {
-        if (d.boneyard.length > 0) {
-            actBar.innerHTML = `<button type="button" onclick="drawDominoTile()" class="px-4 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-bold active:scale-95">Pesca dal Pozzo (${d.boneyard.length})</button>`;
-        } else {
-            actBar.innerHTML = `<button type="button" onclick="passDominoTurn()" class="px-4 py-1.5 bg-slate-600 hover:bg-slate-500 text-white rounded-xl text-xs font-bold active:scale-95">Nessuna mossa • Passa</button>`;
-        }
-    } else {
-        const hintMsg = viewer === cp && canAct
-            ? (isEmpty
-                ? `Tocca ${d.startLabel} per iniziare il Round ${d.round}`
-                : (maxHandPts > 0
-                    ? `💡 Suggerimento: tocca una tessera con badge per fare fino a +${maxHandPts} pt!`
-                    : 'Tocca una tessera per vedere i punti per posizione'))
-            : (ArcadeState.mode === 'pc' && cp === 'O' ? "L'IA sta giocando..." : `In attesa di ${cp}...`);
-        actBar.innerHTML = `<span class="text-[11px] ${maxHandPts > 0 && viewer === cp && canAct ? 'text-amber-300 font-bold' : 'opacity-75 font-semibold'} text-center">${hintMsg}</span>`;
-    }
-    shell.appendChild(actBar);
+    // 1. Barra superiore stile Domino Ufficiale: Rastrelliera Avversario (mini tessere avorio) • Somma Σ • Pozzo
+    const endsBar = document.createElement('div');
+    endsBar.className = 'dom-top-strip';
+    const miniTilesHTML = Array.from({ length: Math.min(oppCount, 7) })
+        .map(() => `<span class="dom-opp-mini-tile"></span>`).join('') +
+        (oppCount > 7 ? `<span class="text-[10px] font-mono font-extrabold text-amber-200 ml-0.5">+${oppCount - 7}</span>` : '');
+    const isMult5 = !isEmpty && openSum > 0 && openSum % 5 === 0;
+    const sumChip = isEmpty
+        ? `<span class="dom-sum-badge">Round ${d.round}</span>`
+        : `<span class="dom-sum-badge ${isMult5 ? 'dom-sum-mult5' : ''}">Σ <strong>${openSum}</strong>${isMult5 ? ' (×5)' : ''}</span>`;
+    const pozzoBtnHTML = mustDrawNow
+        ? `<button type="button" onclick="drawDominoTile()" class="dom-boneyard-pill dom-boneyard-draw">🁢 Pesca <strong>${d.boneyard.length}</strong></button>`
+        : mustPassNow
+            ? `<button type="button" onclick="passDominoTurn()" class="dom-boneyard-pill dom-boneyard-draw">Passa ⏭</button>`
+            : `<span class="dom-boneyard-pill">🁢 Pozzo <strong>${d.boneyard.length}</strong></span>`;
 
-    // 4. Mano del Giocatore (tutte le 7 tessere iniziali in 1 sola riga compatta + badge punti!)
+    const oppSummaryPts = d.roundSummary ? `<span class="text-[10px] font-extrabold text-amber-300 ml-1">(${handPipSum(oppHandArr)} pt)</span>` : '';
+    endsBar.innerHTML = `
+        <div class="dom-opp-rack-info">
+            <span class="text-[10px] font-extrabold text-slate-300">${oppLbl}</span>
+            <div class="flex items-center gap-0.5">${miniTilesHTML || '<span class="text-[10px] opacity-40">0</span>'}${oppSummaryPts}</div>
+        </div>
+        ${sumChip}
+        ${pozzoBtnHTML}
+    `;
+    shell.appendChild(endsBar);
+
+    // 2. Grande Tavolo Fisso da Torneo (selezione estremità direttamente sul tavolo!)
+    const activeSelTile = (canAct && viewer === cp && d.selectedIdx >= 0 && hand[d.selectedIdx] && !isEmpty)
+        ? hand[d.selectedIdx]
+        : null;
+    const table = document.createElement('div');
+    table.className = 'dom-table-2d';
+    const floatingDrawOrPass = mustDrawNow
+        ? `<button type="button" onclick="drawDominoTile()" class="dom-felt-action-fab">🁢 Pesca dal Pozzo (${d.boneyard.length})</button>`
+        : mustPassNow
+            ? `<button type="button" onclick="passDominoTurn()" class="dom-felt-action-fab dom-felt-pass-fab">Passa Turno ⏭</button>`
+            : '';
+    table.innerHTML = renderDominoTableSVG(d, activeSelTile) + (d.root && !d.roundSummary ? `
+        <div class="dom-zoom-bar">
+            <button type="button" onclick="dominoZoom(-0.15)" class="dom-zoom-btn" title="Riduci">−</button>
+            <button type="button" onclick="dominoResetView()" class="dom-zoom-btn" title="Centra">◎</button>
+            <button type="button" onclick="dominoZoom(0.15)" class="dom-zoom-btn" title="Ingrandisci">+</button>
+        </div>
+    ` : '') + floatingDrawOrPass + renderDominoRoundSummaryHTML(d);
+
+    let dragStart = null;
+    table.addEventListener('pointerdown', (ev) => {
+        if (d.roundSummary) return;
+        if (ev.target.closest && (ev.target.closest('.dom-zoom-bar') || ev.target.closest('.dom-felt-action-fab') || ev.target.closest('.dom-round-overlay') || ev.target.closest('[data-dom-side]'))) return;
+        dragStart = { x: ev.clientX, y: ev.clientY, px: d.panX || 0, py: d.panY || 0, moved: false };
+    });
+    table.addEventListener('pointermove', (ev) => {
+        if (!dragStart) return;
+        const dx = ev.clientX - dragStart.x;
+        const dy = ev.clientY - dragStart.y;
+        if (Math.hypot(dx, dy) < 4 && !dragStart.moved) return;
+        dragStart.moved = true;
+        const z = d.zoom || 1;
+        d.panX = dragStart.px + dx / z;
+        d.panY = dragStart.py + dy / z;
+        const svg = table.querySelector('svg');
+        if (svg) {
+            const tmp = document.createElement('div');
+            tmp.innerHTML = renderDominoTableSVG(d, activeSelTile);
+            const nextSvg = tmp.querySelector('svg');
+            if (nextSvg) svg.setAttribute('viewBox', nextSvg.getAttribute('viewBox'));
+        }
+    });
+    const endDrag = () => { dragStart = null; };
+    table.addEventListener('pointerup', (ev) => {
+        const ghostEl = ev.target.closest ? ev.target.closest('[data-dom-side]') : null;
+        if (ghostEl && (!dragStart || !dragStart.moved)) {
+            const side = ghostEl.getAttribute('data-dom-side');
+            dragStart = null;
+            if (side) playDominoSide(side, 'inline');
+            return;
+        }
+        dragStart = null;
+    });
+    table.addEventListener('pointercancel', endDrag);
+    shell.appendChild(table);
+
+    // 3. Rastrelliera Giocatore 3D con Tessere in Plastica Avorio Smussate
     const handBox = document.createElement('div');
     handBox.className = 'dom-hand-grid';
-    hand.forEach((tile, idx) => {
-        const { playable, bestPts } = handHints[idx];
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `dom-hand-tile${playable ? ' dom-playable' : ' opacity-40'}${d.selectedIdx === idx ? ' dom-selected' : ''}`;
-        const badge = bestPts > 0 ? `<span class="dom-pts-badge">+${bestPts}</span>` : '';
-        btn.innerHTML = `${badge}<div class="dom-half">${halfPipSVG(tile[0])}</div><div class="dom-div-h"></div><div class="dom-half">${halfPipSVG(tile[1])}</div>`;
-        if (playable) btn.onclick = () => handleDominoTileClick(idx);
-        handBox.appendChild(btn);
-    });
+    if (hand.length === 0 && d.roundSummary) {
+        handBox.innerHTML = `<div class="col-span-7 text-center py-2 text-xs font-extrabold text-amber-300 tracking-wide">✨ Rastrelliera svuotata — DOMINO!</div>`;
+    } else {
+        hand.forEach((tile, idx) => {
+            const { playable, bestPts } = handHints[idx];
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `dom-hand-tile${playable ? ' dom-playable' : ' dom-tile-dim'}${d.selectedIdx === idx ? ' dom-selected' : ''}`;
+            const endRoundPipBadge = d.roundSummary
+                ? `<span class="dom-pts-badge">${tile[0] + tile[1]} pt</span>`
+                : (bestPts > 0 ? `<span class="dom-pts-badge">+${bestPts}</span>` : '');
+            btn.innerHTML = `${endRoundPipBadge}<div class="dom-half">${halfPipSVG(tile[0])}</div><div class="dom-div-h"></div><div class="dom-half">${halfPipSVG(tile[1])}</div>`;
+            if (playable) btn.onclick = () => handleDominoTileClick(idx);
+            handBox.appendChild(btn);
+        });
+    }
     shell.appendChild(handBox);
 
     wrap.appendChild(shell);
+
+    // Dinamica rigida da tessera plastica (scivolata + incastro secco sul tavolo, o inserimento rigido in rastrelliera)
+    if (d._pendingTileFlight) {
+        const pf = d._pendingTileFlight;
+        d._pendingTileFlight = null;
+        const newestSvgG = table.querySelector('.dom-svg-pop');
+        if (newestSvgG) {
+            flyDominoTileToSVG3D(pf.fromRect, table, newestSvgG, { scoredPts: pf.scoredPts });
+        }
+    }
+    if (d._pendingDrawTileRect) {
+        d._pendingDrawTileRect = null;
+        const handTiles = handBox.querySelectorAll('.dom-hand-tile');
+        const lastTile = handTiles[handTiles.length - 1];
+        if (lastTile) {
+            rackDominoTiles3D([lastTile], { stagger: 0 });
+        }
+    }
+    if (d.justDealt) {
+        d.justDealt = false;
+        const handTiles = handBox.querySelectorAll('.dom-hand-tile');
+        if (handTiles.length > 0) {
+            rackDominoTiles3D(handTiles, { stagger: 36 });
+        }
+    }
 }
 
 export function dominoZoom(delta) {
     const d = ArcadeState.data;
     if (!d) return;
-    d.zoom = Math.max(0.7, Math.min(2.4, Math.round(((d.zoom || 1) + delta) * 100) / 100));
+    d.zoom = Math.max(0.65, Math.min(1.65, Math.round(((d.zoom || 1) + delta) * 100) / 100));
     playSound('pop');
     renderDomino();
 }
@@ -634,6 +897,10 @@ export function handleDominoTileClick(idx) {
     if (!tile) return;
 
     const isEmpty = !d.root;
+    if (typeof document !== 'undefined') {
+        const handTiles = document.querySelectorAll('#arc-board-wrapper .dom-hand-tile');
+        d._selectedTileRect = captureElementRect(handTiles[idx]);
+    }
     if (isEmpty) {
         if (d.mustPlayIdx >= 0 && idx !== d.mustPlayIdx) return;
         d.selectedIdx = -1;
@@ -682,28 +949,74 @@ function checkDominoMatchVictory(scorer) {
     return false;
 }
 
-function endDominoRoundAndContinue(roundWinner, bonusPts, reasonMsg) {
+function endDominoRoundAndContinue(roundWinner, bonusPts, reasonMsg, opts = {}) {
     const d = ArcadeState.data;
+    clearTimeout(ArcadeState.timerTimeout);
+    clearTimeout(ArcadeState.aiTimeout);
+    clearTimeout(ArcadeState.flipTimeout);
+
     if (roundWinner && bonusPts > 0) {
         d.scores[roundWinner] += bonusPts;
     }
-    if (roundWinner && checkDominoMatchVictory(roundWinner)) return;
+
+    const matchOver = !!(
+        (roundWinner && d.scores[roundWinner] >= TARGET_SCORE) ||
+        d.scores.X >= TARGET_SCORE ||
+        d.scores.O >= TARGET_SCORE
+    );
 
     d.roundTransition = true;
+    d.selectedIdx = -1;
+    d.roundSummary = {
+        id: `local-r${d.round}-${Date.now()}`,
+        round: d.round,
+        reason: opts.reason || 'domino',
+        winner: roundWinner,
+        bonusPts: bonusPts || 0,
+        playFivePts: opts.playFivePts || 0,
+        handsLeft: {
+            X: (d.hands.X || []).map(t => [t[0], t[1]]),
+            O: (d.hands.O || []).map(t => [t[0], t[1]])
+        },
+        scoresAfter: { X: d.scores.X, O: d.scores.O },
+        matchOver
+    };
+
     playSound('win-small');
     triggerVibe([20, 25, 25]);
     showArcToast(reasonMsg);
     updateDominoHUD();
     renderDomino();
+}
 
-    const nextScores = { X: d.scores.X, O: d.scores.O };
-    const nextRound = d.round + 1;
-    clearTimeout(ArcadeState.flipTimeout);
-    ArcadeState.flipTimeout = setTimeout(() => {
-        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'domino') return;
-        dealDominoRound(nextScores, nextRound);
-        if (AppCallbacks.onArcadeAfterMove) AppCallbacks.onArcadeAfterMove(roundWinner || 'X');
-    }, 1500);
+export function dominoNextRound() {
+    const d = ArcadeState.data;
+    if (!d || !d.roundSummary) return;
+    const rs = d.roundSummary;
+    playSound('pop');
+    triggerVibe(10);
+
+    if (rs.onlineOverlay) {
+        d._dismissedRoundSummaryId = rs.id;
+        d.roundSummary = null;
+        d.roundTransition = false;
+        updateDominoHUD();
+        renderDomino();
+        return;
+    }
+
+    d.roundSummary = null;
+    if (rs.matchOver) {
+        d.roundTransition = false;
+        const scorer = rs.winner || (d.scores.X >= TARGET_SCORE ? 'X' : 'O');
+        checkDominoMatchVictory(scorer);
+        return;
+    }
+
+    const nextScores = { X: rs.scoresAfter.X, O: rs.scoresAfter.O };
+    const nextRound = rs.round + 1;
+    dealDominoRound(nextScores, nextRound);
+    if (AppCallbacks.onArcadeAfterMove) AppCallbacks.onArcadeAfterMove(rs.winner || 'X');
 }
 
 async function executeDominoPlay(idx, side, turnMode = 'inline') {
@@ -734,6 +1047,17 @@ async function executeDominoPlay(idx, side, turnMode = 'inline') {
         }
         return;
     }
+    const viewerBefore = ArcadeState.mode === 'online' ? ArcadeState.mySymbol : (ArcadeState.mode === 'pc' ? 'X' : mover);
+    let fromRect = null;
+    if (mover === viewerBefore) {
+        fromRect = d._selectedTileRect || null;
+        if (!fromRect && typeof document !== 'undefined') {
+            const handTiles = document.querySelectorAll('#arc-board-wrapper .dom-hand-tile');
+            fromRect = captureElementRect(handTiles[idx]);
+        }
+    }
+    d._selectedTileRect = null;
+
     const [a, b] = d.hands[mover].splice(idx, 1)[0];
     d.passesInRow = 0;
     d.mustPlayIdx = -1;
@@ -798,26 +1122,29 @@ async function executeDominoPlay(idx, side, turnMode = 'inline') {
 
     // Regola Multipli di 5 (Testa + Coda): se multiplo di 5, va subito al punteggio di chi ha giocato la tessera!
     const openSum = computeOpenEndsSum(d);
-    if (openSum > 0 && openSum % 5 === 0) {
+    const scoredNow = (openSum > 0 && openSum % 5 === 0) ? openSum : 0;
+    d._pendingTileFlight = { fromRect, scoredPts: scoredNow };
+    if (scoredNow > 0) {
         d.scores[mover] += openSum;
         playSound('win-small');
         triggerVibe([15, 20, 20]);
         showFloatingScoreBadge(`+${openSum} pt!`, 'amber');
         showArcToast(`✨ Multiplo di 5! +${openSum} pt a ${mover} (${d.scores[mover]}/${TARGET_SCORE})`);
-        if (checkDominoMatchVictory(mover)) return;
+        if (d.hands[mover].length > 0 && checkDominoMatchVictory(mover)) return;
     } else {
-        playSound('move-x');
+        playSound('place');
         triggerVibe(12);
     }
 
-    // Fine Round: se il giocatore finisce le tessere, prende la somma delle tessere rimaste in mano all'avversario!
+    // Fine Round: se il giocatore finisce le tessere, mostra le tessere rimaste all'avversario e i punti di ogni tessera!
     if (d.hands[mover].length === 0) {
         const opp = mover === 'X' ? 'O' : 'X';
         const remPts = handPipSum(d.hands[opp]);
         endDominoRoundAndContinue(
             mover,
             remPts,
-            `🏆 ${mover} chiude il Round ${d.round}! +${remPts} pt dalle tessere rimaste a ${opp}!`
+            `🏆 ${mover} chiude il Round ${d.round}! +${remPts} pt dalle tessere rimaste a ${opp}!`,
+            { reason: 'domino', playFivePts: scoredNow }
         );
         return;
     }
@@ -848,7 +1175,8 @@ export async function drawDominoTile() {
     }
     const drawn = d.boneyard.pop();
     d.hands[cp].push(drawn);
-    playSound('pop');
+    d._pendingDrawTileRect = true;
+    playSound('place');
     triggerVibe(10);
     showArcToast(`🎴 ${cp} pesca [${drawn[0]}|${drawn[1]}] dal Pozzo!`);
     updateDominoHUD();
@@ -888,7 +1216,12 @@ function finishBlockedDominoRound() {
     const sx = handPipSum(d.hands.X);
     const so = handPipSum(d.hands.O);
     if (sx === so) {
-        endDominoRoundAndContinue(null, 0, `Round ${d.round} bloccato in parità (${sx} pt): si passa al prossimo round!`);
+        endDominoRoundAndContinue(
+            null,
+            0,
+            `Round ${d.round} bloccato in parità (${sx} pt): si passa al prossimo round!`,
+            { reason: 'blocked' }
+        );
         return;
     }
     const rw = sx < so ? 'X' : 'O';
@@ -896,7 +1229,8 @@ function finishBlockedDominoRound() {
     endDominoRoundAndContinue(
         rw,
         pts,
-        `🔒 Round ${d.round} bloccato! ${rw} ha meno punti e guadagna +${pts} pt dalle tessere avversarie!`
+        `🔒 Round ${d.round} bloccato! ${rw} ha meno punti e guadagna +${pts} pt dalle tessere avversarie!`,
+        { reason: 'blocked' }
     );
 }
 
@@ -1043,7 +1377,7 @@ export function scheduleDominoAI() {
         }
         const turnMode = Math.random() < 0.25 ? 'perp' : 'inline';
         executeDominoPlay(pick.idx, pick.side, turnMode);
-    }, 720);
+    }, 880);
 }
 
 registerGame('domino', {
@@ -1090,6 +1424,7 @@ registerGame('domino', {
         } else {
             ArcadeState.data.hands = s.hands;
         }
+        const dismissedId = ArcadeState.data?._dismissedRoundSummaryId || null;
         ArcadeState.data.boneyard = s.boneyard;
         ArcadeState.data.root = s.root;
         ArcadeState.data.spinner = s.spinner || null;
@@ -1109,7 +1444,14 @@ registerGame('domino', {
         ArcadeState.data.lastArm = s.lastArm || null;
         ArcadeState.data.mustPlayIdx = s.mustPlayIdx ?? -1;
         ArcadeState.data.selectedIdx = -1;
-        ArcadeState.data.roundTransition = false;
+        ArcadeState.data._dismissedRoundSummaryId = dismissedId;
+        if (s.lastRoundSummary && s.lastRoundSummary.id && s.lastRoundSummary.id !== dismissedId && !s.lastRoundSummary.matchOver) {
+            ArcadeState.data.roundSummary = { ...s.lastRoundSummary, onlineOverlay: true };
+            ArcadeState.data.roundTransition = true;
+        } else {
+            ArcadeState.data.roundSummary = null;
+            ArcadeState.data.roundTransition = false;
+        }
         updateDominoHUD();
         renderDomino();
     }

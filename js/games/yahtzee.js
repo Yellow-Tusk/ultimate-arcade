@@ -8,6 +8,7 @@ import {
     canArcadeHumanAct, showArcToast, startArcTimer,
     setArcTurnUI, finishArcadeGame, showFloatingScoreBadge
 } from '../core/arcade-engine.js';
+import { tumbleDice3D } from '../core/anim3d.js';
 
 const YAHTZEE_CATS = [
     { id: 'ones',    label: 'Uni (1)',        upper: true },
@@ -261,6 +262,17 @@ export function renderYahtzee() {
 
     shell.appendChild(card);
     wrap.appendChild(shell);
+    if (d._pendingDiceTumble) {
+        const target = d._pendingDiceTumble;
+        d._pendingDiceTumble = null;
+        if (target === 'opp') {
+            const oppEls = oppBar.querySelectorAll('.yh-die-opp:not(.yh-die-held)');
+            tumbleDice3D(oppEls);
+        } else {
+            const myEls = tray.querySelectorAll('.yh-die:not(.yh-die-held)');
+            tumbleDice3D(myEls);
+        }
+    }
     if (AppCallbacks.refreshIcons) AppCallbacks.refreshIcons();
 }
 
@@ -324,11 +336,11 @@ function performRoll() {
         }
         d.rollsLeft--;
         d.oppHasRolled = true;
-        d.oppRollingAnim = true;
+        d.oppRollingAnim = false;
+        d._pendingDiceTumble = 'opp';
         playSound('move-x');
         triggerVibe(14);
         renderYahtzee();
-        d.oppRollingAnim = false;
         return;
     }
     for (let i = 0; i < 5; i++) {
@@ -336,7 +348,8 @@ function performRoll() {
     }
     d.rollsLeft--;
     d.hasRolled = true;
-    d.rollingAnim = true;
+    d.rollingAnim = false;
+    d._pendingDiceTumble = 'player';
     if (ArcadeState.currentPlayer === 'O') {
         d.oppDice = d.dice.slice();
         d.oppHeld = d.held.slice();
@@ -345,7 +358,6 @@ function performRoll() {
     playSound('move-x');
     triggerVibe(14);
     renderYahtzee();
-    d.rollingAnim = false;
     if (ArcadeState.mode === 'online' && AppCallbacks.syncArcadeOnlineMove) AppCallbacks.syncArcadeOnlineMove();
 }
 

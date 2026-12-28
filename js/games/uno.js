@@ -11,12 +11,15 @@ import {
     canArcadeHumanAct, showArcToast, startArcTimer,
     setArcTurnUI, finishArcadeGame
 } from '../core/arcade-engine.js';
+import {
+    captureElementRect, flyCard3D, dealCards3D
+} from '../core/anim3d.js';
 
 const UNO_COLORS = [
-    { id: 'R', name: 'Rosso',  hex: '#ef4444', bg: 'rgba(239,68,68,0.18)' },
-    { id: 'B', name: 'Blu',    hex: '#3b82f6', bg: 'rgba(59,130,246,0.18)' },
-    { id: 'G', name: 'Verde',  hex: '#22c55e', bg: 'rgba(34,197,94,0.18)' },
-    { id: 'Y', name: 'Giallo', hex: '#eab308', bg: 'rgba(234,179,8,0.20)' }
+    { id: 'R', name: 'Rosso',  hex: '#ef4444', fill: '#dc2626', bg: 'rgba(239,68,68,0.22)' },
+    { id: 'B', name: 'Blu',    hex: '#3b82f6', fill: '#2563eb', bg: 'rgba(59,130,246,0.22)' },
+    { id: 'G', name: 'Verde',  hex: '#22c55e', fill: '#16a34a', bg: 'rgba(34,197,94,0.22)' },
+    { id: 'Y', name: 'Giallo', hex: '#eab308', fill: '#ca8a04', bg: 'rgba(234,179,8,0.24)' }
 ];
 const COLOR_BY_ID = Object.fromEntries(UNO_COLORS.map(c => [c.id, c]));
 
@@ -83,23 +86,52 @@ function getSeatLabel(seat) {
 function renderUnoCardHTML(card, opts = {}) {
     const isWild = card.c === 'W';
     const col = isWild
-        ? (opts.activeWildColor ? COLOR_BY_ID[opts.activeWildColor] : { hex: '#e2e8f0', bg: 'rgba(15,23,42,0.85)' })
+        ? (opts.activeWildColor ? COLOR_BY_ID[opts.activeWildColor] : { hex: '#f8fafc', fill: '#0f172a', bg: 'rgba(15,23,42,0.95)' })
         : (COLOR_BY_ID[card.c] || COLOR_BY_ID.R);
     const glyph = unoGlyph(card.v);
     const cls = [
-        'neon-card card-uno',
-        opts.playable ? 'card-playable' : '',
+        'neon-card card-uno-official',
+        opts.playable ? 'card-uno-playable' : '',
         opts.small ? 'card-sm' : '',
-        opts.fit ? 'card-uno-fit' : '',
+        opts.fit ? 'card-uno-fan-card' : '',
         opts.slam ? 'card-uno-slam' : '',
         isWild ? 'card-uno-wild' : ''
     ].filter(Boolean).join(' ');
 
+    const cardFill = isWild ? '#111827' : (col.fill || col.hex);
+    const rimGlow = isWild && opts.activeWildColor ? `box-shadow: 0 0 18px ${col.hex}, 0 4px 10px rgba(0,0,0,0.5); border-color: ${col.hex};` : '';
+
     return `
-        <div class="${cls}" style="--suit-color:${col.hex}; --suit-bg:${col.bg}; border-color:${col.hex};">
+        <div class="${cls}" style="--uno-fill:${cardFill}; --suit-color:${col.hex}; ${rimGlow}">
             <div class="card-corner-tl"><span>${glyph}</span></div>
-            <div class="card-uno-oval" style="border-color:${col.hex};">${glyph}</div>
+            <div class="card-uno-oval ${isWild ? 'card-uno-oval-wild' : ''}">
+                <span class="card-uno-center-glyph">${glyph}</span>
+            </div>
             <div class="card-corner-br"><span>${glyph}</span></div>
+        </div>
+    `;
+}
+
+function renderUnoSeatHTML(seat, posClass, isTurn, count) {
+    const isUno = count === 1;
+    const fanCount = Math.min(Math.max(0, count), 5);
+    const mid = (fanCount - 1) / 2;
+    let miniFan = '';
+    for (let k = 0; k < fanCount; k++) {
+        const ang = (k - mid) * 10;
+        miniFan += `<span class="uno-mini-back" style="--mb-rot:${ang}deg;"></span>`;
+    }
+    const avatarChar = seat === 'B1' ? '1' : (seat === 'B2' ? '2' : (seat === 'B3' ? '3' : seat[0]));
+    return `
+        <div data-uno-seat="${seat}" class="uno-around-seat ${posClass} ${isTurn ? 'uno-around-seat-active' : ''}">
+            <div class="uno-seat-badge">
+                <span class="uno-seat-avatar">${avatarChar}</span>
+                <div class="uno-seat-meta">
+                    <span class="uno-seat-name">${getSeatLabel(seat)}</span>
+                    <span class="uno-seat-cnt ${isUno ? 'uno-seat-cnt-alert' : ''}">${count}${isUno ? ' UNO!' : ''}</span>
+                </div>
+            </div>
+            <div class="uno-mini-fan">${miniFan}</div>
         </div>
     `;
 }
@@ -228,193 +260,204 @@ export function renderUno() {
 
     wrap.innerHTML = '';
     const shell = document.createElement('div');
-    shell.className = 'card-table-shell';
+    shell.className = 'card-table-shell uno-official-shell w-full';
+    shell.style.setProperty('--uno-active', col.hex);
 
-    // 1. Riga Avversari (compatta stile UNO ufficiale: 3 posti in 4P, 1 pill in 2P)
+    // 1. TAVOLO STADIO UFFICIALE A 360°: Avversari seduti ATTORNO al tavolo (Sinistra • Alto • Destra)
+    const tableStage = document.createElement('div');
+    tableStage.className = 'uno-table-stage';
+
     const myIdx = Math.max(0, players.indexOf(viewSym));
     const oppSeats = [];
     for (let i = 1; i < players.length; i++) {
         oppSeats.push(players[(myIdx + i) % players.length]);
     }
 
+    const getCount = (seat) => d.secureHands ? (d.handCounts?.[seat] ?? 0) : (d.hands[seat]?.length ?? 0);
+
+    let seatsHTML = '';
     if (oppSeats.length >= 3) {
-        const oppsRow = document.createElement('div');
-        oppsRow.className = 'uno-opps-3';
-        oppSeats.forEach((seat) => {
-            const cnt = d.secureHands
-                ? (d.handCounts?.[seat] ?? 0)
-                : (d.hands[seat]?.length ?? 0);
-            const isTurn = ArcadeState.currentPlayer === seat;
-            const isUno = cnt === 1;
-            const seatEl = document.createElement('div');
-            seatEl.className = `uno-opp-seat ${isTurn ? 'uno-seat-active' : ''}`;
-            const miniCards = Math.min(cnt, 4);
-            let backs = '';
-            for (let k = 0; k < miniCards; k++) {
-                backs += '<span class="inline-block w-2.5 h-3.5 rounded-[2px] border border-cyan-400/50 bg-slate-800 -ml-1 first:ml-0"></span>';
-            }
-            seatEl.innerHTML = `
-                <div class="w-full flex items-center justify-between gap-1 text-[10px] font-extrabold leading-none">
-                    <span class="truncate ${isTurn ? 'text-cyan-300' : 'text-slate-300'}">${getSeatLabel(seat)}</span>
-                    <span class="px-1.5 py-0.5 rounded-full font-mono ${isUno ? 'bg-amber-500 text-slate-950 animate-pulse' : 'bg-black/40 text-slate-200'}">${cnt}${isUno ? '!' : ''}</span>
-                </div>
-                <div class="flex items-center justify-center h-4 mt-0.5">${backs || '<span class="text-[10px] opacity-50">0</span>'}</div>
-            `;
-            oppsRow.appendChild(seatEl);
-        });
-        shell.appendChild(oppsRow);
+        // Ordine orario attorno al tavolo: Sinistra (seat 1) -> Alto (seat 2) -> Destra (seat 3)
+        seatsHTML += renderUnoSeatHTML(oppSeats[0], 'uno-seat-pos-left', ArcadeState.currentPlayer === oppSeats[0], getCount(oppSeats[0]));
+        seatsHTML += renderUnoSeatHTML(oppSeats[1], 'uno-seat-pos-top', ArcadeState.currentPlayer === oppSeats[1], getCount(oppSeats[1]));
+        seatsHTML += renderUnoSeatHTML(oppSeats[2], 'uno-seat-pos-right', ArcadeState.currentPlayer === oppSeats[2], getCount(oppSeats[2]));
     } else {
         const oppSym = oppSeats[0] || 'O';
-        const oppCount = d.secureHands ? (d.handCounts?.[oppSym] ?? 0) : (d.hands[oppSym]?.length ?? 0);
-        const isTurn = ArcadeState.currentPlayer === oppSym;
-        const oppRow = document.createElement('div');
-        oppRow.className = 'w-full flex items-center justify-center mb-1';
-        oppRow.innerHTML = `
-            <div class="uno-opp-seat px-4 py-1.5 flex-row gap-3 ${isTurn ? 'uno-seat-active' : ''}">
-                <span class="text-xs font-extrabold ${isTurn ? 'text-cyan-300' : 'text-slate-300'}">${getSeatLabel(oppSym)}</span>
-                <span class="px-2 py-0.5 rounded-full text-xs font-mono font-extrabold ${oppCount === 1 ? 'bg-amber-500 text-slate-950 animate-pulse' : 'bg-black/40 text-slate-200'}">${oppCount} carte${oppCount === 1 ? ' • UNO!' : ''}</span>
-            </div>
-        `;
-        shell.appendChild(oppRow);
+        seatsHTML += renderUnoSeatHTML(oppSym, 'uno-seat-pos-top', ArcadeState.currentPlayer === oppSym, getCount(oppSym));
     }
 
-    // 2. Arena Centrale Compatta: Mazzo Pesca • Direzione & Colore • Scarti
-    const mid = document.createElement('div');
-    mid.className = 'card-arena-mid uno-arena-compact relative';
-
+    // Controlla se il giocatore ha almeno una carta giocabile in mano (altrimenti illumina il Mazzo Pesca)
+    const hasAnyPlayable = canAct && myHand.some((c, idx) =>
+        d.pendingWildIdx === null && (!d.drawnPlayable || idx === myHand.length - 1) && canPlayUno(c, topCard, d.activeColor)
+    );
     const deckLen = d.secureHands ? (d.deckCount || 0) : (d.deck ? d.deck.length : 0);
     const canDraw = canAct && !d.drawnPlayable && d.pendingWildIdx === null;
-    const drawBtn = document.createElement('button');
-    drawBtn.type = 'button';
-    drawBtn.className = 'flex flex-col items-center gap-1 focus:outline-none';
-    drawBtn.disabled = !canDraw;
-    drawBtn.innerHTML = `
-        <div class="neon-card card-back card-sm flex items-center justify-center ${canDraw ? 'card-playable' : ''}">
-            <span class="text-xs font-mono font-extrabold text-cyan-300">${deckLen}</span>
-        </div>
-        <span class="text-[10px] font-bold opacity-80">Pesca</span>
+
+    // Anello luminoso direzionale stile UNO!™ al centro del tavolo
+    const cw = (d.dir || 1) >= 0;
+    const flowRingSVG = `
+        <svg viewBox="0 0 240 150" class="uno-flow-ring-svg ${cw ? 'uno-flow-cw' : 'uno-flow-ccw'}" aria-hidden="true">
+            <ellipse cx="120" cy="75" rx="102" ry="58" fill="none" stroke="${col.hex}" stroke-opacity="0.22" stroke-width="4"/>
+            <path d="${cw ? 'M 52 27 A 102 58 0 0 1 188 27' : 'M 188 27 A 102 58 0 0 0 52 27'}" fill="none" stroke="${col.hex}" stroke-width="3.2" stroke-linecap="round"/>
+            <polygon points="${cw ? '193,31 183,21 181,33' : '47,31 57,21 59,33'}" fill="${col.hex}"/>
+            <path d="${cw ? 'M 188 123 A 102 58 0 0 1 52 123' : 'M 52 123 A 102 58 0 0 0 188 123'}" fill="none" stroke="${col.hex}" stroke-width="3.2" stroke-linecap="round"/>
+            <polygon points="${cw ? '47,119 57,129 59,117' : '193,119 183,129 181,117'}" fill="${col.hex}"/>
+        </svg>
     `;
-    if (canDraw) drawBtn.onclick = () => unoDraw();
-    mid.appendChild(drawBtn);
 
-    const centerCol = document.createElement('div');
-    centerCol.className = 'flex flex-col items-center justify-center gap-1';
-    if (players.length > 2) {
-        centerCol.innerHTML = `
-            <div class="uno-dir-badge" style="color:${col.hex}; box-shadow: 0 0 12px ${col.bg};" title="${d.dir === -1 ? 'Senso antiorario' : 'Senso orario'}">${d.dir === -1 ? '↺' : '↻'}</div>
-            <span class="text-[10px] font-extrabold uppercase tracking-wider" style="color:${col.hex};">${col.name}</span>
-        `;
-    } else {
-        centerCol.innerHTML = `
-            <span class="w-6 h-6 rounded-full border-2 border-white/60 shadow-md" style="background:${col.hex};"></span>
-            <span class="text-[10px] font-extrabold uppercase tracking-wider" style="color:${col.hex};">${col.name}</span>
-        `;
-    }
-    mid.appendChild(centerCol);
+    // Sotto-pila realistica degli ultimi 2 scarti sotto la carta attiva
+    const prevDiscards = (d.discard || []).slice(-3, -1);
+    const underPileHTML = prevDiscards.map((pc, pIdx) => {
+        const rot = pIdx === 0 ? -13 : 9;
+        return `<div class="uno-under-discard" style="transform: rotate(${rot}deg) translate(${pIdx === 0 ? -3 : 3}px, 1px);">${renderUnoCardHTML(pc, { small: true })}</div>`;
+    }).join('');
 
-    const discardWrap = document.createElement('div');
-    discardWrap.className = 'flex flex-col items-center gap-1';
-    discardWrap.innerHTML = `
-        ${renderUnoCardHTML(topCard, { small: true, slam: d.justPlayed, activeWildColor: d.activeColor })}
-        <span class="text-[10px] font-bold opacity-80">Scarti</span>
+    const useJsDiscardAnim = !!d._pendingDiscardAnim;
+    tableStage.innerHTML = `
+        ${seatsHTML}
+        <div class="uno-center-felt">
+            ${flowRingSVG}
+            <div class="uno-center-piles">
+                <button type="button" id="uno-draw-pile-btn" class="uno-draw-deck-btn ${canDraw && !hasAnyPlayable ? 'uno-draw-highlight' : ''}" ${!canDraw ? 'disabled' : ''}>
+                    <div class="uno-deck-3d-stack">
+                        <span class="uno-deck-oval-logo">UNO</span>
+                        <span class="uno-deck-count-pill">${deckLen}</span>
+                    </div>
+                </button>
+                <div class="uno-discard-stack">
+                    ${underPileHTML}
+                    <div class="uno-discard-card-slot">${renderUnoCardHTML(topCard, { small: true, slam: d.justPlayed && !useJsDiscardAnim, activeWildColor: d.activeColor })}</div>
+                </div>
+            </div>
+            <div class="uno-active-color-tag" style="background:${col.bg}; border-color:${col.hex}; color:${col.hex};">
+                ● ${col.name} ${cw ? '↻' : '↺'}
+            </div>
+        </div>
     `;
     d.justPlayed = false;
-    mid.appendChild(discardWrap);
 
-    // Picker Colore Jolly inline sopra l'arena (niente tagli!)
-    if (d.pendingWildIdx !== null && canAct) {
-        const picker = document.createElement('div');
-        picker.className = 'absolute inset-0 z-20 rounded-xl bg-slate-950/92 backdrop-blur-sm flex flex-col items-center justify-center gap-2 p-2';
-        picker.innerHTML = `<span class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-300">Scegli il Colore</span>`;
-        const row = document.createElement('div');
-        row.className = 'grid grid-cols-4 gap-2 w-full max-w-[260px]';
-        UNO_COLORS.forEach(c => {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'py-2 rounded-lg font-extrabold text-[11px] text-white border border-white/30 active:scale-95 transition-transform';
-            b.style.background = c.hex;
-            b.textContent = c.name;
-            b.onclick = () => unoConfirmWildColor(c.id);
-            row.appendChild(b);
-        });
-        picker.appendChild(row);
-        mid.appendChild(picker);
-    }
+    const drawBtn = tableStage.querySelector('#uno-draw-pile-btn');
+    if (canDraw && drawBtn) drawBtn.onclick = () => unoDraw();
 
-    shell.appendChild(mid);
-
-    // 3. Barra Controlli Compatta (UNO! + Passa)
-    const ctrl = document.createElement('div');
-    ctrl.className = 'card-slot-uno-ctrl';
-
+    // Pulsante flottante ufficiale "UNO!" nell'angolo basso-destro del tavolo + "PASSA" in basso-sinistra
     const canCallUno = canAct && myHand.length === 2 && !d.unoCalled[viewSym];
     const unoBtn = document.createElement('button');
     unoBtn.type = 'button';
     unoBtn.disabled = !canCallUno;
-    unoBtn.className = `px-4 py-1 rounded-full text-xs font-black tracking-wider uppercase border transition-all ${
-        d.unoCalled[viewSym]
-            ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
-            : canCallUno
-                ? 'bg-amber-500 border-amber-300 text-slate-950 shadow-lg shadow-amber-500/35 animate-pulse active:scale-95'
-                : 'bg-black/25 border-white/15 text-slate-400 opacity-60'
-    }`;
+    unoBtn.className = `uno-shout-fab ${d.unoCalled[viewSym] ? 'uno-shout-called' : (canCallUno ? 'uno-shout-ready' : 'uno-shout-idle')}`;
     unoBtn.textContent = d.unoCalled[viewSym] ? 'UNO ✓' : 'UNO!';
     if (canCallUno) unoBtn.onclick = () => unoCallButton();
-    ctrl.appendChild(unoBtn);
+    tableStage.appendChild(unoBtn);
 
     if (canAct && d.drawnPlayable) {
         const passBtn = document.createElement('button');
         passBtn.type = 'button';
-        passBtn.className = 'px-3.5 py-1 rounded-full text-xs font-extrabold uppercase border border-cyan-400/50 bg-cyan-500/20 text-cyan-200 active:scale-95';
-        passBtn.textContent = 'Passa';
+        passBtn.className = 'uno-pass-fab';
+        passBtn.textContent = 'Passa ⏭';
         passBtn.onclick = () => unoPassTurn();
-        ctrl.appendChild(passBtn);
+        tableStage.appendChild(passBtn);
     }
-    shell.appendChild(ctrl);
 
-    // 4. Messaggio Stato su 1 riga
-    const status = document.createElement('div');
-    status.className = 'card-slot-status';
-    status.textContent = d.lastMsg || '';
-    shell.appendChild(status);
+    // Ruota scelta colore Jolly ufficiale a 4 spicchi al centro del tavolo
+    if (d.pendingWildIdx !== null && canAct) {
+        const picker = document.createElement('div');
+        picker.className = 'uno-wild-overlay';
+        picker.innerHTML = `<span class="text-xs font-black uppercase tracking-wider text-white mb-1">Scegli il Colore</span>`;
+        const wheel = document.createElement('div');
+        wheel.className = 'uno-wild-wheel';
+        UNO_COLORS.forEach(c => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'uno-wild-quad';
+            b.style.background = c.fill || c.hex;
+            b.textContent = c.name;
+            b.onclick = () => unoConfirmWildColor(c.id);
+            wheel.appendChild(b);
+        });
+        picker.appendChild(wheel);
+        tableStage.appendChild(picker);
+    }
 
-    // 5. Mano del Giocatore (griglia auto-scalante zero-scroll)
+    shell.appendChild(tableStage);
+
+    // 2. Mano del Giocatore su UNA SOLA RIGA A VENTAGLIO (stile UNO!™ ufficiale, ZERO scroll col dito!):
+    // - Fino a 7 carte: tutte e 7 completamente aperte e affiancate.
+    // - Più di 7 carte: si sovrappongono progressivamente quanto basta per stare TUTTE nella larghezza dello schermo,
+    //   lasciando sempre visibile numero/colore nell'angolo sinistro e sollevando le carte giocabili!
     const nCards = myHand.length;
     const handGrid = document.createElement('div');
-    let gridCls = 'uno-hand-up7';
-    let cols = Math.max(1, nCards);
-    if (nCards >= 8 && nCards <= 9) {
-        gridCls = 'uno-hand-8to9';
-        cols = nCards;
-    } else if (nCards >= 10) {
-        gridCls = 'uno-hand-multi';
-        cols = Math.min(8, Math.ceil(nCards / 2));
+    handGrid.className = 'uno-fan-hand relative';
+
+    const rawStageW = wrap.clientWidth || (typeof window !== 'undefined' ? (window.innerWidth || 375) - 18 : 356);
+    const availW = Math.max(276, Math.min(480, rawStageW - 22));
+
+    let cardW = 46;
+    if (nCards <= 7) {
+        const gapsTotal = Math.max(0, nCards - 1) * 2;
+        cardW = Math.max(38, Math.min(48, Math.floor((availW - gapsTotal) / Math.max(1, nCards))));
+    } else if (nCards <= 11) {
+        cardW = 45;
+    } else if (nCards <= 15) {
+        cardW = 42;
+    } else {
+        cardW = 39;
     }
-    handGrid.className = `card-slot-uno-hand uno-hand-grid ${gridCls} relative`;
-    handGrid.style.setProperty('--uno-cols', String(cols));
+    const cardH = Math.round(cardW * 1.48);
+
+    // Calcolo matematico del passo orizzontale (stride):
+    // <= 7 carte -> +2px di aria tra le carte (tutte e 7 interamente visibili senza sovrapposizione).
+    // > 7 carte  -> overlap negativo esatto per far entrare TUTTE le N carte in availW su 1 sola riga!
+    let overlapPx = 2;
+    if (nCards > 7) {
+        const stride = Math.floor((availW - 6 - cardW) / (nCards - 1));
+        overlapPx = Math.min(-2, stride - cardW);
+    }
+
+    const midIdx = (nCards - 1) / 2;
+    const maxAngle = nCards <= 1 ? 0 : Math.min(8.5, Math.max(3.5, nCards * 0.72));
+    const stepDeg = nCards > 1 ? (maxAngle * 2) / (nCards - 1) : 0;
 
     myHand.forEach((card, idx) => {
+        const rel = idx - midIdx;
+        const norm = midIdx > 0 ? Math.abs(rel) / midIdx : 0;
+        const rotDeg = (rel * stepDeg).toFixed(1);
+        const archY = (norm * norm * 5).toFixed(1);
+
         if (isLocalHidden) {
             const back = document.createElement('div');
-            back.className = 'uno-hand-btn';
-            back.innerHTML = `<div class="neon-card card-back card-uno-fit"></div>`;
+            back.className = 'uno-fan-slot';
+            back.style.width = `${cardW}px`;
+            back.style.height = `${cardH}px`;
+            if (idx > 0) back.style.marginLeft = `${overlapPx}px`;
+            back.style.zIndex = String(10 + idx);
+            back.style.setProperty('--fan-rot', `${rotDeg}deg`);
+            back.style.setProperty('--fan-y', `${archY}px`);
+            back.innerHTML = `<div class="uno-deck-3d-stack" style="width:${cardW}px;height:${cardH}px;"><span class="uno-deck-oval-logo">UNO</span></div>`;
             handGrid.appendChild(back);
             return;
         }
+
         const isPlayable = canAct && d.pendingWildIdx === null &&
             (!d.drawnPlayable || idx === myHand.length - 1) &&
             canPlayUno(card, topCard, d.activeColor);
 
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `uno-hand-btn card-btn-wrap${d.justDealt ? ' card-deal-in' : ''}`;
-        if (d.justDealt) btn.style.animationDelay = `${idx * 40}ms`;
+        btn.className = `uno-hand-btn uno-fan-slot ${isPlayable ? 'uno-fan-playable' : (canAct ? 'uno-fan-dim' : '')}`;
+        btn.style.width = `${cardW}px`;
+        btn.style.height = `${cardH}px`;
+        if (idx > 0) btn.style.marginLeft = `${overlapPx}px`;
+        // Ordine naturale da ventaglio sinistro->destro così l'angolo top-left di OGNI carta resta sempre scoperto,
+        // mentre le carte giocabili svettano verso l'alto di 12px!
+        btn.style.zIndex = String(10 + idx);
+        btn.style.setProperty('--fan-rot', `${rotDeg}deg`);
+        btn.style.setProperty('--fan-y', `${isPlayable ? (Number(archY) - 12).toFixed(1) : archY}px`);
         btn.disabled = !isPlayable;
-        btn.style.opacity = isPlayable ? '1' : (canAct ? '0.62' : '0.88');
         btn.innerHTML = renderUnoCardHTML(card, { playable: isPlayable, fit: true });
         if (isPlayable) btn.onclick = () => unoPlayCard(idx);
         handGrid.appendChild(btn);
     });
+
     if (isLocalHidden && canArcadeHumanAct() && myHand.length > 0) {
         const ov = document.createElement('div');
         ov.className = 'local-reveal-overlay';
@@ -424,16 +467,57 @@ export function renderUno() {
         revBtn.textContent = `👁️ Mostra Carte (${viewSym})`;
         revBtn.onclick = () => {
             d.handRevealed = true;
-            playSound(card.c === 'W' || ['skip', 'rev', 'd2', 'd4'].includes(card.v) ? 'place' : 'flip');
+            d.justDealt = true;
+            playSound('flip');
             renderUno();
         };
         ov.appendChild(revBtn);
         handGrid.appendChild(ov);
     }
+    const wasDealt = !!d.justDealt;
     d.justDealt = false;
     shell.appendChild(handGrid);
 
     wrap.appendChild(shell);
+
+    // Animazioni 3D post-render (scarto sul tavolo da mano o dal posto Sinistra/Alto/Destra del Bot!)
+    const discardWrap = tableStage.querySelector('.uno-discard-stack');
+    if (d._pendingDiscardAnim && discardWrap) {
+        const pa = d._pendingDiscardAnim;
+        d._pendingDiscardAnim = null;
+        const discEl = discardWrap.querySelector('.uno-discard-card-slot .neon-card') || discardWrap.querySelector('.uno-discard-card-slot');
+        if (discEl) {
+            flyCard3D(pa.fromRect, discEl, {
+                flipFromBack: pa.flipFromBack,
+                slam: pa.slam,
+                burstColor: pa.color,
+                restAngle: pa.restAngle
+            });
+        }
+    } else if (d.discardAngle && discardWrap) {
+        const discEl = discardWrap.querySelector('.uno-discard-card-slot .neon-card');
+        if (discEl) discEl.style.transform = `rotateZ(${d.discardAngle}deg)`;
+    }
+
+    if (d._pendingDrawAnim && !isLocalHidden) {
+        const da = d._pendingDrawAnim;
+        d._pendingDrawAnim = null;
+        const handBtns = handGrid.querySelectorAll('.uno-hand-btn');
+        const startIdx = Math.max(0, handBtns.length - (da.count || 1));
+        const newEls = Array.from(handBtns).slice(startIdx);
+        if (newEls.length > 0) {
+            dealCards3D(da.fromRect || drawBtn, newEls, { stagger: 95, duration: 560 });
+        }
+    } else {
+        d._pendingDrawAnim = null;
+    }
+
+    if (wasDealt && !isLocalHidden) {
+        const handBtns = handGrid.querySelectorAll('.uno-hand-btn');
+        if (handBtns.length > 0) {
+            dealCards3D(drawBtn, handBtns, { stagger: 62, duration: 520 });
+        }
+    }
 }
 
 function unoCallButton() {
@@ -471,6 +555,10 @@ function unoPlayCard(idx) {
     if (d.drawnPlayable && idx !== hand.length - 1) { playSound('error'); return; }
 
     if (card.c === 'W') {
+        if (typeof document !== 'undefined') {
+            const handBtns = document.querySelectorAll('#arc-board-wrapper .uno-hand-btn');
+            d._pendingWildRect = captureElementRect(handBtns[idx]);
+        }
         d.pendingWildIdx = idx;
         playSound('pop');
         renderUno();
@@ -489,9 +577,10 @@ function unoConfirmWildColor(colorId) {
 
 function executePlay(mover, idx, chosenColor, isAuto = false) {
     const d = ArcadeState.data;
+    const preCard = d.hands?.[mover]?.[idx];
     if (ArcadeState.mode === 'online' && fb.functions) {
         d._onlineBusy = true;
-        playSound(card.c === 'W' || ['skip', 'rev', 'd2', 'd4'].includes(card.v) ? 'place' : 'flip');
+        playSound(preCard && (preCard.c === 'W' || ['skip', 'rev', '+2', '+4', 'd2', 'd4'].includes(preCard.v)) ? 'place' : 'flip');
         triggerVibe(14);
         callOnlineAction({
             action: 'unoAction',
@@ -506,13 +595,41 @@ function executePlay(mover, idx, chosenColor, isAuto = false) {
         return;
     }
 
+    const viewSymBefore = ArcadeState.mode === 'online'
+        ? (ArcadeState.mySymbol || 'X')
+        : (ArcadeState.mode === 'local' ? mover : 'X');
+    let fromRect = d._pendingWildRect || null;
+    d._pendingWildRect = null;
+    let drawDeckRect = null;
+    if (typeof document !== 'undefined') {
+        drawDeckRect = captureElementRect(document.getElementById('uno-draw-pile-btn'));
+        if (!fromRect) {
+            if (mover === viewSymBefore) {
+                const handBtns = document.querySelectorAll('#arc-board-wrapper .uno-hand-btn');
+                fromRect = captureElementRect(handBtns[idx] || document.querySelector('#arc-board-wrapper .uno-fan-hand'));
+            } else {
+                fromRect = captureElementRect(document.querySelector(`#arc-board-wrapper [data-uno-seat="${mover}"]`));
+            }
+        }
+    }
+
     const hand = d.hands[mover];
     const card = hand.splice(idx, 1)[0];
     d.discard.push(card);
     d.activeColor = card.c === 'W' ? chosenColor : card.c;
     d.drawnPlayable = false;
     d.justPlayed = true;
-    playSound(card.c === 'W' || ['skip', 'rev', 'd2', 'd4'].includes(card.v) ? 'place' : 'flip');
+    const isAction = card.c === 'W' || ['skip', 'rev', '+2', '+4', 'd2', 'd4'].includes(card.v);
+    const angle = Math.round((Math.random() - 0.5) * 14);
+    d.discardAngle = angle;
+    d._pendingDiscardAnim = {
+        fromRect,
+        flipFromBack: mover !== viewSymBefore,
+        slam: isAction,
+        color: COLOR_BY_ID[d.activeColor]?.hex || '#22d3ee',
+        restAngle: angle
+    };
+    playSound(isAction ? 'place' : 'flip');
     if (!isAuto) triggerVibe(14);
 
     let msg = `${getSeatLabel(mover)}: ${unoCardName(card)}`;
@@ -557,12 +674,18 @@ function executePlay(mover, idx, chosenColor, isAuto = false) {
         const drawn = drawFromDeck(2);
         d.hands[next1].push(...drawn);
         d.unoCalled[next1] = false;
+        if (next1 === viewSymBefore && drawn.length > 0) {
+            d._pendingDrawAnim = { fromRect: drawDeckRect, count: drawn.length };
+        }
         steps = 2;
         msg += ` (${getSeatLabel(next1)} +2!)`;
     } else if (card.v === '+4') {
         const drawn = drawFromDeck(4);
         d.hands[next1].push(...drawn);
         d.unoCalled[next1] = false;
+        if (next1 === viewSymBefore && drawn.length > 0) {
+            d._pendingDrawAnim = { fromRect: drawDeckRect, count: drawn.length };
+        }
         steps = 2;
         msg += ` (${getSeatLabel(next1)} +4!)`;
     }
@@ -601,10 +724,14 @@ function unoDraw() {
         return;
     }
 
+    const drawRect = typeof document !== 'undefined'
+        ? captureElementRect(document.getElementById('uno-draw-pile-btn'))
+        : null;
     const card = drawn[0];
     d.hands[mover].push(card);
     d.unoCalled[mover] = false;
-    playSound(card.c === 'W' || ['skip', 'rev', 'd2', 'd4'].includes(card.v) ? 'place' : 'flip');
+    d._pendingDrawAnim = { fromRect: drawRect, count: 1 };
+    playSound('flip');
 
     const top = d.discard[d.discard.length - 1];
     if (canPlayUno(card, top, d.activeColor)) {
@@ -729,7 +856,7 @@ function scheduleUnoBot() {
                 scheduleTurnTimerOrBot();
             }
         }
-    }, 720);
+    }, 860);
 }
 
 registerGame('uno', {

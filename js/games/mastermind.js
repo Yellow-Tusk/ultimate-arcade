@@ -9,6 +9,9 @@ import {
     canArcadeHumanAct, showArcToast, startArcTimer, setArcTurnUI,
     finishArcadeGame, showPassDeviceScreen, showFloatingScoreBadge
 } from '../core/arcade-engine.js';
+import {
+    dropMastermindPeg3D, bounceMastermindClues3D
+} from '../core/anim3d.js';
 
 export const MM_COLORS = [
     { id: 0, name: 'Ciano',    hex: '#22d3ee', bg: 'rgba(34,211,238,0.24)',  sym: '●' },
@@ -175,6 +178,7 @@ export function mmSetupPickColor(colorId) {
         return;
     }
     d.setupDraft[d.setupSlot] = colorId;
+    d._lastPickedSetupSlot = d.setupSlot;
     const nextEmpty = d.setupDraft.findIndex((v, idx) => idx > d.setupSlot && v === null);
     if (nextEmpty >= 0) d.setupSlot = nextEmpty;
     else {
@@ -408,6 +412,7 @@ export function mmPickColor(colorId) {
     }
 
     d.draft[d.cursorSlot] = colorId;
+    d._lastPickedDraftSlot = d.cursorSlot;
     const nextEmpty = d.draft.findIndex((v, idx) => idx > d.cursorSlot && v === null);
     if (nextEmpty >= 0) d.cursorSlot = nextEmpty;
     else {
@@ -495,6 +500,7 @@ export function executeMastermindGuess(guess) {
     const { exact, partial } = evalMastermindGuess(secret, guess);
 
     d.attempts[mover].push({ guess, exact, partial });
+    d._lastSubmittedRow = { sym: mover, idx: d.attempts[mover].length - 1 };
     const tryNum = d.attempts[mover].length;
 
     if (exact === CODE_LEN) {
@@ -683,6 +689,12 @@ export function renderMastermind() {
             </div>
         `;
         wrap.appendChild(box);
+        if (typeof d._lastPickedSetupSlot === 'number') {
+            const slotBtns = box.querySelectorAll('.mm-slot-btn .mm-peg');
+            const el = slotBtns[d._lastPickedSetupSlot];
+            d._lastPickedSetupSlot = null;
+            if (el) dropMastermindPeg3D(el, 0);
+        }
         return;
     }
 
@@ -827,6 +839,23 @@ export function renderMastermind() {
     }
 
     wrap.appendChild(shell);
+
+    if (typeof d._lastPickedDraftSlot === 'number') {
+        const slotBtns = shell.querySelectorAll('.mm-slot-inline .mm-peg');
+        const el = slotBtns[d._lastPickedDraftSlot];
+        d._lastPickedDraftSlot = null;
+        if (el) dropMastermindPeg3D(el, 0);
+    }
+    if (d._lastSubmittedRow && d._lastSubmittedRow.sym === activeTab) {
+        const latestRow = shell.querySelector('.mm-row-latest');
+        d._lastSubmittedRow = null;
+        if (latestRow) {
+            latestRow.querySelectorAll('.mm-row-pegs .mm-peg').forEach((el, idx) => {
+                dropMastermindPeg3D(el, idx * 55);
+            });
+            bounceMastermindClues3D(latestRow.querySelectorAll('.mm-clue:not(.mm-clue-none)'), 190);
+        }
+    }
 }
 
 // =========================================================================
