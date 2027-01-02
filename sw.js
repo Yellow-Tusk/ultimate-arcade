@@ -1,11 +1,11 @@
-const CACHE_NAME = 'ultimate-arcade-v1.87';
+const CACHE_NAME = 'ultimate-arcade-v1.88';
 
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './offline.html',
-  './style.css?v=1.87',
-  './js/main.js?v=1.87',
+  './style.css?v=1.88',
+  './js/main.js?v=1.88',
   './js/vendor/confetti.min.js',
   './js/vendor/lucide.min.js',
   './manifest.json?v=29',
@@ -74,8 +74,23 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  if (!event.data) return;
+  if (event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+  } else if (event.data.type === 'ENSURE_CACHE') {
+    event.waitUntil((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      await Promise.all(
+        ASSETS_TO_CACHE.map(async (url) => {
+          const hit = await cache.match(url);
+          if (hit) return;
+          try {
+            const res = await fetch(new Request(url, { cache: 'reload' }));
+            if (res && res.ok) await cache.put(url, res);
+          } catch (e) {}
+        })
+      );
+    })());
   }
 });
 

@@ -654,7 +654,9 @@ export function openGameMenu(gameId) {
     showMainMenu(true);
     return ensureGameLoaded(g).then(() => {
         if (AppNav.activeSection === g) populateMainMenuForGame(g);
-    }).catch(() => {});
+    }).catch(() => {
+        showAlert('Gioco non disponibile offline', 'Connettiti una volta a Internet per salvare questo gioco nella cache offline.');
+    });
 }
 
 let _mainModeIdx = 0;

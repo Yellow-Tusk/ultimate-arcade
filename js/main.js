@@ -191,7 +191,7 @@ Object.assign(window, {
 // =========================================================================
 // PWA AUTO-UPDATE DETECTION + PULSANTE "AGGIORNA"
 // =========================================================================
-const APP_VERSION = 'v1.87';
+const APP_VERSION = 'v1.88';
 const SEEN_VERSION_KEY = 'ua_seen_version';
 let _swRegistration = null;
 let _updateReloading = false;
@@ -239,12 +239,15 @@ export async function applyAppUpdate() {
         }
     } catch (e) {}
 
-    // Pulisce tutte le cache vecchie prima del reload per garantire asset 100% aggiornati
+    // Pulisce SOLO le cache vecchie prima del reload, preservando sempre quella della versione target per l'uso offline!
     setTimeout(async () => {
         try {
             if (typeof caches !== 'undefined' && caches.keys) {
+                const keep = `ultimate-arcade-${_pendingTargetVersion || APP_VERSION}`;
                 const keys = await caches.keys();
-                await Promise.all(keys.map(k => caches.delete(k)));
+                if (keys.includes(keep)) {
+                    await Promise.all(keys.filter(k => k !== keep).map(k => caches.delete(k)));
+                }
             }
         } catch (e) {}
         if (typeof window !== 'undefined' && window.location) {
@@ -343,7 +346,9 @@ function initPwaUpdater() {
                         if (typeof caches !== 'undefined' && caches.keys) {
                             const keep = `ultimate-arcade-${_pendingTargetVersion || APP_VERSION}`;
                             const keys = await caches.keys();
-                            await Promise.all(keys.filter(k => k !== keep).map(k => caches.delete(k)));
+                            if (keys.includes(keep)) {
+                                await Promise.all(keys.filter(k => k !== keep).map(k => caches.delete(k)));
+                            }
                         }
                     } catch (e) {}
                     window.location.reload();
@@ -354,6 +359,11 @@ function initPwaUpdater() {
         if (typeof navigator.serviceWorker.register === 'function') {
             navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((reg) => {
                 _swRegistration = reg;
+                // Ripara automaticamente la cache offline se era stata svuotata in precedenza
+                const swTarget = navigator.serviceWorker.controller || reg?.active;
+                if (!isDeviceOffline() && swTarget && typeof swTarget.postMessage === 'function') {
+                    try { swTarget.postMessage({ type: 'ENSURE_CACHE' }); } catch (e) {}
+                }
                 if (reg && reg.waiting && navigator.serviceWorker.controller) {
                     showUpdateBanner(APP_VERSION);
                 }

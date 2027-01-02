@@ -34,7 +34,11 @@ import { ensureGameLoaded, isGameModuleLoaded } from './loader.js';
 function withGameReady(gameId, fn) {
     const g = gameId || AppNav.activeSection || 'tris';
     if (isGameModuleLoaded(g)) return fn();
-    return ensureGameLoaded(g).then(() => fn());
+    return ensureGameLoaded(g)
+        .then(() => fn())
+        .catch(() => {
+            showAlert('Gioco non disponibile offline', 'Connettiti una volta a Internet per salvare questo gioco nella cache offline.');
+        });
 }
 
 // =========================================================================
