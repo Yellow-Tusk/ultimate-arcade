@@ -50,8 +50,38 @@ let _initPromise = null;
 let _authReadyResolve = null;
 const _authReadyPromise = new Promise(resolve => { _authReadyResolve = resolve; });
 
+export function isDeviceOffline() {
+    return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+export async function hasOnlineConnection(timeoutMs = 2500) {
+    if (isDeviceOffline()) return false;
+    if (typeof fetch !== 'function') return true;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try {
+        await fetch(`https://ultimate-tris-ita.web.app/sw.js?ping=${Date.now()}`, {
+            method: 'HEAD',
+            mode: 'no-cors',
+            cache: 'no-store',
+            signal: ctrl ? ctrl.signal : undefined
+        });
+        return true;
+    } catch (e) {
+        return false;
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
 export async function initFirebase(silent = false) {
     if (fb.isInit) return true;
+    if (isDeviceOffline()) {
+        if (!silent && AppCallbacks.showAlert) {
+            AppCallbacks.showAlert("Connessione assente", "Questa funzione richiede una connessione a Internet.");
+        }
+        return false;
+    }
     if (_initPromise) return _initPromise;
     _initPromise = (async () => {
         try {
@@ -98,7 +128,9 @@ export async function initFirebase(silent = false) {
             return true;
         } catch (e) {
             _initPromise = null;
-            if (!silent && AppCallbacks.showAlert) AppCallbacks.showAlert("Errore", "Impossibile caricare Firebase.");
+            if (!silent && AppCallbacks.showAlert) {
+                AppCallbacks.showAlert("Connessione assente", "Impossibile raggiungere i server online. Controlla la connessione a Internet e riprova.");
+            }
             return false;
         }
     })();
@@ -147,9 +179,29 @@ let _presenceMap = new Map();
 let _presenceBeatTimer = null;
 let _presenceRefreshTimer = null;
 
-function renderGlobalOnlineCount() {
+export function renderGlobalOnlineCount() {
     const countEl = document.getElementById('global-online-count');
+    const labelEl = document.getElementById('global-online-label');
+    const dotEl = document.querySelector('#global-online-pill .presence-dot');
     if (!countEl) return;
+    if (isDeviceOffline()) {
+        countEl.textContent = 'Offline';
+        countEl.classList.remove('text-emerald-400');
+        countEl.classList.add('text-amber-400');
+        if (labelEl) labelEl.textContent = '';
+        if (dotEl) {
+            dotEl.classList.remove('presence-ok');
+            dotEl.classList.add('presence-warn');
+        }
+        return;
+    }
+    countEl.classList.add('text-emerald-400');
+    countEl.classList.remove('text-amber-400');
+    if (labelEl) labelEl.textContent = 'online ora';
+    if (dotEl) {
+        dotEl.classList.add('presence-ok');
+        dotEl.classList.remove('presence-warn');
+    }
     const now = Date.now();
     let active = 0;
     _presenceMap.forEach((ts) => {
@@ -276,6 +328,12 @@ async function loginGoogleNative() {
 }
 
 export async function loginGoogleMain() {
+    if (isDeviceOffline() || !await hasOnlineConnection()) {
+        if (AppCallbacks.showAlert) {
+            AppCallbacks.showAlert("Connessione assente", "L'accesso con Google richiede una connessione a Internet.");
+        }
+        return;
+    }
     if (!await initFirebase()) return;
     try {
         const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
@@ -300,7 +358,7 @@ export async function logoutGoogle() {
         if (window.Capacitor?.isNativePlatform?.()) {
             await window.Capacitor?.Plugins?.SocialLogin?.logout?.({ provider: 'google' }).catch(() => {});
         }
-        await fb.signOut(fb.auth);
+        if (fb.signOut && fb.auth) await fb.signOut(fb.auth);
         fb.currentUser = null;
         updateLoginUI();
         if (AppCallbacks.showAlert) AppCallbacks.showAlert("Scollegato", "Sessione terminata.");
@@ -308,6 +366,12 @@ export async function logoutGoogle() {
 }
 
 export async function loginAnon() {
+    if (isDeviceOffline()) {
+        if (AppCallbacks.showAlert) {
+            AppCallbacks.showAlert("Connessione assente", "La modalità online richiede una connessione a Internet.");
+        }
+        return;
+    }
     if (!await initFirebase()) return;
     try {
         const cred = await fb.signInAnonymously(fb.auth);
@@ -492,6 +556,12 @@ export function switchLeaderboardMode(mode) {
 }
 
 export async function showLeaderboard(gameIdParam = null, modeParam = null) {
+    if (isDeviceOffline() || !await hasOnlineConnection()) {
+        if (AppCallbacks.showAlert) {
+            AppCallbacks.showAlert("Connessione assente", "La classifica online richiede una connessione a Internet.");
+        }
+        return;
+    }
     AppNav.lastMenuOrigin = AppNav.activeSection;
     const targetGame = (gameIdParam && GAME_CATALOG[gameIdParam])
         ? gameIdParam

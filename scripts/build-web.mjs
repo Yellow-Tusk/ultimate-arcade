@@ -39,6 +39,7 @@ function syncServiceWorkerAssets() {
     const assets = [
         './',
         './index.html',
+        './offline.html',
         `./style.css?v=${verNum}`,
         `./js/main.js?v=${verNum}`,
         ...listJsFiles('vendor'),

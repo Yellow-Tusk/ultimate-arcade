@@ -12,7 +12,7 @@ import {
 } from './core/audio.js';
 import {
     fb, initFirebase, startGlobalPresence, loginGoogleMain, logoutGoogle, loginAnon,
-    updateDbUserStats, showLeaderboard, switchLeaderboardMode
+    updateDbUserStats, showLeaderboard, switchLeaderboardMode, isDeviceOffline, renderGlobalOnlineCount
 } from './core/firebase.js';
 import { confirmPassDevice, handleGlobalHint } from './core/arcade-engine.js';
 import {
@@ -191,7 +191,7 @@ Object.assign(window, {
 // =========================================================================
 // PWA AUTO-UPDATE DETECTION + PULSANTE "AGGIORNA"
 // =========================================================================
-const APP_VERSION = 'v1.86';
+const APP_VERSION = 'v1.87';
 const SEEN_VERSION_KEY = 'ua_seen_version';
 let _swRegistration = null;
 let _updateReloading = false;
@@ -331,6 +331,10 @@ function initPwaUpdater() {
     const verEl = document.getElementById('app-version-label');
     if (verEl) verEl.textContent = APP_VERSION;
 
+    // Nell'APK Android / app nativa i file web sono già inclusi nel pacchetto locale
+    const isNative = typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
+    if (isNative) return;
+
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && navigator.serviceWorker) {
         if (typeof navigator.serviceWorker.addEventListener === 'function') {
             navigator.serviceWorker.addEventListener('controllerchange', async () => {
@@ -400,14 +404,18 @@ function updateNetworkStatus() {
         document.getElementById('btn-online-main'),
         document.getElementById('btn-login-hub')
     ];
-    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const offline = isDeviceOffline();
     onlineBtns.forEach(btn => {
         if (!btn) return;
-        btn.classList.toggle('opacity-50', offline);
-        btn.classList.toggle('cursor-not-allowed', offline);
-        btn.classList.toggle('pointer-events-none', offline);
-        btn.title = offline ? 'Offline' : '';
+        btn.classList.toggle('opacity-60', offline);
+        btn.title = offline ? 'Offline — tocca per info' : '';
     });
+    renderGlobalOnlineCount();
+    if (!offline && !fb.isInit) {
+        initFirebase(true).then((ok) => {
+            if (ok) startGlobalPresence();
+        });
+    }
 }
 
 async function handleRoomDeepLink() {
@@ -488,16 +496,19 @@ function boot() {
     updateHubStatsUI();
     showHubMenu(true);
     refreshIcons();
-    initFirebase(true).then(async () => {
-        startGlobalPresence();
-        const joinedFromUrl = await handleRoomDeepLink();
-        if (!joinedFromUrl) {
-            const savedOnline = loadActiveOnlineRoom();
-            if (savedOnline && savedOnline.code) {
-                await joinRoom(savedOnline.code, true);
+    if (!isDeviceOffline()) {
+        initFirebase(true).then(async (ok) => {
+            if (!ok) return;
+            startGlobalPresence();
+            const joinedFromUrl = await handleRoomDeepLink();
+            if (!joinedFromUrl) {
+                const savedOnline = loadActiveOnlineRoom();
+                if (savedOnline && savedOnline.code) {
+                    await joinRoom(savedOnline.code, true);
+                }
             }
-        }
-    });
+        });
+    }
 
     initPwaUpdater();
 

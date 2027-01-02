@@ -1366,7 +1366,7 @@ export async function shareRoomInvite(codeParam = null) {
     const code = codeParam || (AppNav.activeSection === 'tris' ? GameState.roomCode : ArcadeState.roomCode);
     if (!code) return;
     const meta = GAME_CATALOG[AppNav.activeSection] || GAME_CATALOG.tris;
-    const baseUrl = (typeof location !== 'undefined' && location.origin && location.origin !== 'null')
+    const baseUrl = (typeof location !== 'undefined' && location.origin && location.origin.startsWith('http') && !['localhost', '127.0.0.1'].includes(location.hostname))
         ? `${location.origin}${location.pathname}`
         : 'https://ultimate-tris-ita.web.app/';
     const inviteUrl = `${baseUrl}?room=${code}`;

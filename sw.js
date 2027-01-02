@@ -1,10 +1,11 @@
-const CACHE_NAME = 'ultimate-arcade-v1.86';
+const CACHE_NAME = 'ultimate-arcade-v1.87';
 
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './style.css?v=1.86',
-  './js/main.js?v=1.86',
+  './offline.html',
+  './style.css?v=1.87',
+  './js/main.js?v=1.87',
   './js/vendor/confetti.min.js',
   './js/vendor/lucide.min.js',
   './manifest.json?v=29',
@@ -55,6 +56,8 @@ const ASSETS_TO_CACHE = [
   './512.png'
 ];
 
+const NETWORK_TIMEOUT_MS = 2500;
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
@@ -88,34 +91,58 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Strategia Network-First: scarica sempre la versione più recente quando online
-// così HTML, CSS e moduli JS sono sempre sincronizzati; usa la cache solo se offline.
+async function getCachedFallback(request) {
+  const exact = await caches.match(request);
+  if (exact) return exact;
+  const noSearch = await caches.match(request, { ignoreSearch: true });
+  if (noSearch) return noSearch;
+  if (request.mode === 'navigate') {
+    return (
+      (await caches.match('./index.html')) ||
+      (await caches.match('./')) ||
+      (await caches.match('./offline.html'))
+    );
+  }
+  return undefined;
+}
+
+function fetchWithTimeout(request, timeoutMs = NETWORK_TIMEOUT_MS) {
+  if (typeof AbortController === 'undefined') return fetch(request);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  return fetch(request, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
+}
+
+// Solo asset della stessa origine: online scarica sempre aggiornato (con timeout rapido),
+// offline o su rete lenta/assente serve immediatamente dalla cache locale.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
-  const h = url.hostname;
-  const isFirebaseApi =
-    h === 'firestore.googleapis.com' || h.endsWith('.firestore.googleapis.com') ||
-    h === 'identitytoolkit.googleapis.com' || h.endsWith('.identitytoolkit.googleapis.com') ||
-    h === 'securetoken.googleapis.com' || h.endsWith('.securetoken.googleapis.com');
-  if (!url.protocol.startsWith('http') || url.pathname === '/sw.js' || isFirebaseApi) {
+  if (!url.protocol.startsWith('http') || url.origin !== self.location.origin || url.pathname === '/sw.js') {
     return;
   }
 
-  event.respondWith(
-    fetch(event.request)
-      .then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
-          const responseClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseClone);
-          });
-        }
-        return networkResponse;
-      })
-      .catch(() =>
-        caches.match(event.request).then((cached) => cached || caches.match(event.request, { ignoreSearch: true }))
-      )
-  );
+  event.respondWith((async () => {
+    const isOffline = self.navigator && self.navigator.onLine === false;
+    if (isOffline) {
+      const cached = await getCachedFallback(event.request);
+      if (cached) return cached;
+    }
+
+    try {
+      const networkResponse = await fetchWithTimeout(event.request);
+      if (networkResponse && networkResponse.status === 200) {
+        const responseClone = networkResponse.clone();
+        caches.open(CACHE_NAME).then((cache) => {
+          cache.put(event.request, responseClone);
+        }).catch(() => {});
+      }
+      return networkResponse;
+    } catch (err) {
+      const cached = await getCachedFallback(event.request);
+      if (cached) return cached;
+      return Response.error();
+    }
+  })());
 });

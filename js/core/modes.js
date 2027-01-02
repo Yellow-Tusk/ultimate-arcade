@@ -12,7 +12,15 @@ import {
     saveActiveOnlineRoom, clearActiveOnlineRoom
 } from './state.js';
 import { initAudio, playSound } from './audio.js';
-import { fb, initFirebase, ensureAuthForOnline, callOnlineAction } from './firebase.js';
+import { fb, initFirebase, ensureAuthForOnline, callOnlineAction, isDeviceOffline, hasOnlineConnection } from './firebase.js';
+
+function blockIfOffline(message = 'La modalità online richiede una connessione a Internet. Puoi comunque giocare offline contro il Bot, in Locale o in Solitario!') {
+    if (isDeviceOffline()) {
+        showAlert('Connessione assente', message);
+        return true;
+    }
+    return false;
+}
 import {
     startArcadeGame, finishArcadeGame, showArcToast, setArcTurnUI,
     startArcTimer, showPassDeviceScreen, updateHintButton
@@ -1044,6 +1052,7 @@ export function selectOnlineModeIndex(idx) {
 }
 
 export function showOnlineRoomMenu() {
+    if (blockIfOffline('Per creare o entrare in una stanza online serve una connessione a Internet.')) return;
     setMenuBackgroundLogo('online-room-bg-logo', AppNav.activeSection);
     const symBox = document.getElementById('online-symbol-box');
     if (symBox) symBox.classList.toggle('hidden', AppNav.activeSection === 'game2048');
@@ -1067,6 +1076,11 @@ export function launchSelectedOnlineMode() {
 }
 
 export async function showOnlineMenu() {
+    if (blockIfOffline()) return;
+    if (!await hasOnlineConnection()) {
+        showAlert('Connessione assente', 'La modalità online richiede una connessione a Internet. Puoi comunque giocare offline contro il Bot, in Locale o in Solitario!');
+        return;
+    }
     setMenuBackgroundLogo('online-menu-bg-logo', AppNav.activeSection);
     const tEl = document.getElementById('online-menu-title');
     if (tEl) tEl.textContent = 'ONLINE';
@@ -1082,7 +1096,12 @@ export async function showOnlineMenu() {
     document.getElementById('online-actions').classList.add('hidden');
     document.getElementById('online-login-req').classList.add('hidden');
     document.getElementById('online-auth-loading').classList.remove('hidden');
-    if (!await initFirebase()) return;
+    if (!await initFirebase(true)) {
+        document.getElementById('online-auth-loading').classList.add('hidden');
+        showMainMenu(true);
+        showAlert('Connessione assente', 'Impossibile raggiungere il server online. Controlla la connessione a Internet e riprova.');
+        return;
+    }
     setTimeout(() => {
         document.getElementById('online-auth-loading').classList.add('hidden');
         if (fb.currentUser) {
@@ -1270,6 +1289,7 @@ export async function requestSurrender() {
 }
 
 export async function requestOnlineRematch() {
+    if (blockIfOffline('La rivincita online richiede una connessione a Internet.')) return;
     const isTris = AppNav.activeSection === 'tris';
     const code = isTris ? GameState.roomCode : ArcadeState.roomCode;
     const mySym = isTris ? GameState.mySymbol : ArcadeState.mySymbol;
@@ -1392,6 +1412,10 @@ export async function sendFullscreenChatMessage() {
     const mode = isTris ? GameState.mode : ArcadeState.mode;
     const mySym = isTris ? GameState.mySymbol : ArcadeState.mySymbol;
     if (!code || (mode !== 'online' && mode !== 'spectator')) return;
+    if (isDeviceOffline()) {
+        showArcToast('⚠️ Sei offline: impossibile inviare il messaggio.');
+        return;
+    }
     const senderName = mode === 'spectator' ? 'Spettatore' : mySym;
     input.value = '';
     try {
@@ -1581,7 +1605,7 @@ export function setupArcadeOnlineGame(code, gameType) {
             const joinedCount = data.players ? Object.values(data.players).filter(Boolean).length : 1;
             document.getElementById('game-status-text').textContent = ArcadeState.mode === 'spectator'
                 ? 'In attesa di giocatori...'
-                : (gType === 'uno' && unoTarget === 4
+                : (gameType === 'uno' && unoTarget === 4
                     ? `In attesa di giocatori (${joinedCount}/4 • Codice: ${code})...`
                     : `In attesa dell'avversario (Codice: ${code})...`);
         } else if (data.status === 'playing') {
@@ -1673,6 +1697,7 @@ export function setupArcadeOnlineGame(code, gameType) {
 }
 
 export async function createRoom(isPublic = false, unoPlayersOverride = null) {
+    if (blockIfOffline('Per creare una stanza online serve una connessione a Internet.')) return;
     if (!fb.currentUser && !await ensureAuthForOnline()) {
         return showAlert('Errore', 'Accedi per creare una stanza online.');
     }
@@ -1747,6 +1772,10 @@ export async function joinRoom(codeParam = null, silentReconnect = false) {
     if (code.length !== 5) {
         if (silentReconnect) { clearActiveOnlineRoom(); return; }
         return showAlert('Attenzione', 'Codice non valido (servono 5 caratteri).');
+    }
+    if (isDeviceOffline()) {
+        if (silentReconnect) return;
+        return showAlert('Connessione assente', 'Per entrare in una stanza online serve una connessione a Internet.');
     }
     if (!fb.currentUser && !await ensureAuthForOnline()) {
         if (silentReconnect) return;
@@ -1844,6 +1873,7 @@ export async function joinRoom(codeParam = null, silentReconnect = false) {
 }
 
 export async function findRandomMatch(unoPlayersOverride = null) {
+    if (blockIfOffline('Il matchmaking online richiede una connessione a Internet.')) return;
     if (!fb.currentUser && !await ensureAuthForOnline()) {
         return showAlert('Errore', 'Impossibile connettersi al matchmaking.');
     }
@@ -1880,6 +1910,7 @@ export async function findRandomMatch(unoPlayersOverride = null) {
 }
 
 export async function spectateRoom(codeParam = null) {
+    if (blockIfOffline('Per osservare una stanza online serve una connessione a Internet.')) return;
     const code = (codeParam || (document.getElementById('spectator-code-input')?.value || '')).trim().toUpperCase();
     if (code.length !== 5) return showAlert('Errore', 'Codice non valido.');
     if (!fb.currentUser && !await ensureAuthForOnline()) {

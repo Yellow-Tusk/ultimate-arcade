@@ -194,7 +194,7 @@ export function renderClon() {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'clon-waste-card';
-        btn.style.left = `${i * 14}px`;
+        btn.style.left = i === 0 ? '0px' : `calc(((100% + 0.25rem) / 2) * ${i * 0.5})`;
         btn.style.zIndex = String(10 + i);
         btn.innerHTML = renderMiniCardHTML(card, { selected: isSel });
         if (isTop && canArcadeHumanAct() && !d.autoCompleting) {
