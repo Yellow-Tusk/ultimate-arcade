@@ -550,7 +550,7 @@ export function renderChess() {
 
     const cp = ArcadeState.currentPlayer;
     const canAct = canArcadeHumanAct();
-    const flipped = ArcadeState.mode === 'online' && ArcadeState.mySymbol === 'O';
+    const flipped = ArcadeState.mySymbol === 'O';
     const legalMoves = (canAct && ArcadeState.isActive) ? getLegalChessMoves(d, cp) : [];
     const selMoves = d.selected
         ? legalMoves.filter(m => m.fr === d.selected[0] && m.fc === d.selected[1])
@@ -668,18 +668,20 @@ export function renderChess() {
     botBar.innerHTML = renderCapturedStrip(botSym, d.capturedBy[botSym] || [], botAdv);
     shell.appendChild(botBar.firstElementChild);
 
-    // Registro mosse compatto (ultime 6 mosse)
+    // Registro mosse compatto fisso (sempre presente con altezza costante per zero spostamenti della scacchiera!)
+    const logBar = document.createElement('div');
+    logBar.className = 'chs-log-bar';
     if (d.moveLog && d.moveLog.length > 0) {
-        const logBar = document.createElement('div');
-        logBar.className = 'chs-log-bar';
         const pairs = [];
         for (let i = 0; i < d.moveLog.length; i += 2) {
             const n = Math.floor(i / 2) + 1;
             pairs.push(`${n}. ${d.moveLog[i]}${d.moveLog[i + 1] ? ` ${d.moveLog[i + 1]}` : ''}`);
         }
         logBar.textContent = pairs.slice(-4).join('  •  ');
-        shell.appendChild(logBar);
+    } else {
+        logBar.innerHTML = '<span style="opacity:0.32">—</span>';
     }
+    shell.appendChild(logBar);
 
     wrap.appendChild(shell);
 
@@ -858,7 +860,7 @@ export function executeChessMove(mv) {
                 mover,
                 `SCACCO MATTO!`,
                 `${mover === 'X' ? 'Bianco (X)' : 'Nero (O)'} vince per Scacco Matto (${san})!`,
-                `Vittorie Scacchi: ${(appStats.arcade.chess?.wins || 0) + (mover === 'X' ? 1 : 0)}`
+                `Vittorie Scacchi: ${(appStats.arcade.chess?.wins || 0) + (mover === (ArcadeState.mySymbol || 'X') ? 1 : 0)}`
             );
         } else {
             finishArcadeGame('D', 'PATTA (STALLO)!', `${opp === 'X' ? 'Bianco' : 'Nero'} non ha mosse legali ma non è sotto scacco.`);
@@ -891,7 +893,8 @@ export function executeChessMove(mv) {
     if (AppCallbacks.onArcadeAfterMove && AppCallbacks.onArcadeAfterMove(mover) === true) return;
     scheduleChessTimer();
 
-    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O' && ArcadeState.isActive) {
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym && ArcadeState.isActive) {
         scheduleChessAI();
     }
 }
@@ -1055,12 +1058,13 @@ export function scheduleChessAI() {
     ArcadeState.isThinking = true;
     const d = ArcadeState.data || {};
     const ply = (d.coordLog || d.moveLog || []).length;
-    const inChk = d.board ? isChessInCheck(d.board, 'O') : false;
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    const inChk = d.board ? isChessInCheck(d.board, aiSym) : false;
     const delay = ply < 5 ? getBotThinkDelayMs('fast') : getBotThinkDelayMs(inChk || ply > 14 ? 'deep' : 'normal');
     ArcadeState.aiTimeout = setTimeout(() => {
         ArcadeState.isThinking = false;
-        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'chess' || ArcadeState.currentPlayer !== 'O') return;
-        const mv = computeChessAIMove('O', false);
+        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'chess' || ArcadeState.currentPlayer !== aiSym) return;
+        const mv = computeChessAIMove(aiSym, false);
         if (mv) executeChessMove(mv);
     }, delay);
 }

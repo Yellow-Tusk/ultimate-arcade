@@ -214,8 +214,11 @@ export function renderCheckers() {
     }
     const legalNow = canArcadeHumanAct() ? chkGetAllLegalMoves(d.board, ArcadeState.currentPlayer, d.lockedPiece) : [];
     const mustJumpPieces = new Set(legalNow.filter(m => m.capture).map(m => `${m.from[0]}-${m.from[1]}`));
-    for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
+    const flipped = ArcadeState.mySymbol === 'O';
+    for (let vr = 0; vr < 8; vr++) {
+        for (let vc = 0; vc < 8; vc++) {
+            const r = flipped ? 7 - vr : vr;
+            const c = flipped ? 7 - vc : vc;
             const isDark = (r + c) % 2 === 1;
             const cell = document.createElement('div');
             cell.dataset.rc = `${r}-${c}`;
@@ -337,11 +340,13 @@ export function executeCheckersMove(mv) {
             updateCheckersHUD();
             showArcToast('⚡ Salto Multiplo! Continua la cattura!');
             if (ArcadeState.mode === 'online' && AppCallbacks.syncArcadeOnlineMove) AppCallbacks.syncArcadeOnlineMove();
-            if (ArcadeState.mode === 'pc' && mover === 'O') {
+            const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+            if (ArcadeState.mode === 'pc' && mover === aiSym) {
+                clearTimeout(ArcadeState.aiTimeout);
                 ArcadeState.isThinking = true;
                 ArcadeState.aiTimeout = setTimeout(() => {
                     ArcadeState.isThinking = false;
-                    if (ArcadeState.isActive) executeCheckersMove(chainJumps[0]);
+                    if (ArcadeState.isActive && ArcadeState.currentGame === 'checkers') executeCheckersMove(chainJumps[0]);
                 }, 860);
             }
             return;
@@ -357,7 +362,8 @@ export function executeCheckersMove(mv) {
     updateCheckersHUD();
 
     if (nextMoves.length === 0) {
-        finishArcadeGame(mover, `${mover} VINCE!`, `${nextP} non ha più pedine o mosse valide!`, `Vittorie Dama: ${appStats.arcade.checkers.wins + (mover === 'X' ? 1 : 0)}`);
+        const mySym = ArcadeState.mySymbol || 'X';
+        finishArcadeGame(mover, `${mover} VINCE!`, `${nextP} non ha più pedine o mosse valide!`, `Vittorie Dama: ${appStats.arcade.checkers.wins + (mover === mySym ? 1 : 0)}`);
         return;
     }
 
@@ -384,9 +390,10 @@ export function executeCheckersMove(mv) {
         finishArcadeGame(w, `${w} VINCE!`, `Tempo Blitz scaduto per ${ArcadeState.currentPlayer}!`);
     });
 
-    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O' && ArcadeState.isActive) {
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym && ArcadeState.isActive) {
         ArcadeState.isThinking = true;
-        const nextLegal = chkGetAllLegalMoves(d.board, 'O', d.lockedPiece);
+        const nextLegal = chkGetAllLegalMoves(d.board, aiSym, d.lockedPiece);
         const isForcedJump = nextLegal.length <= 1 || !!(nextLegal[0] && nextLegal[0].capture);
         const delay = getBotThinkDelayMs(isForcedJump ? 'fast' : 'normal');
         ArcadeState.aiTimeout = setTimeout(() => {
@@ -398,8 +405,9 @@ export function executeCheckersMove(mv) {
 }
 
 export function computeCheckersAIMove() {
+    const aiSym = ArcadeState.mode === 'pc' && ArcadeState.mySymbol === 'O' ? 'X' : 'O';
     const origBoard = ArcadeState.data.board;
-    const legal = chkGetAllLegalMoves(origBoard, 'O', ArcadeState.data.lockedPiece);
+    const legal = chkGetAllLegalMoves(origBoard, aiSym, ArcadeState.data.lockedPiece);
     if (legal.length === 0) return null;
     if (legal.length === 1) return legal[0];
     if (ArcadeState.diff === 'easy' && Math.random() < 0.6) return legal[Math.floor(Math.random() * legal.length)];
@@ -466,7 +474,8 @@ export function computeCheckersAIMove() {
         [shuffledLegal[i], shuffledLegal[j]] = [shuffledLegal[j], shuffledLegal[i]];
     }
     const scored = shuffledLegal.map(m => {
-        const base = mm(applySim(origBoard, m), depth - 1, -Infinity, Infinity, false);
+        const raw = mm(applySim(origBoard, m), depth - 1, -Infinity, Infinity, aiSym === 'X');
+        const base = aiSym === 'O' ? raw : -raw;
         const flankJitter = Math.abs(base) < 4500 ? ((m.to[1] - 3.5) * flankSign * 2.5 + (Math.random() - 0.5) * 12) : 0;
         return { move: m, score: base + flankJitter };
     });
@@ -494,11 +503,13 @@ registerGame('checkers', {
         updateCheckersHUD();
     },
     aiOpeningMove() {
+        clearTimeout(ArcadeState.aiTimeout);
         updateCheckersHUD();
+        const aiSym = (ArcadeState.mode === 'pc' && ArcadeState.mySymbol === 'O') ? 'X' : 'O';
         ArcadeState.isThinking = true;
         ArcadeState.aiTimeout = setTimeout(() => {
             ArcadeState.isThinking = false;
-            if (ArcadeState.isActive) {
+            if (ArcadeState.isActive && ArcadeState.currentGame === 'checkers' && ArcadeState.currentPlayer === aiSym) {
                 const mv = computeCheckersAIMove();
                 if (mv) executeCheckersMove(mv);
             }
@@ -506,7 +517,12 @@ registerGame('checkers', {
     },
     serialize() {
         const d = ArcadeState.data;
-        return JSON.stringify({ board: d.board, lastLanded: d.lastLanded || null, noProgressPlies: d.noProgressPlies || 0 });
+        return JSON.stringify({
+            board: d.board,
+            lastLanded: d.lastLanded || null,
+            noProgressPlies: d.noProgressPlies || 0,
+            lockedPiece: d.lockedPiece || null
+        });
     },
     applyState(json) {
         const s = JSON.parse(json);
@@ -514,9 +530,15 @@ registerGame('checkers', {
         d.board = s.board;
         d.lastLanded = s.lastLanded || null;
         d.noProgressPlies = s.noProgressPlies || 0;
-        d.selected = null;
-        d.lockedPiece = null;
-        d.validMoves = [];
+        const lp = Array.isArray(s.lockedPiece) && s.lockedPiece.length === 2 ? s.lockedPiece : null;
+        d.lockedPiece = lp;
+        if (lp && (ArcadeState.mode !== 'online' || ArcadeState.currentPlayer === ArcadeState.mySymbol)) {
+            d.selected = [lp[0], lp[1]];
+            d.validMoves = chkGetAllLegalMoves(d.board, ArcadeState.currentPlayer, lp);
+        } else {
+            d.selected = null;
+            d.validMoves = [];
+        }
         renderCheckers();
         updateCheckersHUD();
     }

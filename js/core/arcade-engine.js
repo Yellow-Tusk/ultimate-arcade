@@ -12,7 +12,7 @@ import { playSound, triggerVibe } from './audio.js';
 export function canArcadeHumanAct() {
     if (!ArcadeState.isActive || ArcadeState.isThinking) return false;
     if (ArcadeState.mode === 'spectator') return false;
-    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer !== 'X') return false;
+    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer !== (ArcadeState.mySymbol || 'X')) return false;
     if (ArcadeState.mode === 'online' && ArcadeState.currentGame !== 'game2048' && ArcadeState.currentPlayer !== ArcadeState.mySymbol) return false;
     return true;
 }
@@ -46,13 +46,32 @@ export function stopArcadeEngine() {
     if (tbc) tbc.style.display = 'none';
 }
 
+const RULE_OR_ERROR_TOAST_RE = /errore|non valid|obbligator|impossibile|senza doppi|fuori bordo|occupata|blocca|completa tutti|inserisci 5|non nel vocabolario|non ancora|esaurit|non hai|devi prima|non puoi|scadut|attendi|insufficient|nessuna cella|nessuna altra mossa|conflitto|overline|scegli tutti/i;
+
 export function showArcToast(msg) {
     const tb = document.getElementById('arc-toast-banner');
-    if (tb) {
+    if (!tb) return;
+    clearTimeout(ArcadeState.toastTimeout);
+
+    const text = String(msg || '').trim();
+    const isWarningIcon = (text.startsWith('⚠️') && !/l'ia ha/i.test(text)) || text.startsWith('🚨');
+    const shouldShow = text.length > 0 && (isWarningIcon || RULE_OR_ERROR_TOAST_RE.test(text));
+    if (!shouldShow) {
         tb.classList.add('hidden');
         tb.classList.remove('toast-pop');
+        return;
     }
-    clearTimeout(ArcadeState.toastTimeout);
+
+    tb.textContent = text;
+    tb.classList.remove('hidden', 'toast-pop');
+    void tb.offsetWidth;
+    tb.classList.add('toast-pop');
+    ArcadeState.toastTimeout = setTimeout(() => {
+        if (tb) {
+            tb.classList.add('hidden');
+            tb.classList.remove('toast-pop');
+        }
+    }, 2350);
 }
 
 export function triggerScreenShake() {
@@ -236,16 +255,17 @@ export function setArcTurnUI(text, colorClass) {
             const cp = ArcadeState.currentPlayer || 'X';
             const cls = (cp === 'O') ? 'player-o' : (cp === 'X' ? 'player-x' : (colorClass || 'player-x'));
             let msg = 'È il tuo turno';
+            const mySym = ArcadeState.mySymbol || 'X';
             if (ArcadeState.mode === 'local') {
                 msg = `È il turno di ${cp}`;
             } else if (ArcadeState.mode === 'online') {
-                msg = (cp === (ArcadeState.mySymbol || 'X')) ? 'È il tuo turno' : 'Turno avversario';
+                msg = (cp === mySym) ? 'È il tuo turno' : 'Turno avversario';
             } else if (ArcadeState.mode === 'spectator') {
                 msg = `Turno di ${cp}`;
             } else {
-                msg = (cp === 'X') ? 'È il tuo turno' : 'Turno avversario';
+                msg = (cp === mySym) ? 'È il tuo turno' : 'Turno avversario';
             }
-            const isBotTurn = ArcadeState.mode === 'pc' && cp !== 'X';
+            const isBotTurn = ArcadeState.mode === 'pc' && cp !== mySym;
             ind.textContent = msg;
             ind.className = `turn-banner-text ${cls}${isBotTurn ? ' is-thinking' : ''}`;
         }
@@ -372,7 +392,7 @@ export function finishArcadeGame(resultCode, headline, subtext, extraInfo = '') 
             appStats.onlineMatches = (appStats.onlineMatches || 0) + 1;
             st.onlinePlayed = (st.onlinePlayed || 0) + 1;
         }
-        const mySym = ArcadeState.mode === 'online' ? ArcadeState.mySymbol : 'X';
+        const mySym = (ArcadeState.mode === 'online' || ArcadeState.mode === 'pc') ? (ArcadeState.mySymbol || 'X') : 'X';
         const isWin = (resultCode === mySym || resultCode === 'WIN');
         if (g === 'game2048') {
             if ((ArcadeState.data.score || 0) > (st.bestScore || 0)) st.bestScore = ArcadeState.data.score;
@@ -398,7 +418,7 @@ export function finishArcadeGame(resultCode, headline, subtext, extraInfo = '') 
         }
     }
 
-    const mySym = ArcadeState.mode === 'online' ? ArcadeState.mySymbol : 'X';
+    const mySym = (ArcadeState.mode === 'online' || ArcadeState.mode === 'pc') ? (ArcadeState.mySymbol || 'X') : 'X';
     const celebrate = (resultCode === mySym || resultCode === 'WIN' || (ArcadeState.mode === 'local' && resultCode !== 'D'));
     if (celebrate && ArcadeState.mode !== 'spectator') {
         playSound('victory');

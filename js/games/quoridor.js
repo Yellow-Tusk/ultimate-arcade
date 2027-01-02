@@ -248,7 +248,7 @@ export function updateQuoridorHUD() {
     const pBtns = document.getElementById('arc-powerups-buttons');
     if (pBar && pBtns && ArcadeState.variants.powerups) {
         pBar.classList.remove('hidden');
-        const owner = ArcadeState.mode === 'pc' ? 'X' : cp;
+        const owner = ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : cp;
         const left = d.breakers?.[owner] ?? 0;
         const locked = !canArcadeHumanAct() || left <= 0;
         pBtns.innerHTML = `
@@ -498,7 +498,8 @@ export function executeQuoridorAction(act) {
     if (AppCallbacks.onArcadeAfterMove && AppCallbacks.onArcadeAfterMove(mover) === true) return;
     scheduleQuoridorTimer();
 
-    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O' && ArcadeState.isActive) {
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym && ArcadeState.isActive) {
         scheduleQuoridorAI();
     }
 }
@@ -527,26 +528,31 @@ export function renderQuoridor() {
     const dX = bfsQuoridorShortest(d.wallMap, bhSet, d.pos.X[0], d.pos.X[1], 0).dist;
     const dO = bfsQuoridorShortest(d.wallMap, bhSet, d.pos.O[0], d.pos.O[1], 8).dist;
 
-    // Indicatore compatto obiettivi + passi minimi
+    const flipped = ArcadeState.mySymbol === 'O';
+
+    // Indicatore compatto obiettivi + passi minimi (altezza fissa, zero spostamenti)
     const topStrip = document.createElement('div');
-    topStrip.className = 'w-full max-w-[440px] flex items-center justify-between text-[10px] font-extrabold uppercase px-1 mb-1';
-    topStrip.innerHTML = `
-        <span class="text-cyan-400">▲ Meta X (${dX < 99 ? dX + ' passi' : '—'})</span>
-        <span class="text-fuchsia-400">▼ Meta O (${dO < 99 ? dO + ' passi' : '—'})</span>
-    `;
+    topStrip.className = 'w-full max-w-[540px] h-[18px] shrink-0 flex items-center justify-between text-[10px] font-extrabold uppercase px-1 mb-1 whitespace-nowrap overflow-hidden';
+    topStrip.innerHTML = flipped
+        ? `<span class="text-fuchsia-400">▲ Meta O (${dO < 99 ? dO + ' passi' : '—'})</span>
+           <span class="text-cyan-400">▼ Meta X (${dX < 99 ? dX + ' passi' : '—'})</span>`
+        : `<span class="text-cyan-400">▲ Meta X (${dX < 99 ? dX + ' passi' : '—'})</span>
+           <span class="text-fuchsia-400">▼ Meta O (${dO < 99 ? dO + ' passi' : '—'})</span>`;
     wrap.appendChild(topStrip);
 
     const board = document.createElement('div');
     board.className = 'qr-board';
 
     // 1. Caselle 9×9 su tracce dispari (1, 3, 5, ..., 17)
-    for (let r = 0; r < N; r++) {
-        for (let c = 0; c < N; c++) {
+    for (let vr = 0; vr < N; vr++) {
+        for (let vc = 0; vc < N; vc++) {
+            const r = flipped ? (N - 1 - vr) : vr;
+            const c = flipped ? (N - 1 - vc) : vc;
             const cell = document.createElement('button');
             cell.type = 'button';
             cell.dataset.rc = `${r}-${c}`;
-            cell.style.gridRow = String(r * 2 + 1);
-            cell.style.gridColumn = String(c * 2 + 1);
+            cell.style.gridRow = String(vr * 2 + 1);
+            cell.style.gridColumn = String(vc * 2 + 1);
 
             const isGoalX = r === 0;
             const isGoalO = r === 8;
@@ -593,12 +599,14 @@ export function renderQuoridor() {
             if (isLast) wEl.dataset.lastWall = '1';
             wEl.className = `qr-wall qr-wall-${ori.toLowerCase()} qr-wall-owner-${owner.toLowerCase()}`
                 + (d.breakerMode && canAct ? ' qr-wall-breakable' : '');
+            const dwr = flipped ? (WN - 1 - wr) : wr;
+            const dwc = flipped ? (WN - 1 - wc) : wc;
             if (ori === 'H') {
-                wEl.style.gridRow = String(wr * 2 + 2);
-                wEl.style.gridColumn = `${wc * 2 + 1} / span 3`;
+                wEl.style.gridRow = String(dwr * 2 + 2);
+                wEl.style.gridColumn = `${dwc * 2 + 1} / span 3`;
             } else {
-                wEl.style.gridRow = `${wr * 2 + 1} / span 3`;
-                wEl.style.gridColumn = String(wc * 2 + 2);
+                wEl.style.gridRow = `${dwr * 2 + 1} / span 3`;
+                wEl.style.gridColumn = String(dwc * 2 + 2);
             }
             if (d.breakerMode && canAct) {
                 wEl.onclick = () => qrDestroyWallAt(wr, wc);
@@ -616,12 +624,14 @@ export function renderQuoridor() {
         gEl.className = `qr-wall qr-wall-${ghost.ori.toLowerCase()} `
             + (ghost.legal ? 'qr-wall-preview-ok' : 'qr-wall-preview-bad')
             + (ghost.isHint ? ' ua-hint-pulse' : '');
+        const dgwr = flipped ? (WN - 1 - ghost.wr) : ghost.wr;
+        const dgwc = flipped ? (WN - 1 - ghost.wc) : ghost.wc;
         if (ghost.ori === 'H') {
-            gEl.style.gridRow = String(ghost.wr * 2 + 2);
-            gEl.style.gridColumn = `${ghost.wc * 2 + 1} / span 3`;
+            gEl.style.gridRow = String(dgwr * 2 + 2);
+            gEl.style.gridColumn = `${dgwc * 2 + 1} / span 3`;
         } else {
-            gEl.style.gridRow = `${ghost.wr * 2 + 1} / span 3`;
-            gEl.style.gridColumn = String(ghost.wc * 2 + 2);
+            gEl.style.gridRow = `${dgwr * 2 + 1} / span 3`;
+            gEl.style.gridColumn = String(dgwc * 2 + 2);
         }
         board.appendChild(gEl);
     }
@@ -633,8 +643,10 @@ export function renderQuoridor() {
                 if (d.wallMap[wr][wc]) continue;
                 const node = document.createElement('button');
                 node.type = 'button';
-                node.style.gridRow = String(wr * 2 + 2);
-                node.style.gridColumn = String(wc * 2 + 2);
+                const dwr = flipped ? (WN - 1 - wr) : wr;
+                const dwc = flipped ? (WN - 1 - wc) : wc;
+                node.style.gridRow = String(dwr * 2 + 2);
+                node.style.gridColumn = String(dwc * 2 + 2);
                 const isPrev = d.previewWall && d.previewWall.wr === wr && d.previewWall.wc === wc;
                 node.className = 'qr-node-btn' + (isPrev ? ' qr-node-selected' : '');
                 node.setAttribute('aria-label', `Intersezione muro ${wr + 1}-${wc + 1}`);
@@ -665,7 +677,7 @@ export function renderQuoridor() {
         const hasWalls = d.wallsLeft[cp] > 0 && canAct;
         const canConfirm = !!(d.previewWall && d.previewWall.legal && hasWalls);
         const bar = document.createElement('div');
-        bar.className = 'w-full max-w-[440px] flex items-center gap-1.5';
+        bar.className = 'w-full max-w-[540px] h-[38px] shrink-0 flex items-center gap-1.5';
         bar.innerHTML = `
             <button type="button" onclick="qrSetWallOri('H')" ${!hasWalls ? 'disabled' : ''} class="px-2.5 py-2 rounded-xl border text-xs font-bold flex-1 transition-all active:scale-95 ${d.wallOri === 'H' ? 'bg-amber-500/20 border-amber-400 text-amber-300' : 'bg-black/20 opacity-75'}" style="${d.wallOri === 'H' ? '' : 'border-color: var(--border-color);'}">▬ Muro Orizz.</button>
             <button type="button" onclick="qrSetWallOri('V')" ${!hasWalls ? 'disabled' : ''} class="px-2.5 py-2 rounded-xl border text-xs font-bold flex-1 transition-all active:scale-95 ${d.wallOri === 'V' ? 'bg-amber-500/20 border-amber-400 text-amber-300' : 'bg-black/20 opacity-75'}" style="${d.wallOri === 'V' ? '' : 'border-color: var(--border-color);'}">▮ Muro Vert.</button>
@@ -812,12 +824,13 @@ export function computeQuoridorAIMove(forSym = 'O', forceHard = false) {
 export function scheduleQuoridorAI() {
     clearTimeout(ArcadeState.aiTimeout);
     ArcadeState.isThinking = true;
-    const wallsUsed = 10 - (ArcadeState.data?.wallsLeft?.O ?? 10);
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    const wallsUsed = 10 - (ArcadeState.data?.wallsLeft?.[aiSym] ?? 10);
     const delay = getBotThinkDelayMs(wallsUsed === 0 ? 'normal' : 'deep');
     ArcadeState.aiTimeout = setTimeout(() => {
         ArcadeState.isThinking = false;
-        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'quoridor' || ArcadeState.currentPlayer !== 'O') return;
-        const act = computeQuoridorAIMove('O', false);
+        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'quoridor' || ArcadeState.currentPlayer !== aiSym) return;
+        const act = computeQuoridorAIMove(aiSym, false);
         if (act) executeQuoridorAction(act);
     }, delay);
 }

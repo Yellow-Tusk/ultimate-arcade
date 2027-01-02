@@ -1055,7 +1055,6 @@ export function showStatsModal() {
     hideAllMenus();
 
     const setS = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-    const trisCampTotal = AppCallbacks.getTrisCampaignCount ? AppCallbacks.getTrisCampaignCount() : 30;
     const trisPuzTotal = AppCallbacks.getTrisPuzzleCount ? AppCallbacks.getTrisPuzzleCount() : 10;
 
     const eloRow = document.getElementById('stat-elo-row');
@@ -1178,7 +1177,7 @@ export function showStatsModal() {
         if (modesRow) modesRow.classList.add('hidden');
     }
 
-    setS('stats-all-games-title', `Tutti i ${ALL_GAME_IDS.length} Giochi (Vinte • ELO • Storia)`);
+    setS('stats-all-games-title', `Tutti i ${ALL_GAME_IDS.length} Giochi (Vinte • ELO)`);
     const allListEl = document.getElementById('stats-all-games-list');
     if (allListEl && origin === 'hub') {
         allListEl.replaceChildren();
@@ -1189,7 +1188,7 @@ export function showStatsModal() {
             let label = meta.title || meta.short || gId;
             let val = '';
             if (gId === 'tris') {
-                val = `${appStats.results.wins || 0} • ${fmtElo('tris')} • ${appStats.campaignProgress || 0}/${trisCampTotal}`;
+                val = `${appStats.results.wins || 0} • ${fmtElo('tris')}`;
             } else if (gId === 'game2048') {
                 const st = appStats.arcade.game2048 || {};
                 label = meta.short || meta.title;
@@ -1205,8 +1204,7 @@ export function showStatsModal() {
             } else {
                 const st = appStats.arcade[gId] || {};
                 label = meta.short || meta.title;
-                const storyTot = meta.storyLevels ? meta.storyLevels.length : 6;
-                val = `${st.wins || 0} • ${fmtElo(gId)} • ${st.storyProgress || 0}/${storyTot}`;
+                val = `${st.wins || 0} • ${fmtElo(gId)}`;
             }
             const row = document.createElement('div');
             row.className = 'flex items-center justify-between gap-2 py-0.5 border-b last:border-b-0';

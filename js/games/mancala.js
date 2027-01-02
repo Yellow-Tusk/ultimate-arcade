@@ -90,43 +90,50 @@ export function renderMancala() {
     const board = document.createElement('div');
     board.className = 'mancala-board-v';
 
-    // Store X in alto (span 2 colonne)
-    const storeX = document.createElement('div');
-    storeX.dataset.pit = String(X_STORE);
-    storeX.className = `mancala-store-v mancala-store-x${d.lastPit === X_STORE ? ' mancala-last' : ''}${d.hopPit === X_STORE ? ' mancala-hop' : ''}`;
-    storeX.innerHTML = `<span class="mancala-store-lbl player-x">MANCALA X</span>${renderSeedsVisual(d.pits[X_STORE], true)}`;
-    board.appendChild(storeX);
+    // Prospettiva dinamica: il tuo Mancala è sempre in basso (X in basso di default, O in basso se sei O)!
+    // Il giro resta sempre antiorario e le buche opposte restano perfettamente allineate (i <-> 12 - i).
+    const myBottomIsO = ArcadeState.mySymbol === 'O';
+    const topStoreIdx = myBottomIsO ? X_STORE : O_STORE;
+    const botStoreIdx = myBottomIsO ? O_STORE : X_STORE;
+    const topSym = myBottomIsO ? 'X' : 'O';
+    const botSym = myBottomIsO ? 'O' : 'X';
 
-    // 6 righe centrali (giro antiorario): Sinistra = O (7..12, alto->basso), Destra = X (5..0, alto->basso)
+    const storeTop = document.createElement('div');
+    storeTop.dataset.pit = String(topStoreIdx);
+    storeTop.className = `mancala-store-v mancala-store-${topSym.toLowerCase()}${d.lastPit === topStoreIdx ? ' mancala-last' : ''}${d.hopPit === topStoreIdx ? ' mancala-hop' : ''}`;
+    storeTop.innerHTML = `<span class="mancala-store-lbl player-${topSym.toLowerCase()}">MANCALA ${topSym}</span>${renderSeedsVisual(d.pits[topStoreIdx], true)}`;
+    board.appendChild(storeTop);
+
     for (let row = 0; row < 6; row++) {
-        const oIdx = 7 + row;
-        const xIdx = 5 - row;
+        const leftIdx = myBottomIsO ? (7 + row) : row;
+        const leftSym = myBottomIsO ? 'O' : 'X';
+        const rightIdx = myBottomIsO ? (5 - row) : (12 - row);
+        const rightSym = myBottomIsO ? 'X' : 'O';
 
-        const oClickable = canAct && cp === 'O' && d.pits[oIdx] > 0;
-        const oPit = document.createElement('button');
-        oPit.type = 'button';
-        oPit.dataset.pit = String(oIdx);
-        oPit.className = `mancala-pit-v mancala-pit-o${oClickable ? ' mancala-playable' : ''}${d.lastPit === oIdx ? ' mancala-last' : ''}${d.hopPit === oIdx ? ' mancala-hop' : ''}`;
-        oPit.innerHTML = renderSeedsVisual(d.pits[oIdx]);
-        if (oClickable) oPit.onclick = () => handleMancalaClick(oIdx);
-        board.appendChild(oPit);
+        const leftClickable = canAct && cp === leftSym && d.pits[leftIdx] > 0;
+        const leftPit = document.createElement('button');
+        leftPit.type = 'button';
+        leftPit.dataset.pit = String(leftIdx);
+        leftPit.className = `mancala-pit-v mancala-pit-${leftSym.toLowerCase()}${leftClickable ? ' mancala-playable' : ''}${d.lastPit === leftIdx ? ' mancala-last' : ''}${d.hopPit === leftIdx ? ' mancala-hop' : ''}`;
+        leftPit.innerHTML = renderSeedsVisual(d.pits[leftIdx]);
+        if (leftClickable) leftPit.onclick = () => handleMancalaClick(leftIdx);
+        board.appendChild(leftPit);
 
-        const xClickable = canAct && cp === 'X' && d.pits[xIdx] > 0;
-        const xPit = document.createElement('button');
-        xPit.type = 'button';
-        xPit.dataset.pit = String(xIdx);
-        xPit.className = `mancala-pit-v mancala-pit-x${xClickable ? ' mancala-playable' : ''}${d.lastPit === xIdx ? ' mancala-last' : ''}${d.hopPit === xIdx ? ' mancala-hop' : ''}`;
-        xPit.innerHTML = renderSeedsVisual(d.pits[xIdx]);
-        if (xClickable) xPit.onclick = () => handleMancalaClick(xIdx);
-        board.appendChild(xPit);
+        const rightClickable = canAct && cp === rightSym && d.pits[rightIdx] > 0;
+        const rightPit = document.createElement('button');
+        rightPit.type = 'button';
+        rightPit.dataset.pit = String(rightIdx);
+        rightPit.className = `mancala-pit-v mancala-pit-${rightSym.toLowerCase()}${rightClickable ? ' mancala-playable' : ''}${d.lastPit === rightIdx ? ' mancala-last' : ''}${d.hopPit === rightIdx ? ' mancala-hop' : ''}`;
+        rightPit.innerHTML = renderSeedsVisual(d.pits[rightIdx]);
+        if (rightClickable) rightPit.onclick = () => handleMancalaClick(rightIdx);
+        board.appendChild(rightPit);
     }
 
-    // Store O in basso (span 2 colonne)
-    const storeO = document.createElement('div');
-    storeO.dataset.pit = String(O_STORE);
-    storeO.className = `mancala-store-v mancala-store-o${d.lastPit === O_STORE ? ' mancala-last' : ''}${d.hopPit === O_STORE ? ' mancala-hop' : ''}`;
-    storeO.innerHTML = `<span class="mancala-store-lbl player-o">MANCALA O</span>${renderSeedsVisual(d.pits[O_STORE], true)}`;
-    board.appendChild(storeO);
+    const storeBot = document.createElement('div');
+    storeBot.dataset.pit = String(botStoreIdx);
+    storeBot.className = `mancala-store-v mancala-store-${botSym.toLowerCase()}${d.lastPit === botStoreIdx ? ' mancala-last' : ''}${d.hopPit === botStoreIdx ? ' mancala-hop' : ''}`;
+    storeBot.innerHTML = `<span class="mancala-store-lbl player-${botSym.toLowerCase()}">MANCALA ${botSym}</span>${renderSeedsVisual(d.pits[botStoreIdx], true)}`;
+    board.appendChild(storeBot);
 
     wrap.appendChild(board);
 

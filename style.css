@@ -7360,3 +7360,117 @@ button, a, [role="button"], [onclick], .sub-cell, .mode-dot, .hub-card {
         inset 0 -2px 2px rgba(0, 0, 0, 0.38),
         0 1px 2px rgba(0, 0, 0, 0.32);
 }
+
+/* --------------------- MODALITA' FULL-BLEED: TABELLONI MAXI SULLO SFONDO --------------------- */
+body:has(#game-ui:not([style*="none"]), #arcade-ui:not([style*="none"])) {
+    padding-left: 2px !important;
+    padding-right: 2px !important;
+    padding-bottom: max(4px, env(safe-area-inset-bottom, 0px)) !important;
+}
+#app-topbar:not(.hidden),
+#game-ui,
+#arcade-ui {
+    max-width: min(100vw, 680px) !important;
+    width: 100% !important;
+    padding-left: 2px;
+    padding-right: 2px;
+}
+#arc-board-wrapper,
+#board-container {
+    width: 100%;
+}
+:root {
+    --sq-board:    min(calc(100vw - 4px), 560px, max(310px, calc(100svh - 12.2rem))) !important;
+    --c4-w:        min(calc(100vw - 4px), 560px, max(310px, calc((100svh - 13.5rem) * 7 / 6))) !important;
+    --bs-board:    min(calc(100vw - 4px), 530px, max(300px, calc(100svh - 15.2rem))) !important;
+    --g2048-board: min(calc(100vw - 4px), 520px, max(300px, calc(100svh - 15.2rem))) !important;
+    --mem24-w:     min(calc(100vw - 4px), 560px, max(310px, calc((100svh - 13.2rem) * 6 / 4))) !important;
+    --qrto-board:  min(calc(100vw - 6px), 410px, max(260px, calc(100svh - 18.5rem))) !important;
+    --dots-board:  min(calc(100vw - 4px), 540px, max(310px, calc(100svh - 12.8rem))) !important;
+    --qr-board:    min(calc(100vw - 4px), 540px, max(310px, calc(100svh - 14.5rem))) !important;
+    --chs-board:   min(calc(100vw - 4px), 540px, max(310px, calc(100svh - 13.5rem))) !important;
+    --sdk-board:   min(calc(100vw - 4px), 530px, max(310px, calc(100svh - 14.2rem))) !important;
+    --kls-board:   min(calc(100vw - 4px), 530px, max(310px, calc(100svh - 14.2rem))) !important;
+    --crn-board:   min(calc(100vw - 4px), 540px, max(315px, calc(100svh - 12rem))) !important;
+}
+.hex-svg-board {
+    width: min(calc(100vw - 2px), 520px) !important;
+    max-height: calc(100svh - 10.2rem) !important;
+}
+.dom-table-2d {
+    height: clamp(295px, 52dvh, 430px) !important;
+    border-radius: 1rem !important;
+}
+
+/* --------------------- ZERO LAYOUT SHIFT: TABELLONI SEMPRE FISSI --------------------- */
+#app-topbar {
+    min-height: 2.35rem !important;
+    height: 2.35rem !important;
+    flex-shrink: 0 !important;
+}
+#arc-turn-box,
+#tris-turn-box {
+    min-height: 1.65rem !important;
+    height: 1.65rem !important;
+    flex-shrink: 0 !important;
+    overflow: hidden;
+}
+.arc-pills-strip {
+    flex-wrap: nowrap !important;
+    height: 1.95rem !important;
+    min-height: 1.95rem !important;
+    max-height: 1.95rem !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none;
+    align-items: center !important;
+}
+.arc-pills-strip::-webkit-scrollbar {
+    display: none;
+}
+#board-container,
+#arc-board-wrapper {
+    margin-inline: auto !important;
+    margin-top: 0.25rem !important;
+    margin-bottom: auto !important;
+}
+.chs-shell {
+    max-width: min(560px, 100%) !important;
+}
+.chs-log-bar {
+    height: 24px !important;
+    min-height: 24px !important;
+    max-height: 24px !important;
+    flex-shrink: 0 !important;
+}
+.chs-player-bar {
+    height: 30px !important;
+    min-height: 30px !important;
+    max-height: 30px !important;
+    flex-shrink: 0 !important;
+}
+#arc-controls-footer {
+    flex-shrink: 0 !important;
+}
+
+/* Avvisi regola/errore flottanti (zero spostamenti della plancia!) */
+#arc-toast-banner:not(.hidden) {
+    position: fixed !important;
+    top: calc(env(safe-area-inset-top, 0px) + 4.35rem) !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    z-index: 85 !important;
+    max-width: min(92vw, 380px) !important;
+    padding: 0.45rem 0.9rem !important;
+    border-radius: 999px !important;
+    background: rgba(15, 23, 42, 0.94) !important;
+    border: 1.5px solid rgba(251, 191, 36, 0.65) !important;
+    color: #fef3c7 !important;
+    font-size: 0.74rem !important;
+    font-weight: 800 !important;
+    line-height: 1.25 !important;
+    text-align: center !important;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.58) !important;
+    pointer-events: none !important;
+    backdrop-filter: blur(8px) !important;
+}

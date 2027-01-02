@@ -197,6 +197,7 @@ export function startLocalGame() {
         ArcadeState.mode = 'local';
         ArcadeState.subMode = 'normal';
         ArcadeState.mySymbol = 'X';
+        ArcadeState.pcStartsFirst = false;
         ArcadeState.variants = vars;
         ArcadeState.memSize = memSize;
         ArcadeState.blitzBonusSec = 0;
@@ -222,10 +223,13 @@ export function startPcGame() {
         const diffEl = document.querySelector('input[name="pc-diff"]:checked');
         const starterEl = document.querySelector('input[name="pc-player"]:checked');
         const isPureSolo = !!GAME_CATALOG[g]?.isPureSolo;
+        const wantsO = !isPureSolo && !!(starterEl && starterEl.value === 'O');
+        const isFlipGame = g === 'chess' || g === 'checkers' || g === 'quoridor';
         ArcadeState.mode = isPureSolo ? 'solo' : 'pc';
         ArcadeState.subMode = 'normal';
         ArcadeState.diff = diffEl ? diffEl.value : 'hard';
-        ArcadeState.mySymbol = 'X';
+        ArcadeState.mySymbol = (isFlipGame && wantsO) ? 'O' : 'X';
+        ArcadeState.pcStartsFirst = wantsO;
         ArcadeState.variants = vars;
         ArcadeState.memSize = memSize;
         ArcadeState.blitzBonusSec = 0;
@@ -238,10 +242,26 @@ export function startPcGame() {
             ArcadeState.data.pcTargetScore = targets[ArcadeState.diff] || 1800;
             update2048HUDExtra();
             showArcToast(`🎯 Obiettivo (${ArcadeState.diff.toUpperCase()}): supera ${ArcadeState.data.pcTargetScore} punti!`);
-        } else if (!isPureSolo && starterEl && starterEl.value === 'O' && g !== 'battleship' && g !== 'domino' && g !== 'backgammon') {
-            triggerArcadeAIOpeningMove();
+        } else {
+            applyPcOpeningTurn(g);
         }
     });
+}
+
+function applyPcOpeningTurn(g) {
+    if (ArcadeState.mode !== 'pc' || !ArcadeState.pcStartsFirst) return;
+    const isFlipGame = g === 'chess' || g === 'checkers' || g === 'quoridor';
+    if (isFlipGame) {
+        ArcadeState.mySymbol = 'O';
+        ArcadeState.currentPlayer = 'X';
+        const engine = getGame(g);
+        if (engine && engine.updateHUD) engine.updateHUD();
+        if (engine && engine.render) engine.render();
+        if (engine && engine.scheduleAI) engine.scheduleAI();
+        else if (engine && engine.aiOpeningMove) engine.aiOpeningMove();
+    } else if (g !== 'battleship' && g !== 'domino' && g !== 'backgammon' && g !== 'game2048' && g !== 'mancala' && g !== 'yahtzee') {
+        triggerArcadeAIOpeningMove();
+    }
 }
 
 export function triggerArcadeAIOpeningMove() {
@@ -309,6 +329,13 @@ export function handleGlobalRestart() {
             if (ArcadeState.subMode === 'campaign' && ArcadeState.storyLevelIdx >= 0) startArcadeStoryLevel(ArcadeState.storyLevelIdx);
             else {
                 startArcadeGame(g);
+                if (ArcadeState.mode === 'pc' && g === 'game2048') {
+                    const targets = { easy: 600, medium: 1800, hard: 4000, extreme: 7000 };
+                    ArcadeState.data.pcTargetScore = targets[ArcadeState.diff] || 1800;
+                    update2048HUDExtra();
+                } else {
+                    applyPcOpeningTurn(g);
+                }
             }
         }
     });
@@ -339,6 +366,7 @@ export function autoSaveCurrentArcadeGame() {
         subMode: ArcadeState.subMode,
         diff: ArcadeState.diff,
         mySymbol: ArcadeState.mySymbol,
+        pcStartsFirst: !!ArcadeState.pcStartsFirst,
         currentPlayer: ArcadeState.currentPlayer,
         variants: ArcadeState.variants,
         memSize: ArcadeState.memSize,
@@ -383,6 +411,7 @@ export function resumeSavedGame() {
         ArcadeState.subMode = saved.subMode || 'normal';
         ArcadeState.diff = saved.diff || 'medium';
         ArcadeState.mySymbol = saved.mySymbol || 'X';
+        ArcadeState.pcStartsFirst = !!saved.pcStartsFirst;
         ArcadeState.variants = saved.variants || {};
         ArcadeState.memSize = saved.memSize || 16;
         ArcadeState.storyLevelIdx = saved.storyLevelIdx ?? -1;
@@ -835,7 +864,7 @@ export function onArcadeAfterMove(mover) {
 export function onArcadeFinishModal(resultCode, actionsBox, quoteBox) {
     const g = ArcadeState.currentGame;
     const meta = GAME_CATALOG[g];
-    const mySym = ArcadeState.mode === 'online' ? ArcadeState.mySymbol : 'X';
+    const mySym = (ArcadeState.mode === 'online' || ArcadeState.mode === 'pc') ? (ArcadeState.mySymbol || 'X') : 'X';
     const playerWon = (resultCode === mySym || resultCode === 'WIN');
 
     if (ArcadeState.subMode === 'campaign' && ArcadeState.storyLevelIdx >= 0 && meta && meta.storyLevels) {

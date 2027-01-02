@@ -1,7 +1,6 @@
 // =========================================================================
 // ULTIMATE ARCADE — CORE STATE, REGISTRY, RANKS, ACHIEVEMENTS & AUTO-SAVE
 // =========================================================================
-import { ARCADE_STORIES } from './arcade-stories.js';
 
 export const APP_ID = 'ultimate-tris-ita';
 
@@ -662,13 +661,6 @@ export const GAME_CATALOG = {
         desc: 'Incastra i tetramini neon su griglia 10×20 con Ghost Piece, 7-Bag, Hard Drop e livelli di velocità!'
     }
 };
-
-for (const [id, story] of Object.entries(ARCADE_STORIES)) {
-    if (GAME_CATALOG[id]) {
-        GAME_CATALOG[id].storyChapters = story.chapters;
-        GAME_CATALOG[id].storyLevels = story.levels;
-    }
-}
 
 export const ARCADE_META = {
     connect4: {
