@@ -1,16 +1,11 @@
 # Ultimate Arcade
 
-Collezione di giochi strategici e arcade in stile neon con supporto locale, IA, campagna e multiplayer online Firebase.
+Collezione di giochi strategici e arcade in stile neon con supporto locale, IA e multiplayer online Firebase.
 
-## Download dell'App (GitHub Releases)
+## Download dell'App
 
-Le build pronte per tutti i dispositivi vengono generate automaticamente da GitHub Actions nella sezione **Releases**:
-
-- **Android**: scarica `Ultimate-Arcade-Android.apk` e aprilo sul telefono (abilitando *"Installa app sconosciute"* se richiesto).
-- **Windows**: scarica il file `.exe` (installer o portatile).
-- **macOS**: scarica il file `.dmg` (Apple Silicon & Intel).
-- **Linux**: scarica il file `.AppImage` (`chmod +x` e avvia).
-- **iOS / iPadOS**: scarica `Ultimate-Arcade-iOS-Unsigned.ipa` e installalo tramite **AltStore**, **SideStore** o **Sideloadly** (oppure apri la Web App in Safari → *Condividi* → *Aggiungi a schermata Home*).
+- **Android (GitHub Releases)**: scarica `Ultimate-Arcade-Android.apk` dalla sezione **Releases** e aprilo sul telefono (abilitando *"Installa app sconosciute"* se richiesto).
+- **iOS / iPadOS / Desktop (Web App PWA)**: apri `https://ultimate-tris-ita.web.app` nel browser (su iPhone/iPad usa **Safari** → *Condividi* → *Aggiungi a schermata Home*).
 
 ## Sviluppo locale
 
@@ -21,20 +16,16 @@ npm install
 # Prepara il bundle web in www/
 npm run build:web
 
-# Avvia l'app desktop in locale con Electron
-npm run electron:dev
-
-# Genera/sincronizza i progetti nativi Capacitor
+# Genera/sincronizza il progetto nativo Android Capacitor
 npx cap add android
-npx cap add ios
 npm run cap:sync
 ```
 
 ## Come pubblicare una nuova Release su GitHub
 
-1. Fai commit delle modifiche e crea un tag versione (es. `v1.30`):
+1. Fai commit delle modifiche e crea un tag versione (es. `v1.86`):
    ```bash
-   git tag v1.30
+   git tag v1.86
    git push origin main --tags
    ```
-2. GitHub Actions compilerà automaticamente APK Android, installer Windows/macOS/Linux e IPA iOS, pubblicandoli nella pagina **Releases** del repository.
+2. GitHub Actions compilerà automaticamente `Ultimate-Arcade-Android.apk` e lo pubblicherà nella pagina **Releases** del repository.

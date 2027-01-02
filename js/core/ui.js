@@ -1328,10 +1328,10 @@ export async function shareAppLink(target = 'ios') {
         ? 'https://github.com/Yellow-Tusk/ultimate-arcade/releases/latest'
         : 'https://ultimate-tris-ita.web.app';
     const title = isGitHub
-        ? 'ULTIMATE ARCADE — Download App (Android / PC)'
+        ? 'ULTIMATE ARCADE — Download App (Android)'
         : 'ULTIMATE ARCADE — Web App (iOS / Browser)';
     const text = isGitHub
-        ? 'Scarica Ultimate Arcade per Android (.apk), Windows, macOS o Linux da GitHub:'
+        ? "Scarica l'APK di Ultimate Arcade per Android da GitHub:"
         : 'Gioca a Ultimate Arcade su iPhone/iPad (apri in Safari → Aggiungi a schermata Home):';
 
     playSound('pop');

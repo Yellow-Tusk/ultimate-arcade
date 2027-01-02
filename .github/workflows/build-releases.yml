@@ -1,4 +1,4 @@
-name: Build Ultimate Arcade Apps
+name: Build Ultimate Arcade Android APK
 
 on:
   push:
@@ -75,102 +75,17 @@ jobs:
           name: Ultimate-Arcade-Android
           path: release-assets/Ultimate-Arcade-Android.apk
 
-  build-desktop:
-    name: Build Desktop (${{ matrix.os }})
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: 'npm'
-
-      - name: Install dependencies & build web
-        run: |
-          npm ci
-          npm run build:web
-
-      - name: Build Electron installer
-        run: npx electron-builder --publish never
-
-      - name: Upload Desktop artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: Ultimate-Arcade-Desktop-${{ matrix.os }}
-          path: |
-            dist-electron/*.exe
-            dist-electron/*.dmg
-            dist-electron/*.AppImage
-            dist-electron/*.yml
-            dist-electron/*.blockmap
-
-  build-ios:
-    name: Build iOS Unsigned IPA
-    runs-on: macos-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: 'npm'
-
-      - name: Install dependencies & build web
-        run: |
-          npm ci
-          npm run build:web
-
-      - name: Generate Capacitor iOS project
-        run: |
-          npx cap add ios
-          npx capacitor-assets generate --ios --iconBackgroundColor '#0f172a' --splashBackgroundColor '#0f172a'
-          npx cap sync ios
-
-      - name: Build unsigned iOS app bundle
-        run: |
-          xcodebuild \
-            -project ios/App/App.xcodeproj \
-            -scheme App \
-            -configuration Release \
-            -sdk iphoneos \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            CONFIGURATION_BUILD_DIR="$(pwd)/ios-build"
-
-      - name: Package Unsigned IPA
-        run: |
-          mkdir -p Payload release-assets
-          cp -R ios-build/App.app Payload/App.app
-          zip -qry release-assets/Ultimate-Arcade-iOS-Unsigned.ipa Payload
-
-      - name: Upload iOS IPA artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Ultimate-Arcade-iOS
-          path: release-assets/Ultimate-Arcade-iOS-Unsigned.ipa
-
   publish-release:
     name: Publish GitHub Release
-    needs: [build-android, build-desktop, build-ios]
-    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build-android.result == 'success'
+    needs: [build-android]
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - name: Download all artifacts
+      - name: Download Android APK artifact
         uses: actions/download-artifact@v4
         with:
+          name: Ultimate-Arcade-Android
           path: all-artifacts
-          merge-multiple: true
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

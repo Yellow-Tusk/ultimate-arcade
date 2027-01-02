@@ -24,7 +24,7 @@
     <script src="js/vendor/confetti.min.js" defer></script>
     <script src="js/vendor/lucide.min.js" defer></script>
     
-    <link rel="stylesheet" href="style.css?v=1.85">
+    <link rel="stylesheet" href="style.css?v=1.86">
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start p-2 sm:p-4 relative console-bg">
 
@@ -548,8 +548,8 @@
                 <span class="flex items-center gap-1.5 mb-2 text-xs font-bold uppercase opacity-70"><i data-lucide="share-2" class="w-3.5 h-3.5 text-cyan-400"></i> Condividi l'App</span>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" onclick="shareAppLink('github')" class="p-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-left flex flex-col gap-0.5 active:scale-95 transition-transform">
-                        <span class="text-xs font-extrabold flex items-center gap-1.5"><i data-lucide="smartphone" class="w-3.5 h-3.5 shrink-0"></i> Android / PC</span>
-                        <span class="text-[10px] opacity-75">Link GitHub (APK / EXE)</span>
+                        <span class="text-xs font-extrabold flex items-center gap-1.5"><i data-lucide="smartphone" class="w-3.5 h-3.5 shrink-0"></i> Android</span>
+                        <span class="text-[10px] opacity-75">Link GitHub (APK)</span>
                     </button>
                     <button type="button" onclick="shareAppLink('ios')" class="p-2.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 text-cyan-300 text-left flex flex-col gap-0.5 active:scale-95 transition-transform">
                         <span class="text-xs font-extrabold flex items-center gap-1.5"><i data-lucide="globe" class="w-3.5 h-3.5 shrink-0"></i> iOS / Web App</span>
@@ -559,7 +559,7 @@
                 <p id="share-app-copied-msg" class="hidden text-[10px] text-emerald-400 font-bold mt-1.5">✓ Link copiato negli appunti!</p>
             </div>
             <div class="mb-4 pt-3 border-t flex items-center justify-between gap-2" style="border-color: var(--border-color);">
-                <span class="text-[11px] opacity-75">Versione <strong id="app-version-label" class="font-mono text-cyan-400">v1.85</strong></span>
+                <span class="text-[11px] opacity-75">Versione <strong id="app-version-label" class="font-mono text-cyan-400">v1.86</strong></span>
                 <button type="button" id="btn-check-update" onclick="checkForAppUpdates(true)" class="px-3 py-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-cyan-400 text-[11px] font-bold flex items-center gap-1.5 active:scale-95 whitespace-nowrap">
                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5 shrink-0"></i> Controlla aggiornamenti
                 </button>
@@ -699,6 +699,6 @@
     </div>
 
     <!-- Entry Point Modulare ES Modules -->
-    <script type="module" src="js/main.js?v=1.85"></script>
+    <script type="module" src="js/main.js?v=1.86"></script>
 </body>
 </html>
