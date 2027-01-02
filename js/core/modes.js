@@ -177,7 +177,7 @@ export function showPcMenu() {
     onPcDiffSliderInput(idx);
 
     const pBox = document.getElementById('pc-player-box');
-    if (pBox) pBox.classList.toggle('hidden', isPureSolo || g === 'game2048' || g === 'battleship');
+    if (pBox) pBox.classList.toggle('hidden', isPureSolo || g === 'game2048' || g === 'battleship' || g === 'blackjack');
     hideAllMenus();
     const pm = document.getElementById('pc-menu');
     if (pm) pm.classList.remove('hidden');
@@ -223,12 +223,12 @@ export function startPcGame() {
         const diffEl = document.querySelector('input[name="pc-diff"]:checked');
         const starterEl = document.querySelector('input[name="pc-player"]:checked');
         const isPureSolo = !!GAME_CATALOG[g]?.isPureSolo;
-        const wantsO = !isPureSolo && !!(starterEl && starterEl.value === 'O');
-        const isFlipGame = g === 'chess' || g === 'checkers' || g === 'quoridor';
+        const noStarterChoice = isPureSolo || g === 'game2048' || g === 'battleship' || g === 'blackjack';
+        const wantsO = !noStarterChoice && !!(starterEl && starterEl.value === 'O');
         ArcadeState.mode = isPureSolo ? 'solo' : 'pc';
         ArcadeState.subMode = 'normal';
         ArcadeState.diff = diffEl ? diffEl.value : 'hard';
-        ArcadeState.mySymbol = (isFlipGame && wantsO) ? 'O' : 'X';
+        ArcadeState.mySymbol = wantsO ? 'O' : 'X';
         ArcadeState.pcStartsFirst = wantsO;
         ArcadeState.variants = vars;
         ArcadeState.memSize = memSize;
@@ -250,18 +250,14 @@ export function startPcGame() {
 
 function applyPcOpeningTurn(g) {
     if (ArcadeState.mode !== 'pc' || !ArcadeState.pcStartsFirst) return;
-    const isFlipGame = g === 'chess' || g === 'checkers' || g === 'quoridor';
-    if (isFlipGame) {
-        ArcadeState.mySymbol = 'O';
-        ArcadeState.currentPlayer = 'X';
-        const engine = getGame(g);
-        if (engine && engine.updateHUD) engine.updateHUD();
-        if (engine && engine.render) engine.render();
-        if (engine && engine.scheduleAI) engine.scheduleAI();
-        else if (engine && engine.aiOpeningMove) engine.aiOpeningMove();
-    } else if (g !== 'battleship' && g !== 'domino' && g !== 'backgammon' && g !== 'game2048' && g !== 'mancala' && g !== 'yahtzee') {
-        triggerArcadeAIOpeningMove();
-    }
+    if (g === 'battleship' || g === 'blackjack' || g === 'game2048') return;
+    ArcadeState.mySymbol = 'O';
+    ArcadeState.currentPlayer = 'X';
+    const engine = getGame(g);
+    if (engine && engine.updateHUD) engine.updateHUD();
+    if (engine && engine.render) engine.render();
+    if (engine && engine.aiOpeningMove) engine.aiOpeningMove();
+    else if (engine && engine.scheduleAI) engine.scheduleAI();
 }
 
 export function triggerArcadeAIOpeningMove() {

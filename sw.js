@@ -1,10 +1,10 @@
-const CACHE_NAME = 'ultimate-arcade-v1.79';
+const CACHE_NAME = 'ultimate-arcade-v1.84';
 
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './style.css?v=1.79',
-  './js/main.js?v=1.79',
+  './style.css?v=1.84',
+  './js/main.js?v=1.84',
   './js/vendor/confetti.min.js',
   './js/vendor/lucide.min.js',
   './manifest.json?v=29',
@@ -24,6 +24,7 @@ const ASSETS_TO_CACHE = [
   './js/games/briscola.js',
   './js/games/checkers.js',
   './js/games/chess.js',
+  './js/games/clon.js',
   './js/games/connect4.js',
   './js/games/crown.js',
   './js/games/domino.js',
@@ -36,6 +37,8 @@ const ASSETS_TO_CACHE = [
   './js/games/mastermind.js',
   './js/games/matrixkiller.js',
   './js/games/memory.js',
+  './js/games/mill.js',
+  './js/games/mines.js',
   './js/games/othello.js',
   './js/games/quarto.js',
   './js/games/quoridor.js',
@@ -43,6 +46,7 @@ const ASSETS_TO_CACHE = [
   './js/games/spark.js',
   './js/games/sudoku.js',
   './js/games/tetrix.js',
+  './js/games/trio.js',
   './js/games/tris.js',
   './js/games/uno.js',
   './js/games/viper.js',

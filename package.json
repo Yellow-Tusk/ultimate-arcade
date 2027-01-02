@@ -1,6 +1,6 @@
 {
   "name": "ultimate-arcade",
-  "version": "1.79.0",
+  "version": "1.84.0",
   "type": "module",
   "description": "Ultimate Arcade - Collezione di giochi strategici e arcade in stile neon",
   "main": "electron/main.js",

@@ -256,7 +256,8 @@ function flipMemoryCard(idx) {
 
             if (AppCallbacks.onArcadeAfterMove && AppCallbacks.onArcadeAfterMove(mover) === true) return;
             memStartTimer();
-            if (ArcadeState.mode === 'pc' && mover === 'O') {
+            const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+            if (ArcadeState.mode === 'pc' && mover === aiSym) {
                 ArcadeState.isThinking = true;
                 ArcadeState.aiTimeout = setTimeout(runMemoryAITurn, 840);
             }
@@ -289,7 +290,8 @@ function flipMemoryCard(idx) {
             updateMemoryHUD();
             if (AppCallbacks.onArcadeAfterMove && AppCallbacks.onArcadeAfterMove(mover) === true) return;
             memStartTimer();
-            if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O') {
+            const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+            if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym) {
                 ArcadeState.isThinking = true;
                 ArcadeState.aiTimeout = setTimeout(runMemoryAITurn, 860);
             }
@@ -298,7 +300,8 @@ function flipMemoryCard(idx) {
 }
 
 export function runMemoryAITurn() {
-    if (!ArcadeState.isActive || ArcadeState.currentPlayer !== 'O') return;
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    if (!ArcadeState.isActive || ArcadeState.currentPlayer !== aiSym) return;
     const d = ArcadeState.data;
     const avail = d.deck.map((c, idx) => (!c.matchedBy && !c.flipped) ? idx : -1).filter(i => i !== -1);
     if (avail.length < 2) { ArcadeState.isThinking = false; return; }
@@ -333,7 +336,8 @@ export function runMemoryAITurn() {
     ArcadeState.isThinking = false;
     flipMemoryCard(pick1);
     ArcadeState.aiTimeout = setTimeout(() => {
-        if (!ArcadeState.isActive || ArcadeState.currentPlayer !== 'O') return;
+        const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+        if (!ArcadeState.isActive || ArcadeState.currentPlayer !== aiSym) return;
         flipMemoryCard(pick2);
     }, 780);
 }

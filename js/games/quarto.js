@@ -411,7 +411,8 @@ function executeQuartoPlace(r, c) {
         const sub = inv
             ? `${mover} ha completato Quarto (${win.traitLabel}) in modalità Inversa!`
             : `QUARTO! ${mover} allinea 4 pezzi (${win.traitLabel})!`;
-        finishArcadeGame(winner, `${winner} VINCE!`, sub, `Vittorie Quarto!: ${(appStats.arcade.quarto?.wins || 0) + (winner === 'X' ? 1 : 0)}`);
+        const mySym = ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : 'X';
+        finishArcadeGame(winner, `${winner} VINCE!`, sub, `Vittorie Quarto!: ${(appStats.arcade.quarto?.wins || 0) + (winner === mySym ? 1 : 0)}`);
         return true;
     }
 
@@ -460,7 +461,8 @@ function executeQuartoPick(pieceId) {
 
     scheduleQuartoTimer();
 
-    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O' && ArcadeState.isActive) {
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym && ArcadeState.isActive) {
         scheduleQuartoAI();
     }
 }
@@ -632,7 +634,8 @@ export function scheduleQuartoAI() {
     clearTimeout(ArcadeState.aiTimeout);
     ArcadeState.isThinking = true;
     ArcadeState.aiTimeout = setTimeout(() => {
-        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'quarto' || ArcadeState.currentPlayer !== 'O') {
+        const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'quarto' || ArcadeState.currentPlayer !== aiSym) {
             ArcadeState.isThinking = false;
             return;
         }
@@ -655,7 +658,8 @@ export function scheduleQuartoAI() {
         // Fase 2 IA (dopo breve pausa leggibile): sceglie il pezzo da dare a X
         ArcadeState.aiTimeout = setTimeout(() => {
             ArcadeState.isThinking = false;
-            if (!ArcadeState.isActive || ArcadeState.currentGame !== 'quarto' || ArcadeState.currentPlayer !== 'O') return;
+            const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+            if (!ArcadeState.isActive || ArcadeState.currentGame !== 'quarto' || ArcadeState.currentPlayer !== aiSym) return;
             const pickPlan = computeQuartoAIPlaceAndPick();
             const pId = pickPlan && pickPlan.pick !== null ? pickPlan.pick : getUnusedPieces(ArcadeState.data.used)[0];
             if (pId !== undefined && pId !== null) executeQuartoPick(pId);

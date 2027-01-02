@@ -34,13 +34,10 @@ export function initMancala() {
         animating: false,
         history: []
     };
-    ArcadeState.currentPlayer = (ArcadeState.mode === 'pc' && ArcadeState.pcStartsFirst) ? 'O' : 'X';
+    ArcadeState.currentPlayer = 'X';
     updateMancalaHUD();
     renderMancala();
     scheduleMancalaTimer();
-    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O') {
-        scheduleMancalaAI();
-    }
 }
 
 function scheduleMancalaTimer() {
@@ -307,7 +304,8 @@ function executeMancalaMove(pitIdx) {
 
         if (AppCallbacks.onArcadeAfterMove && AppCallbacks.onArcadeAfterMove(mover)) return;
 
-        if (ArcadeState.isActive && ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O') {
+        const aiSym = getMancalaAISym();
+        if (ArcadeState.isActive && ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym) {
             scheduleMancalaAI();
         }
     };
@@ -330,21 +328,29 @@ export function undoMancala() {
     scheduleMancalaTimer();
 }
 
-function evalMancala(pits, inversa) {
-    const diff = pits[O_STORE] - pits[X_STORE];
-    const sideO = O_PITS.reduce((a, i) => a + pits[i], 0);
-    const sideX = X_PITS.reduce((a, i) => a + pits[i], 0);
-    const score = diff * 3 + (sideO - sideX) * 0.4;
+function getMancalaAISym() {
+    return ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+}
+
+function evalMancala(pits, inversa, aiSym = 'O') {
+    const myStore = aiSym === 'X' ? X_STORE : O_STORE;
+    const oppStore = aiSym === 'X' ? O_STORE : X_STORE;
+    const myPits = aiSym === 'X' ? X_PITS : O_PITS;
+    const oppPits = aiSym === 'X' ? O_PITS : X_PITS;
+    const diff = pits[myStore] - pits[oppStore];
+    const mySide = myPits.reduce((a, i) => a + pits[i], 0);
+    const oppSide = oppPits.reduce((a, i) => a + pits[i], 0);
+    const score = diff * 3 + (mySide - oppSide) * 0.4;
     return inversa ? -score : score;
 }
 
-function minimaxMancala(pits, depth, alpha, beta, sym, inversa) {
+function minimaxMancala(pits, depth, alpha, beta, sym, inversa, aiSym = 'O') {
     const myPits = sym === 'O' ? O_PITS : X_PITS;
     const moves = myPits.filter(i => pits[i] > 0);
     if (depth === 0 || moves.length === 0) {
-        return { score: evalMancala(pits, inversa), move: -1 };
+        return { score: evalMancala(pits, inversa, aiSym), move: -1 };
     }
-    const isMax = sym === 'O';
+    const isMax = sym === aiSym;
     let bestScore = isMax ? -Infinity : Infinity;
     let bestMove = moves[0];
 
@@ -352,7 +358,7 @@ function minimaxMancala(pits, depth, alpha, beta, sym, inversa) {
         const res = simulateMancalaMove(pits, m, sym);
         const nextSym = res.extraTurn ? sym : (sym === 'O' ? 'X' : 'O');
         const nextDepth = res.gameOver ? 0 : (res.extraTurn ? depth : depth - 1);
-        const val = minimaxMancala(res.pits, Math.max(0, nextDepth), alpha, beta, nextSym, inversa).score;
+        const val = minimaxMancala(res.pits, Math.max(0, nextDepth), alpha, beta, nextSym, inversa, aiSym).score;
         if (isMax) {
             if (val > bestScore) { bestScore = val; bestMove = m; }
             alpha = Math.max(alpha, val);
@@ -365,33 +371,42 @@ function minimaxMancala(pits, depth, alpha, beta, sym, inversa) {
     return { score: bestScore, move: bestMove };
 }
 
+export function computeMancalaAIMove(aiSym = getMancalaAISym()) {
+    const d = ArcadeState.data;
+    const aiPits = aiSym === 'X' ? X_PITS : O_PITS;
+    const oppSym = aiSym === 'X' ? 'O' : 'X';
+    const moves = aiPits.filter(i => d.pits[i] > 0);
+    if (!moves.length) return -1;
+
+    let chosen = moves[Math.floor(Math.random() * moves.length)];
+    if (ArcadeState.diff === 'medium') {
+        const scored = moves.map(m => {
+            const res = simulateMancalaMove(d.pits, m, aiSym);
+            const sc = (res.extraTurn ? 15 : 0) + res.captured * 4 + evalMancala(res.pits, ArcadeState.variants.inversa, aiSym);
+            return { move: m, score: sc };
+        });
+        chosen = pickVariedBestMove(scored, 'medium', 3, 500);
+    } else if (ArcadeState.diff === 'hard') {
+        const scored = moves.map(m => {
+            const res = simulateMancalaMove(d.pits, m, aiSym);
+            const nextMax = res.extraTurn;
+            const val = minimaxMancala(res.pits, 4, -Infinity, Infinity, nextMax ? aiSym : oppSym, ArcadeState.variants.inversa, aiSym).score + (Math.random() - 0.5) * 1.1;
+            return { move: m, score: val };
+        });
+        chosen = pickVariedBestMove(scored, 'hard', 4.2, 500);
+    }
+    return chosen;
+}
+
 export function scheduleMancalaAI() {
     ArcadeState.isThinking = true;
     clearTimeout(ArcadeState.aiTimeout);
     ArcadeState.aiTimeout = setTimeout(() => {
         ArcadeState.isThinking = false;
-        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'mancala' || ArcadeState.currentPlayer !== 'O') return;
-        const d = ArcadeState.data;
-        const moves = O_PITS.filter(i => d.pits[i] > 0);
-        if (!moves.length) return;
-
-        let chosen = moves[Math.floor(Math.random() * moves.length)];
-        if (ArcadeState.diff === 'medium') {
-            const scored = moves.map(m => {
-                const res = simulateMancalaMove(d.pits, m, 'O');
-                const sc = (res.extraTurn ? 15 : 0) + res.captured * 4 + evalMancala(res.pits, ArcadeState.variants.inversa);
-                return { move: m, score: sc };
-            });
-            chosen = pickVariedBestMove(scored, 'medium', 3, 500);
-        } else if (ArcadeState.diff === 'hard') {
-            const scored = moves.map(m => {
-                const res = simulateMancalaMove(d.pits, m, 'O');
-                const nextMax = res.extraTurn;
-                const val = minimaxMancala(res.pits, 4, -Infinity, Infinity, nextMax ? 'O' : 'X', ArcadeState.variants.inversa).score + (Math.random() - 0.5) * 1.1;
-                return { move: m, score: val };
-            });
-            chosen = pickVariedBestMove(scored, 'hard', 4.2, 500);
-        }
+        const aiSym = getMancalaAISym();
+        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'mancala' || ArcadeState.currentPlayer !== aiSym) return;
+        const chosen = computeMancalaAIMove(aiSym);
+        if (chosen < 0) return;
         executeMancalaMove(chosen);
     }, 650);
 }

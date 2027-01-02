@@ -64,7 +64,7 @@ function unoCardName(card) {
 }
 
 function getSeatLabel(seat) {
-    const viewSym = ArcadeState.mode === 'online' ? (ArcadeState.mySymbol || 'X') : 'X';
+    const viewSym = (ArcadeState.mode === 'online' || ArcadeState.mode === 'pc') ? (ArcadeState.mySymbol || 'X') : 'X';
     if (ArcadeState.mode === 'online') {
         if (seat === viewSym) return 'TU';
         const is4P = (ArcadeState.data?.players || []).length > 2;
@@ -75,7 +75,8 @@ function getSeatLabel(seat) {
         if (seat === 'P4') return 'G4';
         return seat;
     }
-    if (seat === 'X') return 'TU';
+    if (seat === viewSym && ArcadeState.mode !== 'local') return 'TU';
+    if (seat === 'X') return ArcadeState.mode === 'local' ? 'GIOC. X' : 'BOT 1';
     if (seat === 'B1') return 'BOT 1';
     if (seat === 'B2') return 'BOT 2';
     if (seat === 'B3') return 'BOT 3';
@@ -167,7 +168,10 @@ function drawFromDeck(count) {
 
 export function initUno() {
     const isFourPlayerOffline = ArcadeState.mode === 'pc' || ArcadeState.mode === 'campaign';
-    const players = isFourPlayerOffline ? ['X', 'B1', 'B2', 'B3'] : ['X', 'O'];
+    const mySym = (ArcadeState.mode === 'pc' && ArcadeState.mySymbol === 'O') ? 'O' : 'X';
+    const players = isFourPlayerOffline
+        ? (mySym === 'O' ? ['X', 'O', 'B2', 'B3'] : ['X', 'B1', 'B2', 'B3'])
+        : ['X', 'O'];
     const deck = createUnoDeck();
     const hands = {};
     const unoCalled = {};
@@ -218,12 +222,13 @@ export function updateUnoHUD() {
     if (!d) return;
     const cp = ArcadeState.currentPlayer;
     const col = COLOR_BY_ID[d.activeColor] || COLOR_BY_ID.R;
+    const mySym = (ArcadeState.mode === 'online' || ArcadeState.mode === 'pc') ? (ArcadeState.mySymbol || 'X') : 'X';
     const isHuman = ArcadeState.mode === 'online'
-        ? cp === (ArcadeState.mySymbol || 'X')
-        : (ArcadeState.mode === 'local' || cp === 'X');
+        ? cp === mySym
+        : (ArcadeState.mode === 'local' || cp === mySym);
 
     setArcTurnUI(
-        ArcadeState.mode === 'online' ? cp : (cp === 'X' ? 'X' : 'O'),
+        ArcadeState.mode === 'online' ? cp : (cp === mySym ? mySym : (mySym === 'O' ? 'X' : 'O')),
         isHuman && ArcadeState.mode !== 'spectator'
             ? (ArcadeState.mode === 'local' ? `Turno ${cp}` : 'Tocca a TE!')
             : `Turno ${getSeatLabel(cp)}`
@@ -250,7 +255,7 @@ export function renderUno() {
 
     const viewSym = ArcadeState.mode === 'online'
         ? (ArcadeState.mySymbol || 'X')
-        : (ArcadeState.mode === 'local' ? ArcadeState.currentPlayer : 'X');
+        : (ArcadeState.mode === 'local' ? ArcadeState.currentPlayer : (ArcadeState.mySymbol || 'X'));
     const players = d.players || ['X', 'O'];
     const isLocalHidden = ArcadeState.mode === 'local' && !d.handRevealed;
     const canAct = canArcadeHumanAct() && !d._onlineBusy && !isLocalHidden;
@@ -597,7 +602,7 @@ function executePlay(mover, idx, chosenColor, isAuto = false) {
 
     const viewSymBefore = ArcadeState.mode === 'online'
         ? (ArcadeState.mySymbol || 'X')
-        : (ArcadeState.mode === 'local' ? mover : 'X');
+        : (ArcadeState.mode === 'local' ? mover : (ArcadeState.mySymbol || 'X'));
     let fromRect = d._pendingWildRect || null;
     d._pendingWildRect = null;
     let drawDeckRect = null;
@@ -635,7 +640,8 @@ function executePlay(mover, idx, chosenColor, isAuto = false) {
     let msg = `${getSeatLabel(mover)}: ${unoCardName(card)}`;
 
     // Penalità UNO dimenticato per giocatore umano
-    if (mover === 'X' && hand.length === 1 && !d.unoCalled.X) {
+    const mySym = (ArcadeState.mode === 'pc' || ArcadeState.mode === 'online') ? (ArcadeState.mySymbol || 'X') : 'X';
+    if (mover === mySym && hand.length === 1 && !d.unoCalled[mySym]) {
         const pen = drawFromDeck(2);
         hand.push(...pen);
         msg = 'UNO dimenticato! +2 carte!';
@@ -647,9 +653,9 @@ function executePlay(mover, idx, chosenColor, isAuto = false) {
         d.lastMsg = `${getSeatLabel(mover)} ha finito le carte!`;
         updateUnoHUD();
         renderUno();
-        const result = mover === 'X' ? 'X' : (ArcadeState.mode === 'local' ? mover : 'O');
+        const result = mover === mySym ? mySym : (ArcadeState.mode === 'local' ? mover : (mySym === 'O' ? 'X' : 'O'));
         setTimeout(() => {
-            finishArcadeGame(result, mover === 'X' ? 'Hai scartato tutte le carte!' : `${getSeatLabel(mover)} ha vinto la mano!`);
+            finishArcadeGame(result, mover === mySym ? 'Hai scartato tutte le carte!' : `${getSeatLabel(mover)} ha vinto la mano!`);
         }, 550);
         return;
     }
@@ -803,7 +809,8 @@ function chooseBestBotMove(hand, topCard, activeColor) {
 function scheduleTurnTimerOrBot() {
     const d = ArcadeState.data;
     if (!ArcadeState.isActive || !d) return;
-    if ((ArcadeState.mode === 'pc' || ArcadeState.mode === 'campaign') && ArcadeState.currentPlayer !== 'X') {
+    const mySym = ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : 'X';
+    if ((ArcadeState.mode === 'pc' || ArcadeState.mode === 'campaign') && ArcadeState.currentPlayer !== mySym) {
         scheduleUnoBot();
         return;
     }
@@ -830,7 +837,8 @@ function scheduleUnoBot() {
     ArcadeState.aiTimeout = setTimeout(() => {
         if (!ArcadeState.isActive || ArcadeState.currentGame !== 'uno') return;
         const bot = ArcadeState.currentPlayer;
-        if (bot === 'X') return;
+        const mySym = ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : 'X';
+        if (bot === mySym) return;
         const d = ArcadeState.data;
         const hand = d.hands[bot] || [];
         const top = d.discard[d.discard.length - 1];
@@ -863,6 +871,7 @@ registerGame('uno', {
     init: initUno,
     render: renderUno,
     updateHUD: updateUnoHUD,
+    scheduleAI: scheduleTurnTimerOrBot,
     aiMove: scheduleUnoBot,
     serialize() {
         const d = ArcadeState.data;

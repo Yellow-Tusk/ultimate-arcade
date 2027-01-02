@@ -3397,6 +3397,10 @@ body:has(#arcade-ui:not([style*="none"]) .card-table-shell) .card-table-shell {
 .hub-icon-viper      { background: linear-gradient(135deg, rgba(52,211,153,0.24), rgba(34,211,238,0.2));  border-color: rgba(52,211,153,0.48); }
 .hub-icon-spark      { background: linear-gradient(135deg, rgba(232,121,249,0.24), rgba(244,63,94,0.2));  border-color: rgba(232,121,249,0.48); }
 .hub-icon-breaker    { background: linear-gradient(135deg, rgba(244,63,94,0.24), rgba(34,211,238,0.2));   border-color: rgba(244,63,94,0.48); }
+.hub-icon-trio       { background: linear-gradient(135deg, rgba(16,185,129,0.26), rgba(251,191,36,0.2));  border-color: rgba(16,185,129,0.52); }
+.hub-icon-clon       { background: linear-gradient(135deg, rgba(56,189,248,0.26), rgba(244,63,94,0.2));   border-color: rgba(56,189,248,0.52); }
+.hub-icon-mill       { background: linear-gradient(135deg, rgba(232,121,249,0.25), rgba(34,211,238,0.2));  border-color: rgba(232,121,249,0.52); }
+.hub-icon-mines      { background: linear-gradient(135deg, rgba(244,63,94,0.28), rgba(245,158,11,0.18));  border-color: rgba(244,63,94,0.55); }
 
 /* --------------------- 17. QUARTO! NEON --------------------- */
 .qrto-shell {
@@ -7286,8 +7290,12 @@ button, a, [role="button"], [onclick], .sub-cell, .mode-dot, .hub-card {
         0 2px 0 rgba(0, 0, 0, 0.55),
         inset 0 1.5px 1.5px rgba(255, 255, 255, 0.48) !important;
 }
-.dots-drawn-x::before, .dots-drawn-o::before {
+.dots-drawn-x, .dots-drawn-o {
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.dots-drawn::before {
+    box-shadow: none;
+    pointer-events: none;
 }
 .dots-box-pop {
     animation: dotsBoxPop3D 0.42s cubic-bezier(0.22, 1.32, 0.36, 1) backwards !important;
@@ -7473,4 +7481,455 @@ body:has(#game-ui:not([style*="none"]), #arcade-ui:not([style*="none"])) {
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.58) !important;
     pointer-events: none !important;
     backdrop-filter: blur(8px) !important;
+}
+
+/* --------------------- TRIO (TRESSETTE • VENTAGLIO 10 CARTE FISSO) --------------------- */
+.trio-fan-hand {
+    width: 100%;
+    height: 92px;
+    min-height: 92px;
+    max-height: 92px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 4px 6px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+.trio-fan-slot {
+    position: relative;
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    transition: transform 0.2s cubic-bezier(0.22, 1.25, 0.36, 1), opacity 0.2s;
+}
+.trio-fan-slot .neon-card {
+    width: 100% !important;
+    height: 100% !important;
+}
+.trio-playable {
+    transform: translateY(-10px);
+    cursor: pointer;
+}
+.trio-playable:active {
+    transform: translateY(-14px) scale(0.96);
+}
+.trio-dim {
+    opacity: 0.48;
+}
+
+/* --------------------- CLON (SOLITARIO KLONDIKE • ALTEZZA FISSA) --------------------- */
+.clon-shell {
+    width: min(520px, 100%);
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.45rem;
+    border-radius: 1.05rem;
+    background: var(--bg-cell);
+    border: 1.5px solid var(--border-color);
+    box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.45);
+    user-select: none;
+    touch-action: manipulation;
+}
+.clon-top-row {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr repeat(4, 1fr);
+    gap: 0.28rem;
+    height: 70px;
+    min-height: 70px;
+    max-height: 70px;
+    align-items: stretch;
+}
+.clon-slot {
+    position: relative;
+    border-radius: 0.45rem;
+    border: 1.5px dashed color-mix(in srgb, var(--border-color) 85%, transparent);
+    background: rgba(0, 0, 0, 0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    min-width: 0;
+    height: 100%;
+    overflow: visible;
+}
+.clon-stock-cnt {
+    position: absolute;
+    bottom: 2px;
+    right: 3px;
+    font-size: 9px;
+    font-weight: 800;
+    font-family: ui-monospace, monospace;
+    padding: 0 3px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.72);
+    color: #fde68a;
+    pointer-events: none;
+}
+.clon-empty-glyph {
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+.clon-waste-box {
+    position: relative;
+    height: 100%;
+    min-width: 0;
+}
+.clon-waste-card {
+    position: absolute;
+    top: 0;
+    width: 48px;
+    max-width: 72%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+.clon-tableau {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.25rem;
+    height: min(325px, 44dvh);
+    min-height: 270px;
+    max-height: 340px;
+    overflow: hidden;
+}
+.clon-col {
+    position: relative;
+    min-width: 0;
+    height: 100%;
+}
+.clon-col-empty {
+    height: 68px;
+    width: 100%;
+}
+.clon-tab-card {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 68px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+.clon-card {
+    width: 100%;
+    height: 100%;
+    border-radius: 0.42rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 2px 3px;
+    box-sizing: border-box;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.clon-card-back {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 55%, #1d4ed8 100%);
+    border: 1.5px solid rgba(56, 189, 248, 0.52);
+}
+.clon-card-face {
+    background: #f8fafc;
+    border: 1.5px solid rgba(148, 163, 184, 0.65);
+}
+.clon-red { color: #e11d48; }
+.clon-blk { color: #0f172a; }
+.clon-sel {
+    box-shadow: 0 0 0 2.5px #22d3ee, 0 6px 14px rgba(34, 211, 238, 0.45) !important;
+    transform: translateY(-2px);
+}
+.clon-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    line-height: 1;
+}
+.clon-rank {
+    font-size: 11px;
+    font-weight: 900;
+}
+.clon-suit-sm {
+    font-size: 10px;
+}
+.clon-suit-mid {
+    font-size: 1.25rem;
+    line-height: 1;
+    text-align: center;
+    margin-bottom: 6px;
+}
+.clon-flip-3d {
+    animation: clonFlip3D 0.34s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+@keyframes clonFlip3D {
+    0%   { transform: perspective(360px) rotateY(90deg) scale(0.92); opacity: 0.4; }
+    100% { transform: perspective(360px) rotateY(0deg) scale(1); opacity: 1; }
+}
+.clon-action-bar {
+    height: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.clon-auto-btn {
+    width: 100%;
+    height: 100%;
+    border-radius: 0.65rem;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--border-color);
+    background: rgba(0, 0, 0, 0.22);
+    color: var(--text-muted);
+    transition: all 0.2s;
+}
+.clon-auto-ready {
+    background: linear-gradient(90deg, #06b6d4, #10b981);
+    color: #fff;
+    border-color: rgba(52, 211, 153, 0.7);
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.38);
+    font-weight: 800;
+    cursor: pointer;
+}
+
+/* --------------------- MILL (MULINO / FILETTO • 24 NODI FISSO) --------------------- */
+.mill-shell {
+    width: min(460px, 100%);
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.55rem;
+    border-radius: 1.1rem;
+    background: var(--bg-cell);
+    border: 1.5px solid var(--border-color);
+    box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.42);
+    user-select: none;
+    touch-action: manipulation;
+}
+.mill-svg-board {
+    width: min(calc(100vw - 1.5rem), 430px, max(280px, calc(100svh - 17.5rem)));
+    height: auto;
+    aspect-ratio: 1 / 1;
+    display: block;
+    overflow: visible;
+}
+.mill-edge {
+    stroke: color-mix(in srgb, var(--border-color) 92%, #94a3b8);
+    stroke-width: 3.6;
+    stroke-linecap: round;
+}
+.mill-line-glow {
+    stroke: #fbbf24;
+    stroke-width: 7;
+    stroke-linecap: round;
+    opacity: 0.85;
+    filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.85));
+}
+.mill-anchor {
+    fill: color-mix(in srgb, var(--text-main) 45%, transparent);
+}
+.mill-piece {
+    transform-box: fill-box;
+    transform-origin: center;
+    stroke-width: 2.6;
+    filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55));
+    transition: transform 0.2s cubic-bezier(0.22, 1.25, 0.36, 1), filter 0.2s;
+}
+.mill-piece-x {
+    fill: #22d3ee;
+    stroke: #ecfeff;
+}
+.mill-piece-o {
+    fill: #e879f9;
+    stroke: #fdf4ff;
+}
+.mill-selected {
+    transform: scale(1.2);
+    stroke: #fde047 !important;
+    filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.88));
+}
+.mill-last {
+    stroke: #fbbf24;
+}
+.mill-in-mill {
+    filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.9));
+}
+.mill-ring-target {
+    fill: rgba(34, 211, 238, 0.14);
+    stroke: rgba(34, 211, 238, 0.72);
+    stroke-width: 2;
+    stroke-dasharray: 3 3;
+}
+.mill-ring-capture {
+    fill: rgba(251, 191, 36, 0.18);
+    stroke: #fbbf24;
+    stroke-width: 2.8;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: millPulse 0.95s ease-in-out infinite;
+}
+@keyframes millPulse {
+    0%, 100% { transform: scale(0.92); opacity: 0.7; }
+    50%      { transform: scale(1.1);  opacity: 1; }
+}
+.mill-reserve-bar {
+    width: 100%;
+    height: 24px;
+    min-height: 24px;
+    max-height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0 0.25rem;
+}
+.mill-res-side {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex: 1;
+    min-width: 0;
+}
+.mill-dots-row {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    flex-wrap: nowrap;
+}
+.mill-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    flex-shrink: 0;
+}
+.mill-dot-x { background: #22d3ee; box-shadow: 0 0 6px rgba(34, 211, 238, 0.6); }
+.mill-dot-o { background: #e879f9; box-shadow: 0 0 6px rgba(232, 121, 249, 0.6); }
+
+/* --------------------- MINES (CAMPO MINATO • FLIP 3D & GRIGLIA FISSA) --------------------- */
+.mn-shell {
+    width: min(460px, 100%);
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.5rem;
+    border-radius: 1.1rem;
+    background: var(--bg-cell);
+    border: 1.5px solid var(--border-color);
+    box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.42);
+    user-select: none;
+    touch-action: manipulation;
+}
+.mn-grid {
+    width: 100%;
+    display: grid;
+    gap: 3px;
+    padding: 4px;
+    border-radius: 0.75rem;
+    background: rgba(0, 0, 0, 0.28);
+    box-sizing: border-box;
+    flex-shrink: 0;
+    overflow: hidden;
+    contain: layout style;
+}
+.mn-cell {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+    border-radius: 0.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: clamp(0.76rem, 3.5vw, 1.04rem);
+    line-height: 1;
+    padding: 0;
+    margin: 0;
+    contain: strict;
+    transition: transform 0.14s ease, background-color 0.16s ease;
+}
+.mn-hidden {
+    background: linear-gradient(155deg, color-mix(in srgb, var(--bg-cell) 70%, #475569), color-mix(in srgb, var(--bg-body) 85%, #0f172a));
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.12), 0 2px 3px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+}
+.mn-hidden:active {
+    transform: scale(0.92);
+}
+.mn-flagged {
+    border-color: rgba(244, 63, 94, 0.65);
+    background: linear-gradient(155deg, rgba(244, 63, 94, 0.22), rgba(15, 23, 42, 0.75));
+}
+.mn-wrong-flag {
+    background: rgba(245, 158, 11, 0.28);
+    color: #fde047;
+}
+.mn-rev {
+    background: rgba(15, 23, 42, 0.42);
+    border: 1px solid rgba(148, 163, 184, 0.1);
+}
+.mn-mine {
+    background: rgba(244, 63, 94, 0.24);
+    border-color: rgba(244, 63, 94, 0.55);
+}
+.mn-boom {
+    background: #e11d48 !important;
+    box-shadow: 0 0 16px rgba(244, 63, 94, 0.85);
+}
+.mn-flip-3d {
+    animation: mnFlip3D 0.34s cubic-bezier(0.22, 1.24, 0.36, 1) both;
+}
+@keyframes mnFlip3D {
+    0%   { transform: perspective(300px) rotateX(-85deg) scale(0.86); opacity: 0.35; }
+    100% { transform: perspective(300px) rotateX(0deg) scale(1); opacity: 1; }
+}
+.mn-boom-shake {
+    animation: mnShake 0.42s ease;
+}
+@keyframes mnShake {
+    0%, 100% { transform: translateX(0); }
+    20%      { transform: translateX(-6px); }
+    40%      { transform: translateX(6px); }
+    60%      { transform: translateX(-4px); }
+    80%      { transform: translateX(4px); }
+}
+.mn-controls-bar {
+    width: 100%;
+    height: 40px;
+    min-height: 40px;
+    max-height: 40px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+}
+.mn-mode-btn {
+    border-radius: 0.72rem;
+    border: 1.5px solid var(--border-color);
+    background: rgba(0, 0, 0, 0.22);
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text-muted);
+    transition: all 0.18s;
+}
+.mn-mode-active-dig {
+    border-color: rgba(34, 211, 238, 0.75);
+    background: rgba(34, 211, 238, 0.18);
+    color: #22d3ee;
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.28);
+}
+.mn-mode-active-flag {
+    border-color: rgba(244, 63, 94, 0.78);
+    background: rgba(244, 63, 94, 0.2);
+    color: #fb7185;
+    box-shadow: 0 0 12px rgba(244, 63, 94, 0.28);
 }

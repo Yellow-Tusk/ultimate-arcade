@@ -17,19 +17,19 @@ rules_version = '2';
 //   - eloByGame: map (optional, keys: tris, connect4, gomoku, checkers, othello, battleship,
 //       game2048, memory, backgammon, domino, mancala, yahtzee, briscola, scopa, uno, blackjack,
 //       quarto, dots, mastermind, quoridor, chess, hexon, sudoku, matrixkiller, crown, lexis,
-//       viper, spark, breaker, tetrix -> number 0..5000) - Per-game ELO ratings for Top 10 leaderboards
+//       viper, spark, breaker, tetrix, trio, clon, mill, mines -> number 0..5000) - Per-game ELO ratings for Top 10 leaderboards
 //   - wins: int (required, 0..1000000) - Total recorded wins
 //   - onlineElo: number (optional, 0..5000, server-only) - Verified Online ELO rating
-//   - onlineEloByGame: map (optional, server-only, same 30 game keys -> number 0..5000) - Verified per-game Online ELO
+//   - onlineEloByGame: map (optional, server-only, same 34 game keys -> number 0..5000) - Verified per-game Online ELO
 //   - onlineWins: int (optional, 0..1000000, server-only) - Verified Online wins
-//   - stats: map (required) - Nested gameplay statistics across all 30 games:
+//   - stats: map (required) - Nested gameplay statistics across all 34 games:
 //       - played: map (optional, keys: local, pc, online, campaign, survival, puzzle -> int 0..1000000)
 //       - results: map (optional, keys: wins, losses, draws -> int 0..1000000)
 //       - elo: number (optional, 0..5000)
 //       - eloByGame: map (optional, keys: tris, connect4, gomoku, checkers, othello, battleship,
 //           game2048, memory, backgammon, domino, mancala, yahtzee, briscola, scopa, uno, blackjack,
 //           quarto, dots, mastermind, quoridor, chess, hexon, sudoku, matrixkiller, crown, lexis,
-//           viper, spark, breaker, tetrix -> number 0..5000)
+//           viper, spark, breaker, tetrix, trio, clon, mill, mines -> number 0..5000)
 //       - campaignProgress: int (optional, 0..1000)
 //       - bestSurvivalStreak: int (optional, 0..100000)
 //       - puzzlesSolved: list (optional, <= 50 items, ints 0..29)
@@ -42,7 +42,7 @@ rules_version = '2';
 //       - arcade: map (optional, keys: connect4, gomoku, checkers, othello, battleship, game2048,
 //           memory, backgammon, domino, mancala, yahtzee, briscola, scopa, uno, blackjack,
 //           quarto, dots, mastermind, quoridor, chess, hexon, sudoku, matrixkiller, crown, lexis,
-//           viper, spark, breaker, tetrix)
+//           viper, spark, breaker, tetrix, trio, clon, mill, mines)
 //           Each arcade game map allows: wins, losses, draws, played, onlinePlayed (int 0..1000000),
 //           bestScore, maxTile, bestMoves, storyProgress, bestSurvivalStreak (int 0..100000000),
 //           puzzlesSolved (list <= 50, ints 0..29), dailyDate (string <= 32 chars)
@@ -144,13 +144,14 @@ service cloud.firestore {
 
     function isValidEloByGame(eloMap) {
       return eloMap is map &&
-             eloMap.size() <= 30 &&
+             eloMap.size() <= 34 &&
              eloMap.keys().hasOnly([
                'tris', 'connect4', 'gomoku', 'checkers', 'othello', 'battleship',
                'game2048', 'memory', 'backgammon', 'domino', 'mancala', 'yahtzee',
                'briscola', 'scopa', 'uno', 'blackjack', 'quarto', 'dots',
                'mastermind', 'quoridor', 'chess', 'hexon', 'sudoku', 'matrixkiller',
-               'crown', 'lexis', 'viper', 'spark', 'breaker', 'tetrix'
+               'crown', 'lexis', 'viper', 'spark', 'breaker', 'tetrix',
+               'trio', 'clon', 'mill', 'mines'
              ]) &&
              isValidOptionalNumberInMap(eloMap, 'tris', 0, 5000) &&
              isValidOptionalNumberInMap(eloMap, 'connect4', 0, 5000) &&
@@ -181,7 +182,11 @@ service cloud.firestore {
              isValidOptionalNumberInMap(eloMap, 'viper', 0, 5000) &&
              isValidOptionalNumberInMap(eloMap, 'spark', 0, 5000) &&
              isValidOptionalNumberInMap(eloMap, 'breaker', 0, 5000) &&
-             isValidOptionalNumberInMap(eloMap, 'tetrix', 0, 5000);
+             isValidOptionalNumberInMap(eloMap, 'tetrix', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'trio', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'clon', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'mill', 0, 5000) &&
+             isValidOptionalNumberInMap(eloMap, 'mines', 0, 5000);
     }
 
     // Lightweight structural + PII-exclusion checks to stay well under Firestore's 1,000-expression limit

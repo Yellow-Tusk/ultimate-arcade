@@ -128,13 +128,10 @@ export function initYahtzee() {
         scores: { X: emptyCard(), O: emptyCard() },
         yahtzeeBonus: { X: 0, O: 0 }
     };
-    ArcadeState.currentPlayer = (ArcadeState.mode === 'pc' && ArcadeState.pcStartsFirst) ? 'O' : 'X';
+    ArcadeState.currentPlayer = 'X';
     updateYahtzeeHUD();
     renderYahtzee();
     scheduleYahtzeeTimer();
-    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O') {
-        scheduleYahtzeeAI();
-    }
 }
 
 function scheduleYahtzeeTimer() {
@@ -172,18 +169,20 @@ export function renderYahtzee() {
 
     const canAct = canArcadeHumanAct();
     const cp = ArcadeState.currentPlayer;
+    const mySym = ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : cp;
+    const aiSym = mySym === 'O' ? 'X' : 'O';
     // Schermata unica coerente: contro il PC la prospettiva resta sempre fissa su entrambi i punteggi (X e O)!
-    const interactiveSym = ArcadeState.mode === 'pc' ? 'X' : cp;
+    const interactiveSym = ArcadeState.mode === 'pc' ? mySym : cp;
 
     const shell = document.createElement('div');
     shell.className = 'yh-shell';
 
-    // 0. Dadi Avversario (O) sempre visibili in alto del tabellone
+    // 0. Dadi Avversario sempre visibili in alto del tabellone
     const oppDice = d.oppDice || [1, 2, 3, 4, 5];
     const oppHeld = d.oppHeld || [false, false, false, false, false];
     const oppBar = document.createElement('div');
     oppBar.className = 'yh-opp-bar';
-    const oppLabel = ArcadeState.mode === 'pc' ? 'Dadi Bot (O)' : 'Dadi O';
+    const oppLabel = ArcadeState.mode === 'pc' ? `Dadi Bot (${aiSym})` : 'Dadi O';
     oppBar.innerHTML = `<span class="yh-opp-label">${oppLabel}</span><div class="yh-opp-dice">${oppDice.map((val, idx) => {
         const isH = !!oppHeld[idx];
         const isR = !!d.oppRollingAnim && !isH;
@@ -327,7 +326,8 @@ export async function rollYahtzeeDice() {
 function performRoll() {
     const d = ArcadeState.data;
     d.lastScored = null;
-    const isPcBot = ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O';
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    const isPcBot = ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym;
     if (isPcBot) {
         d.oppDice = d.oppDice || [1, 2, 3, 4, 5];
         d.oppHeld = d.oppHeld || [false, false, false, false, false];
@@ -350,7 +350,7 @@ function performRoll() {
     d.hasRolled = true;
     d.rollingAnim = false;
     d._pendingDiceTumble = 'player';
-    if (ArcadeState.currentPlayer === 'O') {
+    if (ArcadeState.mode !== 'pc' && ArcadeState.currentPlayer === 'O') {
         d.oppDice = d.dice.slice();
         d.oppHeld = d.held.slice();
         d.oppHasRolled = true;
@@ -399,7 +399,8 @@ function commitYahtzeeScore(catId) {
     const d = ArcadeState.data;
     const mover = ArcadeState.currentPlayer;
     const card = d.scores[mover];
-    const activeDice = (ArcadeState.mode === 'pc' && mover === 'O') ? (d.oppDice || d.dice) : d.dice;
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    const activeDice = (ArcadeState.mode === 'pc' && mover === aiSym) ? (d.oppDice || d.dice) : d.dice;
     const earnedYahtzeeBonus = isYahtzeeRoll(activeDice) && card.yahtzee === 50;
     const pts = calcCategoryScore(catId, activeDice, card);
     if (earnedYahtzeeBonus) {
@@ -454,7 +455,7 @@ function commitYahtzeeScore(catId) {
 
     if (AppCallbacks.onArcadeAfterMove && AppCallbacks.onArcadeAfterMove(mover)) return;
 
-    if (ArcadeState.isActive && ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O') {
+    if (ArcadeState.isActive && ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym) {
         scheduleYahtzeeAI();
     }
 }
@@ -502,7 +503,8 @@ export function scheduleYahtzeeAI() {
     ArcadeState.isThinking = true;
     clearTimeout(ArcadeState.aiTimeout);
     ArcadeState.aiTimeout = setTimeout(() => {
-        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'yahtzee' || ArcadeState.currentPlayer !== 'O') {
+        const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'yahtzee' || ArcadeState.currentPlayer !== aiSym) {
             ArcadeState.isThinking = false;
             return;
         }
@@ -517,15 +519,15 @@ export function scheduleYahtzeeAI() {
             }
             performRoll();
             if (step < rollsToMake && d.rollsLeft > 0) {
-                const hasBig = (d.scores.O.yahtzee === null && calcCategoryScore('yahtzee', d.oppDice) === 50)
-                    || (d.scores.O.lgStr === null && calcCategoryScore('lgStr', d.oppDice) === 40);
+                const hasBig = (d.scores[aiSym].yahtzee === null && calcCategoryScore('yahtzee', d.oppDice) === 50)
+                    || (d.scores[aiSym].lgStr === null && calcCategoryScore('lgStr', d.oppDice) === 40);
                 if (!hasBig) {
                     ArcadeState.aiTimeout = setTimeout(() => {
                         if (!ArcadeState.isActive || ArcadeState.currentGame !== 'yahtzee') {
                             ArcadeState.isThinking = false;
                             return;
                         }
-                        d.oppHeld = chooseAIHold(d.oppDice, d.scores.O);
+                        d.oppHeld = chooseAIHold(d.oppDice, d.scores[aiSym]);
                         renderYahtzee();
                         ArcadeState.aiTimeout = setTimeout(() => stepRoll(step + 1), 600);
                     }, 620);
@@ -535,7 +537,7 @@ export function scheduleYahtzeeAI() {
             ArcadeState.aiTimeout = setTimeout(() => {
                 ArcadeState.isThinking = false;
                 if (!ArcadeState.isActive || ArcadeState.currentGame !== 'yahtzee') return;
-                const catId = chooseAICategory(d.oppDice, d.scores.O, ArcadeState.diff, ArcadeState.variants.inversa);
+                const catId = chooseAICategory(d.oppDice, d.scores[aiSym], ArcadeState.diff, ArcadeState.variants.inversa);
                 commitYahtzeeScore(catId);
             }, 800);
         };

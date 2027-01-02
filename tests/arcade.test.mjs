@@ -93,9 +93,9 @@ test('No Story achievements, no Blitz variants, and Expert AI varies moves', () 
     }
 });
 
-test('State & ELO: ALL_GAME_IDS has 30 unique games and ELO math works', () => {
-    assert.equal(ALL_GAME_IDS.length, 30);
-    assert.equal(new Set(ALL_GAME_IDS).size, 30);
+test('State & ELO: ALL_GAME_IDS has 34 unique games and ELO math works', () => {
+    assert.equal(ALL_GAME_IDS.length, 34);
+    assert.equal(new Set(ALL_GAME_IDS).size, 34);
     assert.equal(calculateEloChange(1200, 1200, true), 16);
     assert.equal(calculateEloChange(1200, 1200, false), -16);
     assert.equal(calculateEloChange(1200, 1200, null), 0);

@@ -310,7 +310,8 @@ export function executeDotsMove(t, r, c) {
         const sub = winner === 'D'
             ? `Pareggio perfetto: ${xS} a ${oS}!`
             : `Quadrati conquistati: X ${xS} — O ${oS}${ArcadeState.variants.inversa ? ' (Inversa)' : ''}`;
-        finishArcadeGame(winner, winner === 'D' ? 'PAREGGIO!' : `${winner} VINCE!`, sub, `Vittorie Punti & Linee: ${(appStats.arcade.dots?.wins || 0) + (winner === 'X' ? 1 : 0)}`);
+        const mySym = ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : 'X';
+        finishArcadeGame(winner, winner === 'D' ? 'PAREGGIO!' : `${winner} VINCE!`, sub, `Vittorie Punti & Linee: ${(appStats.arcade.dots?.wins || 0) + (winner === mySym ? 1 : 0)}`);
         return;
     }
 
@@ -322,7 +323,8 @@ export function executeDotsMove(t, r, c) {
         if (ArcadeState.mode === 'online' && AppCallbacks.syncArcadeOnlineMove) {
             AppCallbacks.syncArcadeOnlineMove();
         }
-        if (ArcadeState.mode === 'pc' && mover === 'O' && ArcadeState.isActive) {
+        const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+        if (ArcadeState.mode === 'pc' && mover === aiSym && ArcadeState.isActive) {
             scheduleDotsAI(720);
         }
         return;
@@ -336,7 +338,8 @@ export function executeDotsMove(t, r, c) {
     if (AppCallbacks.onArcadeAfterMove && AppCallbacks.onArcadeAfterMove(mover) === true) return;
     scheduleDotsTimer();
 
-    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O' && ArcadeState.isActive) {
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym && ArcadeState.isActive) {
         scheduleDotsAI(850);
     }
 }
@@ -516,7 +519,8 @@ export function scheduleDotsAI(delayMs = 650) {
     ArcadeState.isThinking = true;
     ArcadeState.aiTimeout = setTimeout(() => {
         ArcadeState.isThinking = false;
-        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'dots' || ArcadeState.currentPlayer !== 'O') return;
+        const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'dots' || ArcadeState.currentPlayer !== aiSym) return;
         const mv = computeDotsAIMove();
         if (mv) executeDotsMove(mv.t, mv.r, mv.c);
     }, delayMs);

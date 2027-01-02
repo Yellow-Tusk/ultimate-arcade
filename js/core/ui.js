@@ -542,7 +542,11 @@ const CLASSIC_GAME_ALIASES = {
     tetrix: 'tetris tetrix blocchi mattoncini caduta arcade',
     viper: 'snake viper serpente mela verme arcade',
     spark: 'flappy bird flappy spark uccello vola tubi arcade',
-    breaker: 'breakout arkanoid brick breaker mattoni pallina racchetta arcade'
+    breaker: 'breakout arkanoid brick breaker mattoni pallina racchetta arcade',
+    trio: 'tressette tresette trio carte italiane 40 carte obbligo seme',
+    clon: 'solitario klondike clon carte francesi 52 carte mazzo',
+    mill: 'mulino filetto nine mens morris tria mill pedine tris 24 nodi',
+    mines: 'campo minato minesweeper prato fiorito mines bombe mine bandiere'
 };
 
 function normalizeSearchText(str) {
@@ -1162,6 +1166,14 @@ export function showStatsModal() {
             setS('stat-box-1-lbl', 'Record Pt'); setS('stat-wins', st.bestScore || 0);
             setS('stat-box-2-lbl', 'Max Linee'); setS('stat-losses', st.bestLines || 0);
             setS('stat-box-3-lbl', 'Giocate'); setS('stat-draws', gPlayed);
+        } else if (origin === 'clon') {
+            setS('stat-box-1-lbl', 'Vinte'); setS('stat-wins', gWins);
+            setS('stat-box-2-lbl', 'Min Mosse'); setS('stat-losses', st.bestMoves || '—');
+            setS('stat-box-3-lbl', 'Record Pt'); setS('stat-draws', st.bestScore || 0);
+        } else if (origin === 'mines') {
+            setS('stat-box-1-lbl', 'Vinte'); setS('stat-wins', gWins);
+            setS('stat-box-2-lbl', 'Best Tempo'); setS('stat-losses', st.bestTimeSec ? `${st.bestTimeSec}s` : '—');
+            setS('stat-box-3-lbl', 'Giocate'); setS('stat-draws', gPlayed);
         } else if (meta?.hasLevels) {
             setS('stat-box-1-lbl', 'Livello'); setS('stat-wins', Math.max(1, st.level || 1));
             setS('stat-box-2-lbl', 'Record Pt'); setS('stat-losses', st.bestScore || 0);
@@ -1199,6 +1211,8 @@ export function showStatsModal() {
                 if (gId === 'lexis') val = `Rec ${st.bestScore || 0} pt • ${st.bestWords || 0} par`;
                 else if (gId === 'viper') val = `Rec ${st.bestScore || 0} pt • Ritmo ${st.bestTier || 1}`;
                 else if (gId === 'tetrix') val = `Rec ${st.bestScore || 0} pt • ${st.bestLines || 0} linee`;
+                else if (gId === 'clon') val = `${st.wins || 0} vinte • Rec ${st.bestScore || 0} pt`;
+                else if (gId === 'mines') val = `${st.wins || 0} vinte${st.bestTimeSec ? ` • ${st.bestTimeSec}s` : ''}`;
                 else if (meta.hasLevels) val = `Liv. ${Math.max(1, st.level || 1)} • Rec ${st.bestScore || 0} pt`;
                 else val = `${st.wins || 0} vinte • ${st.played || 0} giocate`;
             } else {

@@ -25,9 +25,6 @@ export function initHexon() {
     startArcTimer(18, () => {
         finishArcadeGame(ArcadeState.currentPlayer === 'X' ? 'O' : 'X', 'TEMPO SCADUTO!', 'Il timer Blitz di HEXON è scaduto!');
     });
-    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O') {
-        scheduleHexonAI();
-    }
 }
 
 function findWinningPath(board, sym) {
@@ -292,11 +289,12 @@ export function executeHexonMove(r, c, fromHuman = false) {
         updateHexonHUD();
         const label = sym === 'X' ? 'X (Alto ↔ Basso)' : 'O (Sinistra ↔ Destra)';
         showFloatingScoreBadge(`⬡ PONTE COMPLETATO!`, sym === 'X' ? 'cyan' : 'fuchsia');
+        const mySym = ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : 'X';
         finishArcadeGame(
             sym,
             `PONTE HEXON COMPLETATO!`,
             `${label} ha collegato i due lati opposti!`,
-            `Vittorie HEXON: ${(appStats.arcade.hexon?.wins || 0) + (sym === 'X' ? 1 : 0)}`
+            `Vittorie HEXON: ${(appStats.arcade.hexon?.wins || 0) + (sym === mySym ? 1 : 0)}`
         );
         return;
     }
@@ -308,12 +306,14 @@ export function executeHexonMove(r, c, fromHuman = false) {
         finishArcadeGame(ArcadeState.currentPlayer === 'X' ? 'O' : 'X', 'TEMPO SCADUTO!', 'Il timer Blitz di HEXON è scaduto!');
     });
 
-    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O') {
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym) {
         scheduleHexonAI();
     }
 }
 
-export function computeHexonAIMove() {
+export function computeHexonAIMove(aiSym = (ArcadeState.mySymbol === 'O' ? 'X' : 'O')) {
+    const oppSym = aiSym === 'X' ? 'O' : 'X';
     const d = ArcadeState.data;
     const b = d.board;
     const empties = [];
@@ -348,28 +348,28 @@ export function computeHexonAIMove() {
     const prefC = 4 + (ArcadeState.botStyle?.aggr || 0) * 1.4;
     const scored = [];
     for (const [r, c] of empties) {
-        b[r][c] = 'O';
-        const dO = shortestHexDist(b, 'O');
-        if (dO === 0) {
+        b[r][c] = aiSym;
+        const dAI = shortestHexDist(b, aiSym);
+        if (dAI === 0) {
             b[r][c] = null;
             return [r, c];
         }
-        const dX = shortestHexDist(b, 'X');
-        let adjO = 0;
+        const dOpp = shortestHexDist(b, oppSym);
+        let adjAI = 0;
         for (const [dr, dc] of HEX_DIRS) {
             const nr = r + dr, nc = c + dc;
-            if (nr >= 0 && nr < N && nc >= 0 && nc < N && b[nr][nc] === 'O') adjO++;
+            if (nr >= 0 && nr < N && nc >= 0 && nc < N && b[nr][nc] === aiSym) adjAI++;
         }
-        let bridgeO = 0;
+        let bridgeAI = 0;
         for (const tb of TWO_BRIDGES) {
             const nr = r + tb.dr, nc = c + tb.dc;
-            if (nr < 0 || nr >= N || nc < 0 || nc >= N || b[nr][nc] !== 'O') continue;
+            if (nr < 0 || nr >= N || nc < 0 || nc >= N || b[nr][nc] !== aiSym) continue;
             const m1 = b[r + tb.s1[0]]?.[c + tb.s1[1]];
             const m2 = b[r + tb.s2[0]]?.[c + tb.s2[1]];
-            if (m1 === null && m2 === null) bridgeO++;
+            if (m1 === null && m2 === null) bridgeAI++;
         }
         const centerBonus = 4 - (Math.abs(r - prefR) + Math.abs(c - prefC)) * 0.45 + (Math.random() - 0.5) * 5;
-        const score = (dX - dO) * 20 + adjO * 2.2 + bridgeO * (isBridgeStyle ? 9.5 : 5.5) + centerBonus;
+        const score = (dOpp - dAI) * 20 + adjAI * 2.2 + bridgeAI * (isBridgeStyle ? 9.5 : 5.5) + centerBonus;
         scored.push({ move: [r, c], score });
         b[r][c] = null;
     }
@@ -383,8 +383,9 @@ export function scheduleHexonAI() {
     const delay = getBotThinkDelayMs('normal');
     ArcadeState.aiTimeout = setTimeout(() => {
         ArcadeState.isThinking = false;
-        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'hexon' || ArcadeState.currentPlayer !== 'O') return;
-        const mv = computeHexonAIMove();
+        const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'hexon' || ArcadeState.currentPlayer !== aiSym) return;
+        const mv = computeHexonAIMove(aiSym);
         if (mv) executeHexonMove(mv[0], mv[1], false);
     }, delay);
 }

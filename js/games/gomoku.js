@@ -181,7 +181,8 @@ export function processGomokuMove(r, c) {
         d.winCells = win.cells;
         renderGomoku();
         const realWinner = ArcadeState.variants.inversa ? (win.sym === 'X' ? 'O' : 'X') : win.sym;
-        finishArcadeGame(realWinner, `${realWinner} VINCE!`, ArcadeState.variants.inversa ? `${win.sym} ha allineato 5 in modalità Inversa!` : `${realWinner} ha completato esattamente 5 in fila!`, `Vittorie Gomoku: ${appStats.arcade.gomoku.wins + (realWinner === 'X' ? 1 : 0)}`);
+        const mySym = ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : 'X';
+        finishArcadeGame(realWinner, `${realWinner} VINCE!`, ArcadeState.variants.inversa ? `${win.sym} ha allineato 5 in modalità Inversa!` : `${realWinner} ha completato esattamente 5 in fila!`, `Vittorie Gomoku: ${appStats.arcade.gomoku.wins + (realWinner === mySym ? 1 : 0)}`);
         return;
     }
     if (gomokuCreatedOverline(d.board, r, c, mover)) {
@@ -202,20 +203,22 @@ export function processGomokuMove(r, c) {
         finishArcadeGame(w, `${w} VINCE!`, `Tempo Blitz scaduto per ${ArcadeState.currentPlayer}!`);
     });
 
-    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O' && ArcadeState.isActive) {
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym && ArcadeState.isActive) {
         ArcadeState.isThinking = true;
         let stones = 0;
         for (let rr = 0; rr < 10; rr++) for (let cc = 0; cc < 10; cc++) if (d.board[rr][cc] === 'X' || d.board[rr][cc] === 'O') stones++;
         const delay = getBotThinkDelayMs(stones <= 3 ? 'fast' : (stones >= 14 ? 'deep' : 'normal'));
         ArcadeState.aiTimeout = setTimeout(() => {
-            const mv = computeGomokuAIMove();
+            const mv = computeGomokuAIMove(aiSym);
             ArcadeState.isThinking = false;
             if (mv && ArcadeState.isActive) processGomokuMove(mv[0], mv[1]);
         }, delay);
     }
 }
 
-export function computeGomokuAIMove() {
+export function computeGomokuAIMove(aiSym = (ArcadeState.mySymbol === 'O' ? 'X' : 'O')) {
+    const oppSym = aiSym === 'X' ? 'O' : 'X';
     const b = ArcadeState.data.board;
     const N = 10;
     const inv = !!ArcadeState.variants.inversa;
@@ -252,19 +255,19 @@ export function computeGomokuAIMove() {
 
     // Libro d'apertura Renju/Gomoku (prime 2 pietre): alterna Contatto Diretto, Diagonale Kagetsu e Salto di Cavallo Keima!
     let stones = 0;
-    let lastX = null;
+    let lastOpp = null;
     for (let r = 0; r < N; r++) {
         for (let c = 0; c < N; c++) {
             if (b[r][c] === 'X' || b[r][c] === 'O') stones++;
-            if (b[r][c] === 'X') lastX = [r, c];
+            if (b[r][c] === oppSym) lastOpp = [r, c];
         }
     }
     if (!inv && ArcadeState.diff !== 'easy' && stones === 0) {
         const starts = [[4, 4], [4, 5], [5, 4], [5, 5]].filter(([r, c]) => b[r][c] === null);
         if (starts.length) return rotateBotBookChoice('gmk-first', starts);
     }
-    if (!inv && ArcadeState.diff !== 'easy' && stones === 1 && lastX) {
-        const [xr, xc] = lastX;
+    if (!inv && ArcadeState.diff !== 'easy' && stones === 1 && lastOpp) {
+        const [xr, xc] = lastOpp;
         const patterns = [
             [xr - 1, xc - 1], [xr - 1, xc + 1], [xr + 1, xc - 1], [xr + 1, xc + 1], // Diagonale Kagetsu
             [xr - 1, xc], [xr + 1, xc], [xr, xc - 1], [xr, xc + 1],                 // Contatto Diretto
@@ -281,8 +284,8 @@ export function computeGomokuAIMove() {
     const atkMult = aggr > 0.2 ? 1.34 : (aggr < -0.2 ? 0.96 : 1.15);
     const defMult = aggr < -0.2 ? 1.28 : (aggr > 0.2 ? 0.96 : 1.05);
     const scored = empties.map(([r, c]) => {
-        const atk = lineScore(r, c, 'O');
-        const def = lineScore(r, c, 'X');
+        const atk = lineScore(r, c, aiSym);
+        const def = lineScore(r, c, oppSym);
         const centerBonus = 10 - (Math.abs(r - cy) + Math.abs(c - cx)) + (Math.random() - 0.5) * 8;
         const sc = inv ? (-atk * 1.4 - def * 0.2 + centerBonus) : (atk * atkMult + def * defMult + centerBonus);
         return { move: [r, c], score: sc };
@@ -303,17 +306,18 @@ registerGame('gomoku', {
         d.lastMove = null;
         d.winCells = [];
         ArcadeState.currentPlayer = snap.cp;
-        playSound(mover === 'X' ? 'move-x' : 'move-o');
+        playSound('pop');
         renderGomoku();
         updateGomokuHUD();
     },
     aiOpeningMove() {
         updateGomokuHUD();
         ArcadeState.isThinking = true;
+        const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
         ArcadeState.aiTimeout = setTimeout(() => {
             ArcadeState.isThinking = false;
-            if (ArcadeState.isActive) {
-                const mv = computeGomokuAIMove();
+            if (ArcadeState.isActive && ArcadeState.currentPlayer === aiSym) {
+                const mv = computeGomokuAIMove(aiSym);
                 if (mv) processGomokuMove(mv[0], mv[1]);
             }
         }, 620);

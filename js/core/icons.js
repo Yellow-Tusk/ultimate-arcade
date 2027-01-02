@@ -241,6 +241,40 @@ export const GAME_ICONS = {
         <rect x="16" y="42" width="10" height="9" rx="2" fill="#22d3ee"/>
         <rect x="27" y="42" width="10" height="9" rx="2" fill="#fbbf24"/>
         <rect x="38" y="42" width="10" height="9" rx="2" fill="#34d399"/>
+    </svg>`,
+    trio: `<svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+        <rect x="11" y="14" width="22" height="34" rx="4" transform="rotate(-10 22 31)" fill="rgba(15,23,42,0.8)" stroke="#fbbf24" stroke-width="2.2"/>
+        <rect x="21" y="12" width="22" height="36" rx="4" fill="rgba(15,23,42,0.9)" stroke="#10b981" stroke-width="2.4"/>
+        <rect x="31" y="14" width="22" height="34" rx="4" transform="rotate(10 42 31)" fill="rgba(15,23,42,0.8)" stroke="#f43f5e" stroke-width="2.2"/>
+        <text x="32" y="37" text-anchor="middle" font-size="18" font-weight="900" fill="#10b981">3</text>
+    </svg>`,
+    clon: `<svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+        <rect x="14" y="12" width="26" height="36" rx="4.5" fill="rgba(15,23,42,0.82)" stroke="#38bdf8" stroke-width="2.2"/>
+        <rect x="24" y="16" width="26" height="36" rx="4.5" fill="rgba(15,23,42,0.94)" stroke="#f43f5e" stroke-width="2.3"/>
+        <text x="37" y="40" text-anchor="middle" font-size="18" fill="#f43f5e">♥</text>
+        <text x="27" y="29" text-anchor="middle" font-size="11" font-weight="800" fill="#38bdf8">A</text>
+    </svg>`,
+    mill: `<svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+        <rect x="10" y="10" width="44" height="44" rx="3" stroke="#94a3b8" stroke-width="2.2"/>
+        <rect x="20" y="20" width="24" height="24" rx="2" stroke="#94a3b8" stroke-width="2"/>
+        <line x1="32" y1="10" x2="32" y2="20" stroke="#94a3b8" stroke-width="2"/>
+        <line x1="32" y1="44" x2="32" y2="54" stroke="#94a3b8" stroke-width="2"/>
+        <line x1="10" y1="32" x2="20" y2="32" stroke="#94a3b8" stroke-width="2"/>
+        <line x1="44" y1="32" x2="54" y2="32" stroke="#94a3b8" stroke-width="2"/>
+        <circle cx="10" cy="10" r="4.5" fill="#22d3ee"/>
+        <circle cx="32" cy="10" r="4.5" fill="#22d3ee"/>
+        <circle cx="54" cy="10" r="4.5" fill="#22d3ee"/>
+        <circle cx="20" cy="44" r="4.5" fill="#e879f9"/>
+        <circle cx="44" cy="44" r="4.5" fill="#e879f9"/>
+    </svg>`,
+    mines: `<svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+        <rect x="10" y="10" width="44" height="44" rx="8" fill="rgba(15,23,42,0.62)" stroke="#f43f5e" stroke-opacity="0.7" stroke-width="2.2"/>
+        <line x1="32" y1="16" x2="32" y2="48" stroke="#f43f5e" stroke-width="3.2" stroke-linecap="round"/>
+        <line x1="16" y1="32" x2="48" y2="32" stroke="#f43f5e" stroke-width="3.2" stroke-linecap="round"/>
+        <line x1="21" y1="21" x2="43" y2="43" stroke="#f43f5e" stroke-width="3" stroke-linecap="round"/>
+        <line x1="43" y1="21" x2="21" y2="43" stroke="#f43f5e" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="32" cy="32" r="10.5" fill="#1e293b" stroke="#fb7185" stroke-width="2.4"/>
+        <circle cx="28.5" cy="28.5" r="2.8" fill="#fef2f2"/>
     </svg>`
 };
 

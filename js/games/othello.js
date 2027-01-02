@@ -208,7 +208,8 @@ export function executeOthelloMove(r, c, flips) {
         } else {
             sub = `Punteggio finale: X ${x} - O ${o}${inv ? ' (Inversa: vince chi ne ha meno)' : ''}`;
         }
-        finishArcadeGame(winner, winner === 'D' ? 'PAREGGIO!' : `${winner} VINCE!`, sub, `Vittorie Othello: ${appStats.arcade.othello.wins + (winner === 'X' ? 1 : 0)}`);
+        const mySym = ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : 'X';
+        finishArcadeGame(winner, winner === 'D' ? 'PAREGGIO!' : `${winner} VINCE!`, sub, `Vittorie Othello: ${appStats.arcade.othello.wins + (winner === mySym ? 1 : 0)}`);
         return;
     }
 
@@ -224,20 +225,22 @@ export function executeOthelloMove(r, c, flips) {
     if (AppCallbacks.onArcadeAfterMove && AppCallbacks.onArcadeAfterMove(mover) === true) return;
     othStartTimer();
 
-    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O' && ArcadeState.isActive) {
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym && ArcadeState.isActive) {
         ArcadeState.isThinking = true;
         const delay = getBotThinkDelayMs('normal');
         ArcadeState.aiTimeout = setTimeout(() => {
-            const mv = computeOthelloAIMove();
+            const mv = computeOthelloAIMove(aiSym);
             ArcadeState.isThinking = false;
             if (mv && ArcadeState.isActive) executeOthelloMove(mv.r, mv.c, mv.flips);
         }, delay);
     }
 }
 
-export function computeOthelloAIMove() {
+export function computeOthelloAIMove(aiSym = (ArcadeState.mySymbol === 'O' ? 'X' : 'O')) {
+    const oppSym = aiSym === 'X' ? 'O' : 'X';
     const b = ArcadeState.data.board;
-    const moves = othGetValidMoves(b, 'O');
+    const moves = othGetValidMoves(b, aiSym);
     if (moves.length === 0) return null;
     if (ArcadeState.diff === 'easy' && Math.random() < 0.55) {
         return moves[Math.floor(Math.random() * moves.length)];
@@ -257,11 +260,11 @@ export function computeOthelloAIMove() {
     const flipWeight = isEvaporation ? -2.2 : (3.4 + (ArcadeState.botStyle?.aggr || 0) * 1.2);
     const scored = moves.map(m => {
         const nb = b.map(row => [...row]);
-        nb[m.r][m.c] = 'O';
-        m.flips.forEach(([fr, fc]) => { nb[fr][fc] = 'O'; });
+        nb[m.r][m.c] = aiSym;
+        m.flips.forEach(([fr, fc]) => { nb[fr][fc] = aiSym; });
         let sc = OTH_WEIGHTS[m.r][m.c] + m.flips.length * flipWeight + (Math.random() - 0.5) * 9;
         if (ArcadeState.diff === 'hard') {
-            const oppM = othGetValidMoves(nb, 'X');
+            const oppM = othGetValidMoves(nb, oppSym);
             sc -= oppM.length * (isEvaporation ? 8 : 5.5);
             if (oppM.some(om => (om.r === 0 || om.r === 7) && (om.c === 0 || om.c === 7))) sc -= 95;
         }
@@ -291,10 +294,11 @@ registerGame('othello', {
     aiOpeningMove() {
         updateOthelloHUD();
         ArcadeState.isThinking = true;
+        const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
         ArcadeState.aiTimeout = setTimeout(() => {
             ArcadeState.isThinking = false;
-            if (ArcadeState.isActive) {
-                const mv = computeOthelloAIMove();
+            if (ArcadeState.isActive && ArcadeState.currentPlayer === aiSym) {
+                const mv = computeOthelloAIMove(aiSym);
                 if (mv) executeOthelloMove(mv.r, mv.c, mv.flips);
             }
         }, 620);

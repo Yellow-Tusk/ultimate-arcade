@@ -145,7 +145,8 @@ function dealScopaRound(scores = { X: 0, O: 0 }, round = 1, starter = 'X') {
     updateScopaHUD();
     renderScopa();
     scheduleScopaTimer();
-    if (ArcadeState.mode === 'pc' && starter === 'O') scheduleScopaAI();
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    if (ArcadeState.mode === 'pc' && starter === aiSym) scheduleScopaAI();
 }
 
 export function initScopa() {
@@ -166,7 +167,7 @@ function scheduleScopaTimer() {
 export function updateScopaHUD() {
     const d = ArcadeState.data;
     const cp = ArcadeState.currentPlayer;
-    const viewSym = ArcadeState.mode === 'pc' ? 'X' : (ArcadeState.mode === 'online' ? (ArcadeState.mySymbol || 'X') : cp);
+    const viewSym = ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : (ArcadeState.mode === 'online' ? (ArcadeState.mySymbol || 'X') : cp);
     setArcTurnUI(cp, cp === 'X' ? 'player-x' : 'player-o');
     const pills = document.getElementById('arc-info-pills');
     if (!pills) return;
@@ -185,7 +186,7 @@ export function renderScopa() {
     if (!wrap || !footer) return;
 
     const cp = ArcadeState.currentPlayer;
-    const viewSym = ArcadeState.mode === 'pc' ? 'X' : (ArcadeState.mode === 'online' ? ArcadeState.mySymbol : cp);
+    const viewSym = ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : (ArcadeState.mode === 'online' ? ArcadeState.mySymbol : cp);
     const oppSym = viewSym === 'X' ? 'O' : 'X';
     const canAct = canArcadeHumanAct() && !d.roundTransition && !d.resolving && cp === viewSym;
 
@@ -201,7 +202,7 @@ export function renderScopa() {
     const oppBacks = (d.hands[oppSym] || []).map(() => `<div class="neon-card card-back-italian card-opp-back"></div>`).join('');
     oppRow.innerHTML = `
         <div class="text-[11px] font-bold opacity-80">
-            ${oppSym === 'O' && ArcadeState.mode === 'pc' ? 'IA' : oppSym} • Prese: ${d.captured[oppSym].length} • Scope: ${d.scope[oppSym]}
+            ${ArcadeState.mode === 'pc' ? 'IA' : oppSym} • Prese: ${d.captured[oppSym].length} • Scope: ${d.scope[oppSym]}
         </div>
         <div class="flex gap-1.5 items-center">${oppBacks || '<span class="text-[11px] opacity-40">—</span>'}</div>
     `;
@@ -223,7 +224,8 @@ export function renderScopa() {
             return `<div class="scopa-table-card ${animCls} ${isTarget ? 'scopa-target-glow' : ''}">${renderItalianCardHTML(c, { small: true, winGlow: isTarget })}</div>`;
         }).join('');
         if (preview) {
-            const actorLbl = preview.mover === 'O' && ArcadeState.mode === 'pc' ? 'IA' : preview.mover;
+            const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+            const actorLbl = preview.mover === aiSym && ArcadeState.mode === 'pc' ? 'IA' : preview.mover;
             const flyCls = useJsFly ? '' : (preview.mover === viewSym ? 'card-fly-bottom' : 'card-fly-top');
             html += `
                 <div class="scopa-attacker-box ${flyCls}">
@@ -416,7 +418,7 @@ function executeScopaMove(mover, cardIdx, captureIndices) {
         return;
     }
 
-    const viewSymBefore = ArcadeState.mode === 'pc' ? 'X' : (ArcadeState.mode === 'online' ? ArcadeState.mySymbol : mover);
+    const viewSymBefore = ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : (ArcadeState.mode === 'online' ? ArcadeState.mySymbol : mover);
     let fromRect = null;
     if (typeof document !== 'undefined') {
         if (mover === viewSymBefore) {
@@ -489,11 +491,13 @@ function executeScopaMove(mover, cardIdx, captureIndices) {
         if (AppCallbacks.onArcadeAfterMove && AppCallbacks.onArcadeAfterMove(mover) === true) return;
 
         scheduleScopaTimer();
-        if (ArcadeState.mode === 'pc' && next === 'O') scheduleScopaAI();
+        const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+        if (ArcadeState.mode === 'pc' && next === aiSym) scheduleScopaAI();
     };
 
     if (captureIndices && captureIndices.length > 0) {
-        const actorLbl = mover === 'O' && ArcadeState.mode === 'pc' ? 'IA' : mover;
+        const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+        const actorLbl = mover === aiSym && ArcadeState.mode === 'pc' ? 'IA' : mover;
         d.resolving = true;
         d.capturePreview = { mover, card, indices: captureIndices.slice() };
         d.lastMsg = `${actorLbl} prende con ${IT_RANK_NAME[card.r]} ${SUIT_BY_ID[card.s].icon}...`;
@@ -550,7 +554,8 @@ function executeScopaMove(mover, cardIdx, captureIndices) {
     d.lastMover = mover;
     playSound('flip');
     triggerVibe(10);
-    d.lastMsg = `${mover === 'O' && ArcadeState.mode === 'pc' ? 'IA' : mover} cala ${IT_RANK_NAME[card.r]} ${SUIT_BY_ID[card.s].icon}`;
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    d.lastMsg = `${mover === aiSym && ArcadeState.mode === 'pc' ? 'IA' : mover} cala ${IT_RANK_NAME[card.r]} ${SUIT_BY_ID[card.s].icon}`;
     finalizeTurnAfterMove();
 }
 
@@ -593,10 +598,11 @@ function scheduleScopaAI() {
     clearTimeout(ArcadeState.aiTimeout);
     ArcadeState.aiTimeout = setTimeout(() => {
         ArcadeState.isThinking = false;
-        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'scopa' || ArcadeState.currentPlayer !== 'O') return;
+        const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'scopa' || ArcadeState.currentPlayer !== aiSym) return;
         const d = ArcadeState.data;
-        const mv = chooseScopaBestMove(d.hands.O, d.table, ArcadeState.diff);
-        executeScopaMove('O', mv.cardIdx, mv.combo);
+        const mv = chooseScopaBestMove(d.hands[aiSym], d.table, ArcadeState.diff);
+        executeScopaMove(aiSym, mv.cardIdx, mv.combo);
     }, 880);
 }
 

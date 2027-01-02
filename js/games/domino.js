@@ -501,9 +501,13 @@ function renderDominoTableSVG(d, activeSelTile = null) {
 
 function dealDominoRound(scores, roundNum) {
     const deck = createDominoDeck();
-    const handX = deck.splice(0, 7);
-    const handO = deck.splice(0, 7);
-    const startInfo = findStartingPlayerAndTile(handX, handO);
+    let handX = deck.splice(0, 7);
+    let handO = deck.splice(0, 7);
+    let startInfo = findStartingPlayerAndTile(handX, handO);
+    if (ArcadeState.mode === 'pc' && roundNum === 1 && ArcadeState.pcStartsFirst && startInfo.starter !== 'X') {
+        [handX, handO] = [handO, handX];
+        startInfo = { ...startInfo, starter: 'X' };
+    }
 
     ArcadeState.data = {
         scores: { X: scores.X || 0, O: scores.O || 0 },
@@ -541,7 +545,8 @@ function dealDominoRound(scores, roundNum) {
     updateDominoHUD();
     renderDomino();
     scheduleDominoTimer();
-    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O') {
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym) {
         scheduleDominoAI();
     }
 }
@@ -574,7 +579,7 @@ export function updateDominoHUD() {
 
 function domPlayerLabel(sym) {
     if (!sym) return '';
-    if (ArcadeState.mode === 'pc') return sym === 'X' ? 'TU' : 'IA';
+    if (ArcadeState.mode === 'pc') return sym === (ArcadeState.mySymbol || 'X') ? 'TU' : 'IA';
     if (ArcadeState.mode === 'online') return sym === ArcadeState.mySymbol ? `TU (${sym})` : `AVV (${sym})`;
     return `Gioc. ${sym}`;
 }
@@ -702,7 +707,7 @@ export function renderDomino() {
 
     const canAct = canArcadeHumanAct() && !d.roundTransition;
     const cp = ArcadeState.currentPlayer;
-    const viewer = ArcadeState.mode === 'online' ? ArcadeState.mySymbol : (ArcadeState.mode === 'pc' ? 'X' : cp);
+    const viewer = ArcadeState.mode === 'online' ? ArcadeState.mySymbol : (ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : cp);
     const hand = d.hands[viewer] || [];
     const isEmpty = !d.root;
     const openSum = computeOpenEndsSum(d);
@@ -713,7 +718,7 @@ export function renderDomino() {
     const oppSym = viewer === 'X' ? 'O' : 'X';
     const oppHandArr = d.roundSummary?.handsLeft?.[oppSym] || d.hands[oppSym] || [];
     const oppCount = oppHandArr.length;
-    const oppLbl = ArcadeState.mode === 'pc' && oppSym === 'O' ? 'IA' : oppSym;
+    const oppLbl = ArcadeState.mode === 'pc' ? 'IA' : oppSym;
 
     // Calcola in anticipo il miglior punteggio All-Fives per ogni tessera giocabile in mano
     let maxHandPts = 0;
@@ -1047,7 +1052,7 @@ async function executeDominoPlay(idx, side, turnMode = 'inline') {
         }
         return;
     }
-    const viewerBefore = ArcadeState.mode === 'online' ? ArcadeState.mySymbol : (ArcadeState.mode === 'pc' ? 'X' : mover);
+    const viewerBefore = ArcadeState.mode === 'online' ? ArcadeState.mySymbol : (ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : mover);
     let fromRect = null;
     if (mover === viewerBefore) {
         fromRect = d._selectedTileRect || null;
@@ -1258,7 +1263,8 @@ function advanceDominoTurn(mover) {
     renderDomino();
     scheduleDominoTimer();
 
-    if (ArcadeState.isActive && ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O') {
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    if (ArcadeState.isActive && ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym) {
         scheduleDominoAI();
     }
 }
@@ -1309,7 +1315,8 @@ export function scheduleDominoAI() {
     ArcadeState.isThinking = true;
     clearTimeout(ArcadeState.aiTimeout);
     ArcadeState.aiTimeout = setTimeout(() => {
-        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'domino' || ArcadeState.currentPlayer !== 'O') {
+        const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'domino' || ArcadeState.currentPlayer !== aiSym) {
             ArcadeState.isThinking = false;
             return;
         }
@@ -1325,7 +1332,7 @@ export function scheduleDominoAI() {
 
         const findPlayable = () => {
             const list = [];
-            d.hands.O.forEach((t, idx) => {
+            d.hands[aiSym].forEach((t, idx) => {
                 const f = tileFitsAll(t, d);
                 if (f.left) list.push({ idx, side: 'left', tile: t });
                 if (f.right) list.push({ idx, side: 'right', tile: t });
@@ -1337,7 +1344,7 @@ export function scheduleDominoAI() {
 
         let plays = findPlayable();
         while (plays.length === 0 && d.boneyard.length > 0) {
-            d.hands.O.push(d.boneyard.pop());
+            d.hands[aiSym].push(d.boneyard.pop());
             plays = findPlayable();
         }
         updateDominoHUD();
@@ -1350,7 +1357,7 @@ export function scheduleDominoAI() {
                 finishBlockedDominoRound();
                 return;
             }
-            advanceDominoTurn('O');
+            advanceDominoTurn(aiSym);
             return;
         }
 
@@ -1368,7 +1375,7 @@ export function scheduleDominoAI() {
                         : p.side === 'up' ? (d.upArm.length > 0 ? d.upEnd : d.spinner.val)
                         : (d.downArm.length > 0 ? d.downEnd : d.spinner.val);
                     const newEnd = a === targetEnd ? b : a;
-                    const ownMatches = d.hands.O.filter((t, i) => i !== p.idx && (t[0] === newEnd || t[1] === newEnd)).length;
+                    const ownMatches = d.hands[aiSym].filter((t, i) => i !== p.idx && (t[0] === newEnd || t[1] === newEnd)).length;
                     sc += ownMatches * 4;
                 }
                 return { move: p, score: sc };

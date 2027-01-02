@@ -243,7 +243,8 @@ export function mmSetupRandomStartBoth() {
     renderMastermind();
     updateMastermindHUD();
     scheduleMastermindTimer();
-    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O' && ArcadeState.isActive) {
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym && ArcadeState.isActive) {
         scheduleMastermindAI();
     }
 }
@@ -337,11 +338,13 @@ export async function mmSetupConfirmSecret() {
     }
 
     // 3. Singolo vs IA (PC / Campagna / Scalata):
-    // X ha scelto il proprio codice segreto (che l'IA O dovrà indovinare!), mentre l'IA genera il suo per X!
+    // Il giocatore sceglie il proprio codice segreto (che l'IA dovrà indovinare!), mentre l'IA genera il suo per il giocatore!
+    const mySym = ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : 'X';
+    const aiSym = mySym === 'O' ? 'X' : 'O';
     const nCol = d.numColors || getPaletteSize();
     d.myOwnSecret = chosen;
-    d.codes.O = chosen; // L'IA (O) dovrà decifrare il codice creato da X!
-    d.codes.X = generateRandomSecretCode(nCol, noDup); // X dovrà decifrare il codice segreto dell'IA!
+    d.codes[aiSym] = chosen; // L'IA dovrà decifrare il codice creato dal giocatore!
+    d.codes[mySym] = generateRandomSecretCode(nCol, noDup); // Il giocatore dovrà decifrare il codice segreto dell'IA!
     d.codeReady = { X: true, O: true };
     d.phase = 'battle';
     d.setupDraft = [null, null, null, null];
@@ -355,7 +358,7 @@ export async function mmSetupConfirmSecret() {
         // Salva lo stato iniziale post-setup senza consumare mosse puzzle
     }
     scheduleMastermindTimer();
-    if (startSym === 'O' && ArcadeState.isActive) {
+    if (startSym === aiSym && ArcadeState.isActive) {
         scheduleMastermindAI();
     }
 }
@@ -563,7 +566,8 @@ export function executeMastermindGuess(guess) {
             updateMastermindHUD();
             if (AppCallbacks.onArcadeAfterMove && AppCallbacks.onArcadeAfterMove(mover) === true) return;
             scheduleMastermindTimer();
-            if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O' && ArcadeState.isActive) {
+            const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+            if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym && ArcadeState.isActive) {
                 scheduleMastermindAI();
             }
             return;
@@ -573,7 +577,8 @@ export function executeMastermindGuess(guess) {
             renderMastermind();
             updateMastermindHUD();
             const w = inv ? opp : mover;
-            finishArcadeGame(w, `${w} VINCE!`, `${mover} ha decifrato il codice segreto al tentativo ${tryNum}!`, `Vittorie Mastermind: ${(appStats.arcade.mastermind?.wins || 0) + (w === 'X' ? 1 : 0)}`);
+            const mySym = ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : 'X';
+            finishArcadeGame(w, `${w} VINCE!`, `${mover} ha decifrato il codice segreto al tentativo ${tryNum}!`, `Vittorie Mastermind: ${(appStats.arcade.mastermind?.wins || 0) + (w === mySym ? 1 : 0)}`);
             return;
         }
     }
@@ -604,7 +609,8 @@ export function executeMastermindGuess(guess) {
     if (AppCallbacks.onArcadeAfterMove && AppCallbacks.onArcadeAfterMove(mover) === true) return;
     scheduleMastermindTimer();
 
-    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O' && ArcadeState.isActive) {
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym && ArcadeState.isActive) {
         scheduleMastermindAI();
     }
 }
@@ -626,10 +632,10 @@ export function renderMastermind() {
     if (d.phase === 'setup') {
         const mySym = ArcadeState.mode === 'online'
             ? (ArcadeState.mySymbol || 'X')
-            : (ArcadeState.mode === 'local' ? (d.setupPlayer || 'X') : 'X');
+            : (ArcadeState.mode === 'local' ? (d.setupPlayer || 'X') : (ArcadeState.mySymbol || 'X'));
         const targetLabel = ArcadeState.mode === 'online'
             ? (mySym === 'X' ? 'O' : 'X')
-            : (ArcadeState.mode === 'local' ? (mySym === 'X' ? 'O' : 'X') : "l'IA (O)");
+            : (ArcadeState.mode === 'local' ? (mySym === 'X' ? 'O' : 'X') : `l'IA (${mySym === 'O' ? 'X' : 'O'})`);
 
         const box = document.createElement('div');
         box.className = 'mm-setup-card';
@@ -702,7 +708,7 @@ export function renderMastermind() {
     const cp = ArcadeState.currentPlayer;
     const defaultBoardOwner = ArcadeState.mode === 'online'
         ? ArcadeState.mySymbol
-        : (ArcadeState.mode === 'pc' || ArcadeState.subMode === 'puzzle' ? 'X' : cp);
+        : (ArcadeState.mode === 'pc' || ArcadeState.subMode === 'puzzle' ? (ArcadeState.mySymbol || 'X') : cp);
     const activeTab = d.viewingTab || defaultBoardOwner;
     const canAct = canArcadeHumanAct();
     const maxT = d.maxAttempts || DEFAULT_MAX_TRIES;
@@ -732,7 +738,7 @@ export function renderMastermind() {
     // - A fine partita mostra il codice segreto svelato;
     // - Durante la partita (in Singolo vs IA o Online, MAI in Locale 2G!), se stai osservando
     //   la scheda dell'avversario mostra il TUO codice segreto che lui sta cercando di indovinare!
-    const myViewerSym = ArcadeState.mode === 'online' ? ArcadeState.mySymbol : (ArcadeState.mode === 'pc' ? 'X' : null);
+    const myViewerSym = ArcadeState.mode === 'online' ? ArcadeState.mySymbol : (ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : null);
     const ownTargetForOpp = (ArcadeState.isActive && myViewerSym && activeTab !== myViewerSym && Array.isArray(d.myOwnSecret))
         ? d.myOwnSecret
         : null;
@@ -966,8 +972,9 @@ export function scheduleMastermindAI() {
     ArcadeState.isThinking = true;
     ArcadeState.aiTimeout = setTimeout(() => {
         ArcadeState.isThinking = false;
-        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'mastermind' || ArcadeState.currentPlayer !== 'O' || ArcadeState.data?.phase !== 'battle') return;
-        const guess = computeMastermindAIGuess('O', false);
+        const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'mastermind' || ArcadeState.currentPlayer !== aiSym || ArcadeState.data?.phase !== 'battle') return;
+        const guess = computeMastermindAIGuess(aiSym, false);
         if (guess) executeMastermindGuess(guess);
     }, 650);
 }
@@ -979,15 +986,18 @@ registerGame('mastermind', {
     scheduleAI: scheduleMastermindAI,
     aiOpeningMove() {
         const d = ArcadeState.data;
-        d.starter = 'O';
-        // Se X deve ancora scegliere il proprio codice segreto, lasciamo completare il setup!
-        // Non appena X confermerà il codice, partirà automaticamente la prima mossa dell'IA O.
+        const mySym = ArcadeState.mySymbol || 'X';
+        const aiSym = mySym === 'O' ? 'X' : 'O';
+        d.starter = aiSym;
+        // Se il giocatore deve ancora scegliere il proprio codice segreto, lasciamo completare il setup!
+        // Non appena conferma il codice, partirà automaticamente la prima mossa dell'IA.
         if (d.phase === 'setup') {
-            ArcadeState.currentPlayer = 'X';
+            ArcadeState.currentPlayer = mySym;
             updateMastermindHUD();
             renderMastermind();
             return;
         }
+        ArcadeState.currentPlayer = aiSym;
         updateMastermindHUD();
         renderMastermind();
         scheduleMastermindAI();

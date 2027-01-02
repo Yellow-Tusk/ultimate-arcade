@@ -219,7 +219,7 @@ export function renderBriscola() {
     if (!wrap || !footer) return;
 
     const cp = ArcadeState.currentPlayer;
-    const viewSym = ArcadeState.mode === 'pc' ? 'X' : (ArcadeState.mode === 'online' ? ArcadeState.mySymbol : cp);
+    const viewSym = ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : (ArcadeState.mode === 'online' ? ArcadeState.mySymbol : cp);
     const oppSym = viewSym === 'X' ? 'O' : 'X';
     const canAct = canArcadeHumanAct() && !d.resolving && cp === viewSym;
     const sm = SUIT_BY_ID[d.briscolaSuit];
@@ -235,7 +235,7 @@ export function renderBriscola() {
     oppRow.className = 'card-slot-opp';
     const oppBacks = (d.hands[oppSym] || []).map(() => `<div class="neon-card card-back-italian card-opp-back"></div>`).join('');
     oppRow.innerHTML = `
-        <div class="text-[11px] font-bold opacity-80">${oppSym === 'O' && ArcadeState.mode === 'pc' ? 'IA' : oppSym} (${(d.hands[oppSym] || []).length}) • ${d.scores[oppSym]} pt</div>
+        <div class="text-[11px] font-bold opacity-80">${ArcadeState.mode === 'pc' ? 'IA' : oppSym} (${(d.hands[oppSym] || []).length}) • ${d.scores[oppSym]} pt</div>
         <div class="flex gap-1.5 items-center">${oppBacks || '<span class="text-[11px] opacity-40">—</span>'}</div>
     `;
     board.appendChild(oppRow);
@@ -399,7 +399,7 @@ export function playBriscolaCard(idx, isAuto = false) {
         return;
     }
 
-    const viewSymBefore = ArcadeState.mode === 'pc' ? 'X' : (ArcadeState.mode === 'online' ? ArcadeState.mySymbol : mover);
+    const viewSymBefore = ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : (ArcadeState.mode === 'online' ? ArcadeState.mySymbol : mover);
     let fromRect = null;
     if (typeof document !== 'undefined') {
         if (mover === viewSymBefore) {
@@ -432,7 +432,8 @@ export function playBriscolaCard(idx, isAuto = false) {
         renderBriscola();
         if (AppCallbacks.onArcadeAfterMove && AppCallbacks.onArcadeAfterMove(mover) === true) return;
         scheduleBriscolaTimer();
-        if (ArcadeState.mode === 'pc' && next === 'O') scheduleBriscolaAI();
+        const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+        if (ArcadeState.mode === 'pc' && next === aiSym) scheduleBriscolaAI();
         return;
     }
 
@@ -463,7 +464,7 @@ export function playBriscolaCard(idx, isAuto = false) {
         AppCallbacks.syncArcadeOnlineMove();
     }
 
-    const viewSymNow = ArcadeState.mode === 'pc' ? 'X' : (ArcadeState.mode === 'online' ? ArcadeState.mySymbol : mover);
+    const viewSymNow = ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : (ArcadeState.mode === 'online' ? ArcadeState.mySymbol : mover);
     clearTimeout(ArcadeState.flipTimeout);
     // Dopo 820ms raccoglie in 3D le 2 carte verso il vincitore, poi pesca dal mazzo a 1380ms
     setTimeout(() => {
@@ -520,7 +521,8 @@ export function playBriscolaCard(idx, isAuto = false) {
         if (AppCallbacks.onArcadeAfterMove && AppCallbacks.onArcadeAfterMove(mover) === true) return;
 
         scheduleBriscolaTimer();
-        if (ArcadeState.mode === 'pc' && winner === 'O') scheduleBriscolaAI();
+        const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+        if (ArcadeState.mode === 'pc' && winner === aiSym) scheduleBriscolaAI();
     }, 1380);
 }
 
@@ -568,9 +570,10 @@ function scheduleBriscolaAI() {
     clearTimeout(ArcadeState.aiTimeout);
     ArcadeState.aiTimeout = setTimeout(() => {
         ArcadeState.isThinking = false;
-        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'briscola' || ArcadeState.currentPlayer !== 'O') return;
+        const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'briscola' || ArcadeState.currentPlayer !== aiSym) return;
         const d = ArcadeState.data;
-        const idx = chooseBriscolaBestIdx(d.hands.O, d.table, d.briscolaSuit, ArcadeState.diff);
+        const idx = chooseBriscolaBestIdx(d.hands[aiSym], d.table, d.briscolaSuit, ArcadeState.diff);
         playBriscolaCard(idx, true);
     }, 880);
 }

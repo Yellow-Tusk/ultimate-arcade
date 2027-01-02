@@ -65,7 +65,8 @@ export const ALL_ARCADE_GAMES = [
     'backgammon', 'domino', 'mancala', 'yahtzee',
     'briscola', 'scopa', 'uno', 'blackjack',
     'quarto', 'dots', 'mastermind', 'quoridor', 'chess', 'hexon', 'sudoku', 'matrixkiller',
-    'crown', 'lexis', 'viper', 'spark', 'breaker', 'tetrix'
+    'crown', 'lexis', 'viper', 'spark', 'breaker', 'tetrix',
+    'trio', 'clon', 'mill', 'mines'
 ];
 export const ALL_GAME_IDS = ['tris', ...ALL_ARCADE_GAMES];
 export const ALL_GAMES = ['tris', ...ALL_ARCADE_GAMES];
@@ -659,6 +660,40 @@ export const GAME_CATALOG = {
         isPureSolo: true,
         hideSoloDiff: true,
         desc: 'Incastra i tetramini neon su griglia 10×20 con Ghost Piece, 7-Bag, Hard Drop e livelli di velocità!'
+    },
+    trio: {
+        id: 'trio',
+        title: 'TRIO',
+        short: 'TRIO',
+        iconClass: 'hub-icon-trio',
+        accent: '#10b981',
+        desc: 'Tressette italiano 40 carte: obbligo di seme, 3 > 2 > A, vince chi arriva prima a 11 punti!'
+    },
+    clon: {
+        id: 'clon',
+        title: 'CLON',
+        short: 'CLON',
+        iconClass: 'hub-icon-clon',
+        accent: '#38bdf8',
+        isPureSolo: true,
+        desc: 'Solitario Klondike classico 52 carte: pesca 1 o 3 carte, Undo illimitato e Auto-Completa!'
+    },
+    mill: {
+        id: 'mill',
+        title: 'MILL',
+        short: 'MILL',
+        iconClass: 'hub-icon-mill',
+        accent: '#e879f9',
+        desc: 'Mulino / Filetto classico su 24 nodi: piazza 9 pedine, forma tris per catturare e vola con 3!'
+    },
+    mines: {
+        id: 'mines',
+        title: 'MINES',
+        short: 'MINES',
+        iconClass: 'hub-icon-mines',
+        accent: '#f43f5e',
+        isPureSolo: true,
+        desc: 'Campo Minato neon: prima mossa sempre sicura, chording, bandiere rapide e 4 taglie!'
     }
 };
 
@@ -948,6 +983,44 @@ export const ARCADE_META = {
             'Muovi e ruota i tetramini che cadono per completare <strong>righe orizzontali piene</strong> su griglia 10×20.',
             '<strong>Controlli:</strong> usa <strong>swipe</strong> / tap sulla griglia, i pulsanti arcade in basso oppure le frecce + <strong>Spazio</strong> (Hard Drop).',
             '<strong>Punteggio:</strong> completare <strong>4 righe insieme (TETRIX!)</strong> assegna 800 × Livello punti! Ogni 10 linee la velocità aumenta.'
+        ]
+    },
+    trio: {
+        title: 'TRIO (Tressette)',
+        variants: [
+            { key: 'inversa', label: 'Inversa (Meno Pt)', icon: 'refresh-cw', color: 'text-cyan-400' }
+        ],
+        rules: [
+            '<strong>Obbligo di seme:</strong> se hai una carta del seme giocato per primo, devi rispondere con quel seme (nessuna briscola).',
+            '<strong>Gerarchia forza:</strong> <strong>3 &gt; 2 &gt; A &gt; R &gt; C &gt; F &gt; 7 &gt; 6 &gt; 5 &gt; 4</strong>.',
+            '<strong>Punti:</strong> Asso = 1, Tre/Due/Figure = 1/3, Ultima presa = +1. Vince chi arriva per primo a <strong>11 punti</strong>!'
+        ]
+    },
+    clon: {
+        title: 'CLON (Solitario Klondike)',
+        variants: [],
+        rules: [
+            'Riempi le <strong>4 Fondazioni</strong> (♠ ♥ ♦ ♣) in ordine crescente dall\'<strong>Asso al Re</strong>.',
+            'Sul <strong>Tableau</strong> impila in ordine decrescente alternando colore (rosso/nero). Solo un <strong>Re</strong> va in una colonna vuota.',
+            '<strong>Difficoltà:</strong> Facile/Media = <strong>Pesca 1</strong> carta, Difficile/Estrema = <strong>Pesca 3</strong>. Quando tutte le carte sono scoperte premi <strong>Auto-Completa</strong>!'
+        ]
+    },
+    mill: {
+        title: 'MILL (Mulino / Filetto)',
+        variants: [],
+        rules: [
+            '<strong>Fase 1 (Piazzamento):</strong> piazza alternando le tue 9 pedine sui 24 nodi.',
+            '<strong>Fase 2 &amp; 3:</strong> scorri lungo le linee; quando resti con <strong>3 pedine</strong> puoi <strong>volare</strong> su qualsiasi nodo vuoto.',
+            '<strong>Mulino:</strong> allineando 3 pedine rimuovi 1 pedina avversaria (quelle dentro un Mulino sono protette). Vince chi riduce l\'avversario a 2 pedine o lo blocca!'
+        ]
+    },
+    mines: {
+        title: 'MINES (Campo Minato)',
+        variants: [],
+        rules: [
+            'Scopri tutte le caselle libere evitando le mine nascoste. Il <strong>primo tap è sempre sicuro</strong>!',
+            'I numeri indicano quante mine toccano la casella (incluse diagonali). Usa <strong>Bandiera</strong> o la <strong>pressione lunga</strong> per segnarle.',
+            '<strong>Chording:</strong> tocca un numero scoperto quando hai già messo tutte le sue bandiere per aprire subito le caselle vicine!'
         ]
     },
     lexis: {
@@ -1402,6 +1475,32 @@ export const GAME_ACHIEVEMENTS = {
         { id: 'ttx_sc_1k',   name: 'Mille Punti',    icon: 'zap',      color: '#a855f7', desc: 'Raggiungi 1.000 punti in una partita a TETRIX.',   check: (s) => (s.arcade.tetrix?.bestScore || 0) >= 1000 },
         { id: 'ttx_sc_5k',   name: 'Re dei Blocchi', icon: 'trophy',   color: '#fbbf24', desc: 'Raggiungi 5.000 punti in una partita a TETRIX.',   check: (s) => (s.arcade.tetrix?.bestScore || 0) >= 5000 },
         { id: 'ttx_lvl_5',   name: 'Velocità 5×',    icon: 'crown',    color: '#f43f5e', desc: 'Raggiungi almeno il Livello 5 in TETRIX.',         check: (s) => (s.arcade.tetrix?.bestLevel || 1) >= 5 }
+    ],
+    trio: makeBoardGameAchievements('trio', {
+        play1:   ['Prima Mano',      'Gioca la tua prima partita a TRIO (Tressette).'],
+        win1:    ['Prima Vittoria',  'Vinci la tua prima partita a TRIO.'],
+        win3:    ['Asso di Bastoni', 'Vinci 3 partite a TRIO.'],
+        win10:   ['Re del Tressette','Vinci 10 partite a TRIO.'],
+        online1: ['Tavolo Live',     'Gioca 1 partita Multiplayer Online a TRIO.']
+    }),
+    clon: [
+        { id: 'clon_play_1',  name: 'Primo Mazzo',   icon: 'play',   color: '#38bdf8', desc: 'Avvia la tua prima partita a CLON.',       check: (s) => (s.arcade.clon?.played || 0) >= 1 },
+        { id: 'clon_win_1',   name: 'Solitario OK',  icon: 'trophy', color: '#34d399', desc: 'Completa il tuo primo Solitario CLON.',    check: (s) => (s.arcade.clon?.wins || 0) >= 1 },
+        { id: 'clon_win_5',   name: 'Mano Pulita',   icon: 'star',   color: '#fbbf24', desc: 'Completa 5 partite a CLON.',               check: (s) => (s.arcade.clon?.wins || 0) >= 5 },
+        { id: 'clon_fast',    name: 'Mosse Chirurgiche', icon: 'zap',color: '#e879f9', desc: 'Completa CLON in 140 mosse o meno.',       check: (s) => (s.arcade.clon?.bestMoves || 999) <= 140 }
+    ],
+    mill: makeBoardGameAchievements('mill', {
+        play1:   ['Primo Nodo',      'Gioca la tua prima partita a MILL (Mulino).'],
+        win1:    ['Primo Filetto',   'Vinci la tua prima partita a MILL.'],
+        win3:    ['Triplo Mulino',   'Vinci 3 partite a MILL.'],
+        win10:   ['Signore del Ring','Vinci 10 partite a MILL.'],
+        online1: ['Duello Live',     'Gioca 1 partita Multiplayer Online a MILL.']
+    }),
+    mines: [
+        { id: 'mines_play_1', name: 'Primo Passo',   icon: 'play',   color: '#38bdf8', desc: 'Avvia la tua prima partita a MINES.',      check: (s) => (s.arcade.mines?.played || 0) >= 1 },
+        { id: 'mines_win_1',  name: 'Artificiere',   icon: 'trophy', color: '#34d399', desc: 'Bonifica il tuo primo campo in MINES.',    check: (s) => (s.arcade.mines?.wins || 0) >= 1 },
+        { id: 'mines_win_5',  name: 'Sangue Freddo', icon: 'star',   color: '#fbbf24', desc: 'Completa 5 partite a MINES.',              check: (s) => (s.arcade.mines?.wins || 0) >= 5 },
+        { id: 'mines_fast',   name: 'Lampo',         icon: 'zap',    color: '#f43f5e', desc: 'Vinci una partita a MINES in meno di 60s.',check: (s) => (s.arcade.mines?.bestTimeSec || 9999) < 60 }
     ]
 };
 
@@ -1765,6 +1864,46 @@ export const GAME_TUTORIALS = {
         ],
         tip: 'Tieni d\'occhio l\'ombra Ghost sul fondo per piazzare i blocchi con precisione millimetrica anche ad alta velocità.',
         variants: 'Gioco 100% Single Player con sistema ufficiale 7-Bag e livelli progressivi.'
+    },
+    trio: {
+        title: 'TRIO (Tressette)',
+        goal: 'Vinci le prese rispondendo sempre al seme di guida e raggiungi per primo 11 punti!',
+        steps: [
+            { title: 'Obbligo di Seme', text: 'A differenza della Briscola, non esiste briscola: devi giocare una carta dello stesso seme del primo giocatore se ne possiedi.' },
+            { title: 'Ordine e Punti', text: 'La carta più forte è il 3, poi 2, Asso, Re, Cavallo, Fante e 7..4. L\'Asso vale 1 punto, le figure e 2/3 valgono 1/3 di punto.' }
+        ],
+        tip: 'Usa le carte basse per passare la mano e conserva i 3 e gli Assi per catturare i punti avversari e l\'ultima presa (+1)!',
+        variants: 'Supporta VS Bot (con regola O rosa per secondo), 2 Giocatori Locale, Online e variante Inversa.'
+    },
+    clon: {
+        title: 'CLON (Solitario Klondike)',
+        goal: 'Ordina tutte le 52 carte nelle 4 Fondazioni dall\'Asso al Re!',
+        steps: [
+            { title: 'Tap Intelligente', text: 'Tocca una carta scoperta per inviarla subito alla Fondazione o alla colonna migliore. Un secondo tap o il Re libera gli spazi vuoti.' },
+            { title: 'Pesca 1 o 3', text: 'Facile/Media pescano 1 carta alla volta; Difficile/Estrema usano la modalità classica Pesca 3.' }
+        ],
+        tip: 'Scopri prima le carte coperte nelle colonne più lunghe e usa Auto-Completa appena tutto il tableau è scoperto!',
+        variants: 'Gioco 100% Solitario con Undo illimitato e conteggio record.'
+    },
+    mill: {
+        title: 'MILL (Mulino / Filetto)',
+        goal: 'Forma tris (Mulini) per rimuovere le pedine avversarie finché gliene restano solo 2 o non può muoversi!',
+        steps: [
+            { title: 'Piazzamento e Movimento', text: 'Piazza le 9 pedine sui nodi liberi, poi spostale lungo le linee adiacenti. Con sole 3 pedine puoi volare ovunque!' },
+            { title: 'Cattura', text: 'Ogni volta che chiudi una fila di 3 puoi eliminare una pedina avversaria che non faccia parte di un Mulino attivo.' }
+        ],
+        tip: 'Controlla i nodi con 4 collegamenti (punti medi dei quadrati): permettono di creare doppi mulini letali!',
+        variants: 'Supporta VS Bot (con regola O rosa per secondo), 2 Giocatori Locale e Online.'
+    },
+    mines: {
+        title: 'MINES (Campo Minato)',
+        goal: 'Rivela tutte le caselle prive di mine nel minor tempo possibile!',
+        steps: [
+            { title: 'Prima Mossa Sicura', text: 'Le mine vengono generate solo dopo il primo tap, garantendo un\'area iniziale sempre libera.' },
+            { title: 'Bandiere e Chording', text: 'Usa il pulsante Bandiera (o pressione lunga) per marcare le mine. Tocca un numero già coperto dalle sue bandiere per aprire i vicini!' }
+        ],
+        tip: 'Scegli Facile (8×8), Media (9×9), Difficile (10×12) o Estrema (10×14) per sfidare il tuo tempo record.',
+        variants: 'Gioco 100% Solitario con cronometro live e cascade 3D.'
     }
 };
 

@@ -213,7 +213,11 @@ export function initBackgammon() {
         dX = 1 + Math.floor(Math.random() * 6);
         dO = 1 + Math.floor(Math.random() * 6);
     }
-    const opener = dX > dO ? 'X' : 'O';
+    let opener = dX > dO ? 'X' : 'O';
+    if (ArcadeState.mode === 'pc' && ArcadeState.pcStartsFirst && opener !== 'X') {
+        [dX, dO] = [dO, dX];
+        opener = 'X';
+    }
 
     ArcadeState.data = {
         points: initialBackgammonPoints(),
@@ -233,7 +237,8 @@ export function initBackgammon() {
     updateBackgammonHUD();
     renderBackgammon();
     scheduleBackgammonTimer();
-    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O') {
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    if (ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym) {
         scheduleBackgammonAI(true);
     }
 }
@@ -281,21 +286,23 @@ export function renderBackgammon() {
         : new Map();
     const targetPts = new Set([...targetsForSel.map(m => m.to), ...combinedForSel.keys()]);
 
+    const mySym = ArcadeState.mode === 'pc' ? (ArcadeState.mySymbol || 'X') : 'X';
+    const aiSym = mySym === 'O' ? 'X' : 'O';
     const oppBar = document.createElement('div');
     oppBar.className = 'bg-opp-dice-bar';
-    const oppLbl = ArcadeState.mode === 'pc' ? 'Dadi Bot (O):' : 'Dadi O:';
+    const oppLbl = ArcadeState.mode === 'pc' ? `Dadi Bot (${aiSym}):` : `Dadi ${aiSym}:`;
     if (d.oppRoll && Array.isArray(d.oppRoll.dice) && d.oppRoll.dice.length > 0) {
         const oppDiceHTML = d.oppRoll.dice.map((v, i) => {
             const used = !!(d.oppRoll.used && d.oppRoll.used[i]);
             return `<span class="bg-die-chip bg-die-opp${d.oppJustRolled ? ' bg-die-roll' : ''}${used ? ' bg-die-used' : ''}">${v}</span>`;
         }).join('');
-        oppBar.innerHTML = `<span class="text-[11px] font-bold text-fuchsia-400">${oppLbl}</span><div class="flex items-center gap-1.5">${oppDiceHTML}</div>`;
+        oppBar.innerHTML = `<span class="text-[11px] font-bold ${aiSym === 'X' ? 'text-cyan-400' : 'text-fuchsia-400'}">${oppLbl}</span><div class="flex items-center gap-1.5">${oppDiceHTML}</div>`;
     } else {
-        oppBar.innerHTML = `<span class="text-[11px] font-bold text-fuchsia-400 opacity-60">${oppLbl} —</span>`;
+        oppBar.innerHTML = `<span class="text-[11px] font-bold ${aiSym === 'X' ? 'text-cyan-400' : 'text-fuchsia-400'} opacity-60">${oppLbl} —</span>`;
     }
     wrap.appendChild(oppBar);
     const shouldTumbleOpp = !!d.oppJustRolled;
-    const shouldTumbleSelf = !!d.justRolled && cp !== 'O';
+    const shouldTumbleSelf = !!d.justRolled && cp !== aiSym;
     d.oppJustRolled = false;
 
     const board = document.createElement('div');
@@ -367,11 +374,11 @@ export function renderBackgammon() {
     const canBearBtn = targetPts.has('off');
     if (canAct && !d.rolled) {
         ctrl.innerHTML = `<button type="button" onclick="rollBackgammonDice()" class="px-5 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 active:scale-95 transition-transform"><i data-lucide="dices" class="w-4 h-4"></i> Lancia Dadi</button>`;
-    } else if (d.rolled && cp !== 'O') {
+    } else if (d.rolled && cp !== aiSym) {
         const diceHTML = d.diceLeft.map(v => `<span class="bg-die-chip${d.justRolled ? ' bg-die-roll' : ''}">${v}</span>`).join('');
         ctrl.innerHTML = `
             <div class="flex items-center gap-1.5">
-                <span class="text-[11px] font-bold text-cyan-400">Dadi ${cp}:</span>
+                <span class="text-[11px] font-bold ${cp === 'O' ? 'text-fuchsia-400' : 'text-cyan-400'}">Dadi ${cp}:</span>
                 ${diceHTML || '<span class="text-xs opacity-60">—</span>'}
             </div>
             ${canBearBtn ? `<button type="button" onclick="handleBackgammonPointClick('off')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold text-xs active:scale-95 transition-transform">Porta Fuori ✓</button>` : ''}
@@ -454,7 +461,8 @@ function doBackgammonRoll() {
     d.diceLeft = d1 === d2 ? [d1, d1, d1, d1] : [d1, d2];
     d.rolled = true;
     d.justRolled = true;
-    if (cp === 'O') {
+    const aiSym = ArcadeState.mode === 'pc' && ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    if (cp === aiSym) {
         d.oppRoll = { dice: d.diceLeft.slice(), used: d.diceLeft.map(() => false) };
         d.oppJustRolled = true;
     }
@@ -568,7 +576,8 @@ function executeBackgammonSingleMove(move) {
 
     const dieIdx = d.diceLeft.indexOf(move.die);
     if (dieIdx !== -1) d.diceLeft.splice(dieIdx, 1);
-    if (cp === 'O' && d.oppRoll && Array.isArray(d.oppRoll.dice)) {
+    const aiSym = ArcadeState.mode === 'pc' && ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    if (cp === aiSym && d.oppRoll && Array.isArray(d.oppRoll.dice)) {
         const oppIdx = d.oppRoll.dice.findIndex((v, i) => v === move.die && !d.oppRoll.used[i]);
         if (oppIdx !== -1) d.oppRoll.used[oppIdx] = true;
     }
@@ -630,29 +639,37 @@ function finishBackgammonTurn(mover) {
 
     if (AppCallbacks.onArcadeAfterMove && AppCallbacks.onArcadeAfterMove(mover)) return;
 
-    if (ArcadeState.isActive && ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === 'O') {
+    const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+    if (ArcadeState.isActive && ArcadeState.mode === 'pc' && ArcadeState.currentPlayer === aiSym) {
         scheduleBackgammonAI(false);
     }
 }
 
-function scoreBackgammonBoard(points, bar, off) {
-    let score = off.O * 44 - off.X * 44 + bar.X * 30 - bar.O * 36;
+function scoreBackgammonBoard(points, bar, off, aiSym = 'O') {
+    const oppSym = aiSym === 'X' ? 'O' : 'X';
+    let score = off[aiSym] * 44 - off[oppSym] * 44 + bar[oppSym] * 30 - bar[aiSym] * 36;
     let primeRun = 0;
     for (let i = 0; i < 24; i++) {
         const v = points[i];
-        if (v < 0) {
-            const cnt = -v;
-            score += i * 1.45 * cnt;
+        const isAi = aiSym === 'X' ? v > 0 : v < 0;
+        const isOpp = aiSym === 'X' ? v < 0 : v > 0;
+        if (isAi) {
+            const cnt = Math.abs(v);
+            const adv = aiSym === 'X' ? (23 - i) : i;
+            score += adv * 1.45 * cnt;
             if (cnt >= 2) {
                 primeRun++;
-                score += 8 + (i >= 18 ? 5 : 0) + (primeRun >= 3 ? 6 : 0);
+                score += 8 + (adv >= 18 ? 5 : 0) + (primeRun >= 3 ? 6 : 0);
             } else {
                 primeRun = 0;
-                score -= (i < 18 ? 11 : 7); // Blot esposto
+                score -= (adv < 18 ? 11 : 7); // Blot esposto
             }
         } else {
             primeRun = 0;
-            if (v > 0) score -= (23 - i) * 1.2 * v;
+            if (isOpp) {
+                const oppAdv = aiSym === 'X' ? i : (23 - i);
+                score -= oppAdv * 1.2 * Math.abs(v);
+            }
         }
     }
     return score;
@@ -662,7 +679,8 @@ export function scheduleBackgammonAI(alreadyRolled = false) {
     ArcadeState.isThinking = true;
     clearTimeout(ArcadeState.aiTimeout);
     ArcadeState.aiTimeout = setTimeout(() => {
-        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'backgammon' || ArcadeState.currentPlayer !== 'O') {
+        const aiSym = ArcadeState.mySymbol === 'O' ? 'X' : 'O';
+        if (!ArcadeState.isActive || ArcadeState.currentGame !== 'backgammon' || ArcadeState.currentPlayer !== aiSym) {
             ArcadeState.isThinking = false;
             return;
         }
@@ -671,9 +689,9 @@ export function scheduleBackgammonAI(alreadyRolled = false) {
         if (!d.rolled) { ArcadeState.isThinking = false; return; }
 
         // Calcola tutte le sequenze ufficiali complete per l'intero turno dell'IA!
-        const allSeqs = computeOfficialTurnSequences(d.points, d.bar, d.off, 'O', d.diceLeft);
+        const allSeqs = computeOfficialTurnSequences(d.points, d.bar, d.off, aiSym, d.diceLeft);
         if (!allSeqs.length) {
-            finishBackgammonTurn('O');
+            finishBackgammonTurn(aiSym);
             return;
         }
 
@@ -681,7 +699,7 @@ export function scheduleBackgammonAI(alreadyRolled = false) {
         if (ArcadeState.diff !== 'easy') {
             const scoredSeqs = allSeqs.map(s => ({
                 move: s,
-                score: scoreBackgammonBoard(s.points, s.bar, s.off)
+                score: scoreBackgammonBoard(s.points, s.bar, s.off, aiSym)
             }));
             bestSeqObj = pickVariedBestMove(scoredSeqs, ArcadeState.diff, 9, 5000) || bestSeqObj;
         }
@@ -689,17 +707,17 @@ export function scheduleBackgammonAI(alreadyRolled = false) {
         const steps = bestSeqObj.seq.slice();
         let idx = 0;
         const playNext = () => {
-            if (!ArcadeState.isActive || ArcadeState.currentGame !== 'backgammon' || ArcadeState.currentPlayer !== 'O') {
+            if (!ArcadeState.isActive || ArcadeState.currentGame !== 'backgammon' || ArcadeState.currentPlayer !== aiSym) {
                 ArcadeState.isThinking = false;
                 return;
             }
             if (idx >= steps.length) {
-                if (ArcadeState.currentPlayer === 'O') finishBackgammonTurn('O');
+                if (ArcadeState.currentPlayer === aiSym) finishBackgammonTurn(aiSym);
                 return;
             }
             executeBackgammonSingleMove(steps[idx]);
             idx++;
-            if (ArcadeState.isActive && ArcadeState.currentPlayer === 'O' && d.rolled) {
+            if (ArcadeState.isActive && ArcadeState.currentPlayer === aiSym && d.rolled) {
                 if (idx < steps.length) {
                     ArcadeState.aiTimeout = setTimeout(playNext, 880);
                 } else {
@@ -716,7 +734,7 @@ registerGame('backgammon', {
     render: renderBackgammon,
     updateHUD: updateBackgammonHUD,
     undo: undoBackgammonTurnStep,
-    scheduleAI: () => scheduleBackgammonAI(false),
+    scheduleAI: () => scheduleBackgammonAI(true),
     serialize: () => JSON.stringify({
         points: ArcadeState.data.points,
         bar: ArcadeState.data.bar,
